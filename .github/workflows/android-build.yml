@@ -22,8 +22,13 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
+          cmdline-tools-version: '20.0'
           accept-android-sdk-licenses: true
       - name: Install Android 37 preview platform
-        run: sdkmanager --channel=3 "platforms;android-37"
+        run: |
+          sdkmanager --channel=3 "platforms;android-37"
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
       - name: Build Hydrogen
         run: ./gradlew --no-daemon :app:assembleDebug -Phydrogen.gecko=false
