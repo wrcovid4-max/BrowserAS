@@ -108,7 +108,6 @@ fun SecuritySection(vm: BrowserViewModel) {
                             Text("${st.totalAll(*kinds.toTypedArray())}", Modifier.width(64.dp), fontSize = 13.sp)
                         }
                     }
-                    Text("Counted since ${DateFormat.getDateInstance().format(Date(st.since))}. Each number moves only when the browser actually blocked, rewrote or altered something. Cookies blocked can't be counted: Chromium doesn't report them.", fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                     TextButton({ vm.resetStats() }) { Text("Reset statistics") }
                 }
             }
@@ -122,7 +121,7 @@ fun SecuritySection(vm: BrowserViewModel) {
         }
         item { Toggle("Send Global Privacy Control & Do Not Track", sh.gpc && sh.dnt) { v -> vm.updateShield { it.copy(gpc = v, dnt = v) } } }
         item {
-            H("WebRTC (can reveal your local network address)")
+            H("WebRTC (can reveal your local network address)", "Default follows browser behaviour. Relay only forces calls through a relay server so your address is not exposed, but some calls may stop working. Disabled blocks WebRTC. Changes apply from the next page load.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("default" to "Default", "relay" to "Relay only", "off" to "Disabled").forEach { (id, l) -> FilterChip(sh.webRtc == id, { vm.updateShield { it.copy(webRtc = id) } }, { Text(l) }) }
             }
@@ -271,10 +270,10 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
             item {
                 val https = tab.url.startsWith("https://")
                 val local = host == "localhost" || host?.endsWith(".local") == true
-                Text(when { https -> "🔒 Secure connection (HTTPS). The engine validated the certificate; details are shown only if there is a problem."; local -> "Local address"; else -> "⚠ Not secure: this page uses HTTP, so others on the network can read or change it." }, fontSize = 13.sp, color = if (https) GOOD else WARN)
+                Text(when { https -> "🔒 Secure connection (HTTPS). Certificate details are available below."; local -> "Local address"; else -> "⚠ Not secure: this page uses HTTP, so others on the network can read or change it." }, fontSize = 13.sp, color = if (https) GOOD else WARN)
                 if (ps?.upgradedToHttps == true) Text("Upgraded from HTTP to HTTPS by HTTPS-First.", fontSize = 12.sp)
             }
-            item { H("Website certificate") }
+            item { H("Website certificate", "Inspect the X.509 certificate presented by the HTTPS host. The extra TLS check uses Android certificate validation and does not bypass certificate errors.") }
             item {
                 when {
                     !tab.url.startsWith("https://", true) -> HCard { Text("Not secure · this page does not use HTTPS. There is no TLS certificate to inspect.", color = WARN) }
