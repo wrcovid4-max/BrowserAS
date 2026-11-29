@@ -3,6 +3,9 @@ import SwiftUI
 struct HydrogenSettingsView: View {
     @EnvironmentObject private var browser: BrowserStore
     @Environment(\.dismiss) private var dismiss
+    @State private var newRulePattern = ""
+    @State private var selectedRuleProfile = ""
+    @State private var ruleOpenInNewTab = false
     var body: some View {
         List {
             Section {
@@ -23,16 +26,24 @@ struct HydrogenSettingsView: View {
             }
             Section {
                 Toggle("Enable Air Traffic Control", isOn: $browser.atcEnabled).onChange(of: browser.atcEnabled) { browser.persist() }
-                if browser.routingRules.isEmpty {
-                    Text("No routing rules have been created yet.").foregroundStyle(.secondary)
-                } else {
-                    ForEach(browser.routingRules) { rule in
-                        HStack {
-                            Text(rule.pattern)
-                            Spacer()
-                            Text(browser.profiles.first(where: { $0.id == rule.profileID })?.name ?? "Profile").foregroundStyle(.secondary)
-                        }
+                TextField("Domain pattern (example.com)", text: $newRulePattern)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                Picker("Destination Profile", selection: $selectedRuleProfile) {
+                    ForEach(browser.profiles) { profile in Text(profile.name).tag(profile.id) }
+                }
+                Toggle("Open matching links in a new tab", isOn: $ruleOpenInNewTab)
+                Button("Add routing rule", systemImage: "plus") {
+                    let target = selectedRuleProfile.isEmpty ? (browser.profiles.first?.id ?? browser.activeProfileID) : selectedRuleProfile
+                    let pattern = newRulePattern.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !pattern.isEmpty {
+                        browser.routingRules.append(RoutingRule(pattern: pattern, profileID: target, openInNewTab: ruleOpenInNewTab))
+                        newRulePattern = ""
+                        browser.persist()
                     }
+                }
+                .disabled(newRulePattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                ForEach($browser.routingRules) { $rule in
+                    Toggle(rule.pattern, isOn: $rule.enabled)
                 }
             } header: { Label("Air Traffic Control", systemImage: "arrow.triangle.branch") } footer: {
                 Text("Routes matching domains to the selected Profile. Switching browsing identities requires an explicit action.")
@@ -57,6 +68,8 @@ struct HydrogenSettingsView: View {
                 Button("Add Profile", systemImage: "plus") { browser.addProfile(name: "Profile \(browser.profiles.count + 1)") }
             } header: { Label("Profiles", systemImage: "person.crop.circle") }
         }
+        .onAppear { if selectedRuleProfile.isEmpty { selectedRuleProfile = browser.activeProfileID } }
+        .onChange(of: browser.routingRules) { browser.persist() }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
     }
