@@ -7,6 +7,16 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,5 +90,27 @@ fun HTitleSubtitle(title: String, subtitle: String, modifier: Modifier = Modifie
     Column(modifier) {
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+
+@Composable
+fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = modifier.size(32.dp)) {
+        Icon(Icons.Default.Info, contentDescription = "Information about $title", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+    }
+    if (open) AlertDialog(onDismissRequest = { open = false }, title = { Text(title) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) }, confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } })
+}
+
+@Composable
+fun SettingCard(title: String, info: String, content: @Composable ColumnScope.() -> Unit) {
+    HCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            InfoIcon(title, info)
+        }
+        Spacer(Modifier.height(HSpace.x2))
+        content()
     }
 }

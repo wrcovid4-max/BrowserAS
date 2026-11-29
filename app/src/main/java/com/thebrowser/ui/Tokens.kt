@@ -6,6 +6,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.googlefonts.GoogleFont
+import androidx.compose.ui.text.googlefonts.Font as DownloadableFont
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +37,16 @@ val HydrogenShapes = Shapes(
     extraLarge = RoundedCornerShape(20.dp),
 )
 
-private val Sys = FontFamily.Default   // Roboto on Android; scales with the user's font size because sizes are in sp
+private val GoogleFontsProvider = androidx.compose.ui.text.googlefonts.GoogleFont.Provider(
+    providerAuthority = "com.google.android.gms.fonts",
+    providerPackage = "com.google.android.gms",
+    certificates = androidx.compose.ui.text.googlefonts.R.array.com_google_android_gms_fonts_certs,
+)
+private val Sys = FontFamily(
+    DownloadableFont(googleFont = GoogleFont("Google Sans Flex"), fontProvider = GoogleFontsProvider, weight = FontWeight.Normal),
+    DownloadableFont(googleFont = GoogleFont("Google Sans Flex"), fontProvider = GoogleFontsProvider, weight = FontWeight.Medium),
+    DownloadableFont(googleFont = GoogleFont("Google Sans Flex"), fontProvider = GoogleFontsProvider, weight = FontWeight.SemiBold),
+) // Google Sans Flex primary; Android sans-serif/Roboto remains the platform fallback if the provider is unavailable.
 
 /** Screen title 24 semibold, dialog title 20, section 18, card 16 medium, body 15, secondary 13, metadata 12, labels 11. */
 val HydrogenTypography = Typography(
