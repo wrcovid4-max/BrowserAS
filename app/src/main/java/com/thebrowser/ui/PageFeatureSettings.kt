@@ -31,36 +31,35 @@ private fun SwitchLine(text: String, checked: Boolean, onChange: (Boolean) -> Un
 fun TabsAndPageSettings(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
-    Column {
-        HGroupLabel("App icon")
-        AppIconSettings(vm)
-
-        HGroupLabel("Tabs")
-        Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-            FilterChip(s.tabLayout == "vertical", { vm.setTabLayout("vertical") }, { Text("Vertical (sidebar)") })
-            FilterChip(s.tabLayout == "horizontal", { vm.setTabLayout("horizontal") }, { Text("Horizontal (tab strip)") })
+    Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+        SettingCard("App icon", "Choose the Hydrogen launcher icon. The launcher may take a moment to refresh after switching.") { AppIconSettings(vm) }
+        SettingCard("Tab layout", "Vertical tabs use the sidebar and support hiding tabs into a compact icon rail. Horizontal tabs use the top tab strip.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                FilterChip(s.tabLayout == "vertical", { vm.setTabLayout("vertical") }, { Text("Vertical tabs") })
+                FilterChip(s.tabLayout == "horizontal", { vm.setTabLayout("horizontal") }, { Text("Horizontal tabs") })
+            }
         }
-        SwitchLine("Preview on hover (mouse, trackpad or stylus)", s.tabHoverPreview) { v -> vm.updateSettings { it.copy(tabHoverPreview = v) } }
-        SwitchLine("Show memory use in the hover card", s.tabHoverMemory) { v -> vm.updateSettings { it.copy(tabHoverMemory = v) } }
-        Text("Android doesn't tell an app how much memory a whole tab uses, so the card shows the page's JavaScript memory and whether the tab is loaded or sleeping.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-        HGroupLabel("Passkeys")
-        SwitchLine("Use passkeys on websites (not in private tabs)", s.passkeys) { v -> vm.updateSettings { it.copy(passkeys = v) } }
-        Text(vm.engine.passkeyStatus(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Takes effect in tabs you open after changing it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-        HGroupLabel("Hide Distracting Items")
-        Text("Use ⋮ → Hide Distracting Items on any page. What you hide is remembered for that site (not in private tabs).", style = MaterialTheme.typography.bodyMedium)
-        if (state.hiddenElements.values.all { it.isEmpty() }) Text("Nothing hidden yet.", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        state.hiddenElements.filterValues { it.isNotEmpty() }.forEach { (host, list) ->
-            Row(Modifier.fillMaxWidth().heightIn(min = HSize.menuRow), verticalAlignment = Alignment.CenterVertically) {
-                Text("$host · ${list.size} hidden", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                TextButton({ vm.showHiddenItems(host) }) { Text("Show again") }
+        SettingCard("Tab hover preview", "Show a tab preview when pointing with a mouse, trackpad or stylus. Touch-only devices do not have hover.") {
+            SwitchLine("Preview on hover", s.tabHoverPreview) { v -> vm.updateSettings { it.copy(tabHoverPreview = v) } }
+        }
+        SettingCard("Tab memory information", "Android WebView does not expose total memory per tab. Hydrogen can show the page's JavaScript memory estimate and whether a tab is loaded or sleeping.") {
+            SwitchLine("Show memory use in hover card", s.tabHoverMemory) { v -> vm.updateSettings { it.copy(tabHoverMemory = v) } }
+        }
+        SettingCard("Passkeys", "Passkeys are provided by the selected WebView engine and Android's credential manager. They apply to tabs opened after changing this setting. ${vm.engine.passkeyStatus()}") {
+            SwitchLine("Use passkeys on websites (not in private tabs)", s.passkeys) { v -> vm.updateSettings { it.copy(passkeys = v) } }
+        }
+        SettingCard("Hide distracting items", "On a page, use the three-dot menu → Hide Distracting Items. Hidden elements are remembered per website and are not applied in private tabs.") {
+            Text("Saved hidden items", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.hiddenElements.values.all { it.isEmpty() }) Text("Nothing hidden yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            state.hiddenElements.filterValues { it.isNotEmpty() }.forEach { (host, list) ->
+                HCard { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("$host · ${list.size} hidden", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton({ vm.showHiddenItems(host) }) { Text("Show again") }
+                } }
             }
         }
     }
 }
-
 /** Two home-screen icons: the H on white or on black. Done by enabling one of two launcher aliases in the manifest. */
 @Composable
 private fun AppIconSettings(vm: BrowserViewModel) {
