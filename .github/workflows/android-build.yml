@@ -20,7 +20,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-37"
+        with:
+          packages: 'platforms;android-37'
+          accept-android-sdk-licenses: true
       - name: Build Hydrogen
         run: ./gradlew --no-daemon :app:assembleDebug -Phydrogen.gecko=false
