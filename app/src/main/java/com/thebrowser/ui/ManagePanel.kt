@@ -121,6 +121,7 @@ private fun BookmarksSection(vm: BrowserViewModel) {
                     Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(b.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                IconButton({ vm.toggleBookmarkFavourite(b.id) }) { Icon(Icons.Default.Star, if (b.favourite) "Remove from favourites" else "Add to favourites", tint = if (b.favourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                 TextButton({ folderFor = b.id }) { Text(b.folder.ifBlank { "No folder" }, fontSize = 11.sp) }
                 IconButton({ vm.removeBookmark(b.id) }) { Icon(Icons.Default.Delete, "Delete") }
             }
