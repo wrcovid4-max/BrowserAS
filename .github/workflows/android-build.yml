@@ -19,6 +19,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
@@ -31,4 +34,4 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
       - name: Build Hydrogen
-        run: ./gradlew --no-daemon :app:assembleDebug -Phydrogen.gecko=false
+        run: gradle --no-daemon :app:assembleDebug -Phydrogen.gecko=false
