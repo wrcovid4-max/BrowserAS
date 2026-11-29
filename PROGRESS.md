@@ -1,6 +1,6 @@
 # Progress tracker — Android only
 
-**Project scope:** Hydrogen / BrowserAS is an Android and Android XR browser. This repository is maintained as an Android-only project; no Apple-platform app, source, build workflow or feature port is in scope.
+**Project scope:** Hydrogen / BrowserAS is an Android and Android XR browser. This repository contains Android code only; all project planning and implementation are Android-only.
 
 **Working rule (set by the project owner):** take the most complete unfinished area to 100%, then pick the next most complete one and take it to 100%. New requests join the tracker and wait their turn.
 
