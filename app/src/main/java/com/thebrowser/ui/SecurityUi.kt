@@ -310,6 +310,7 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
 @Composable
 private fun CertificateDetails(report: CertificateReport) {
     val cert = report.leaf ?: return
+    val context = LocalContext.current
     fun field(section: String, key: String) = report.value(section, key).ifBlank { "Not specified" }
     fun date(value: java.util.Date) = DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.MEDIUM).format(value)
     val valid = runCatching { cert.checkValidity(); true }.getOrDefault(false)
@@ -363,6 +364,7 @@ private fun CertificateDetails(report: CertificateReport) {
             "Chain validation" to if (report.secure) "TLS handshake accepted by Android default trust manager." else "Not verified",
             "Trust-chain status" to field("trust", "status")
         ))
+        TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rfc-editor.org/rfc/rfc5280"))) } }) { Text("Learn more about X.509 certificates") }
         Text("Certificate Transparency and some extension values may be supplied by TLS or OCSP rather than embedded in the leaf certificate. Android public certificate APIs do not expose every such value, so unavailable fields are identified rather than guessed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

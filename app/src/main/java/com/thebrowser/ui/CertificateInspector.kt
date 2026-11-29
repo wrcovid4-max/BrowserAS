@@ -51,6 +51,48 @@ private fun X509Certificate.hex(bytes: ByteArray?): String = bytes?.joinToString
 private fun X509Certificate.fingerprint(algorithm: String): String =
     runCatching { MessageDigest.getInstance(algorithm).digest(encoded).joinToString(":") { "%02X".format(it) } }.getOrDefault("Unavailable")
 private fun X509Certificate.extensionHex(oid: String): String = hex(getExtensionValue(oid))
+private fun X509Certificate.extensionOids(oid: String): String {
+    val raw = getExtensionValue(oid) ?: return "Not supplied"
+    val found = mutableListOf<String>()
+    fun length(bytes: ByteArray, offset: Int): Pair<Int, Int> {
+        val first = bytes[offset].toInt() and 0xff
+        if (first < 128) return first to offset + 1
+        val count = first and 0x7f
+        var size = 0
+        for (i in 0 until count) size = (size shl 8) or (bytes[offset + 1 + i].toInt() and 0xff)
+        return size to offset + 1 + count
+    }
+    fun oidText(bytes: ByteArray, start: Int, end: Int): String {
+        if (start >= end) return ""
+        val first = bytes[start].toInt() and 0xff
+        val firstArc = minOf(first / 40, 2)
+        val arcs = mutableListOf(firstArc.toString(), (first - firstArc * 40).toString())
+        var value = 0L
+        for (i in start + 1 until end) {
+            val b = bytes[i].toInt() and 0xff
+            value = (value shl 7) or (b and 0x7f).toLong()
+            if (b and 0x80 == 0) { arcs.add(value.toString()); value = 0 }
+        }
+        return arcs.joinToString(".")
+    }
+    fun walk(bytes: ByteArray, start: Int, end: Int) {
+        var i = start
+        while (i < end) {
+            val tag = bytes[i].toInt() and 0xff
+            val (size, contentStart) = length(bytes, i + 1)
+            val contentEnd = (contentStart + size).coerceAtMost(end)
+            if (tag == 0x06) found.add(oidText(bytes, contentStart, contentEnd))
+            else if (tag and 0x20 != 0) walk(bytes, contentStart, contentEnd)
+            i = contentEnd
+        }
+    }
+    runCatching {
+        val (size, start) = length(raw, 1)
+        walk(raw, start, (start + size).coerceAtMost(raw.size))
+    }
+    return found.distinct().joinToString().ifBlank { "No policy OIDs decoded; encoded extension: " + hex(raw) }
+}
+
 private fun X509Certificate.extensionUrls(oid: String): String {
     val raw = getExtensionValue(oid) ?: return "Not supplied"
     val text = raw.map { (it.toInt() and 0xff).toChar() }.joinToString("")
@@ -70,7 +112,7 @@ private fun X509Certificate.extendedUsageText(): String = runCatching { extended
 
 fun CertificateReport.value(section: String, field: String): String {
     val cert = leaf ?: return error ?: "Unavailable: no verified certificate was returned."
-    val chainNames = chain.mapIndexed { i, c -> "${if (i == 0) "Leaf/server" else if (i == chain.lastIndex && c.subjectX500Principal == c.issuerX500Principal) "Root CA" else "Intermediate CA ${i}"}: ${c.subjectX500Principal.name}" }
+    val chainNames = chain.mapIndexed { i, c -> "${if (i == 0) "Leaf/server" else if (i == chain.lastIndex && c.subjectX500Principal == c.issuerX500Principal) "Root CA" else "Intermediate CA ${i}"}: ${c.subjectX500Principal.name}" } + if (chain.lastOrNull()?.let { it.subjectX500Principal == it.issuerX500Principal } == true) emptyList() else listOf("Root CA: not sent by the server; trust anchor is supplied by the Android system store.")
     return when (section) {
         "subject" -> when(field) {
             "CN" -> cert.field("CN"); "O" -> cert.field("O"); "OU" -> cert.field("OU"); "C" -> cert.field("C"); "ST" -> cert.field("ST"); "L" -> cert.field("L"); else -> cert.subjectX500Principal.name
@@ -93,12 +135,12 @@ fun CertificateReport.value(section: String, field: String): String {
         "aki" -> cert.extensionHex("2.5.29.35")
         "sha256" -> cert.fingerprint("SHA-256")
         "sha1" -> cert.fingerprint("SHA-1")
-        "policies" -> cert.extensionHex("2.5.29.32")
+        "policies" -> cert.extensionOids("2.5.29.32")
         "crl" -> cert.extensionUrls("2.5.29.31")
         "aia" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1")
         "ocsp" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1").lineSequence().filter { it.contains("ocsp", true) }.joinToString().ifBlank { "No OCSP URL identified in AIA" }
         "caIssuers" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1").lineSequence().filter { it.contains("ca", true) || it.contains("issuer", true) }.joinToString().ifBlank { "No CA issuer URL identified in AIA" }
-        "ct" -> if (cert.getExtensionValue("1.3.6.1.4.1.11129.2.4.2") != null) "SCT extension is present. The browser engine enforces Certificate Transparency where supported." else "No embedded SCT extension exposed by this certificate."
+        "ct" -> if (cert.getExtensionValue("1.3.6.1.4.1.11129.2.4.2") != null) "Embedded SCT extension is present. SCTs delivered through TLS or OCSP may not be exposed by this certificate API." else "No embedded SCT extension. SCTs may still be delivered separately through TLS or OCSP."
         "scts" -> cert.extensionHex("1.3.6.1.4.1.11129.2.4.2")
         "chain" -> chainNames.joinToString("\\n")
         "trust" -> if (secure) "TLS handshake completed using Android's default certificate and hostname validation." else error ?: "Certificate trust could not be verified."
