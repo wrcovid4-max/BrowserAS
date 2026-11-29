@@ -38,16 +38,44 @@ import kotlinx.coroutines.launch
 @Composable
 fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
     val sections = ManageSection.values()
+    var sectionMenuOpen by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = { vm.manage = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = HSpace.x3, vertical = HSpace.x2),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton({ vm.manage = null }) { Icon(Icons.Default.Close, "Close") }
-                    Text(section.label, style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        section.label,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Box {
+                        TextButton(onClick = { sectionMenuOpen = true }) {
+                            Text("Sections")
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                        }
+                        DropdownMenu(
+                            expanded = sectionMenuOpen,
+                            onDismissRequest = { sectionMenuOpen = false },
+                        ) {
+                            sections.forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(item.label) },
+                                    leadingIcon = {
+                                        if (item == section) Icon(Icons.Default.Check, contentDescription = null)
+                                    },
+                                    onClick = { sectionMenuOpen = false; vm.manage = item },
+                                )
+                            }
+                        }
+                    }
                 }
-                ScrollableTabRow(sections.indexOf(section), edgePadding = 8.dp) {
-                    sections.forEach { s -> Tab(s == section, { vm.manage = s }, text = { Text(s.label) }) }
-                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)

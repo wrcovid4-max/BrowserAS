@@ -6,6 +6,30 @@ struct HydrogenSettingsView: View {
     @State private var newRulePattern = ""
     @State private var selectedRuleProfile = ""
     @State private var ruleOpenInNewTab = false
+    @State private var showingInfo = false
+    @State private var infoTitle = ""
+    @State private var infoMessage = ""
+
+    private func sectionHeader(_ title: String, icon: String, info: String) -> some View {
+        HStack(spacing: 8) {
+            Label(title, systemImage: icon)
+            Spacer(minLength: 8)
+            Button {
+                infoTitle = title
+                infoMessage = info
+                showingInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("About " + title)
+        }
+    }
+
     var body: some View {
         List {
             Section {
@@ -15,14 +39,14 @@ struct HydrogenSettingsView: View {
                     Text("Dark").tag("dark")
                 }
                 .onChange(of: browser.themeMode) { browser.persist() }
-            } header: { Label("Appearance", systemImage: "paintpalette") } footer: {
-                Text("The browser interface follows this appearance. Website pages retain their own colours and themes.")
+            } header: {
+                sectionHeader("Appearance", icon: "paintpalette", info: "Choose whether Hydrogen follows the device appearance or stays light or dark. This changes Hydrogen's interface, not the colours of websites.")
             }
             Section {
                 Toggle("Strict HTTPS", isOn: $browser.strictHTTPS).onChange(of: browser.strictHTTPS) { browser.persist() }
                 NavigationLink("Certificate and connection information") { HydrogenSecurityView().environmentObject(browser) }
-            } header: { Label("Security", systemImage: "lock.shield") } footer: {
-                Text("WKWebView uses Apple WebKit and the operating system trust store. Invalid server certificates are not bypassed.")
+            } header: {
+                sectionHeader("Security", icon: "lock.shield", info: "Hydrogen uses Apple WebKit and the iOS trust store. Invalid server certificates are not bypassed.")
             }
             Section {
                 Toggle("Enable Air Traffic Control", isOn: $browser.atcEnabled).onChange(of: browser.atcEnabled) { browser.persist() }
@@ -45,17 +69,17 @@ struct HydrogenSettingsView: View {
                 ForEach($browser.routingRules) { $rule in
                     Toggle(rule.pattern, isOn: $rule.enabled)
                 }
-            } header: { Label("Air Traffic Control", systemImage: "arrow.triangle.branch") } footer: {
-                Text("Routes matching domains to the selected Profile. Switching browsing identities requires an explicit action.")
+            } header: {
+                sectionHeader("Air Traffic Control", icon: "arrow.triangle.branch", info: "Route matching domains to a selected Profile. Switching browsing identities requires an explicit action.")
             }
             Section {
                 Label("Music", systemImage: "music.note")
                 Label("Navigation", systemImage: "map")
                 Label("Documents & writing", systemImage: "doc.text")
                 Label("Password manager", systemImage: "key")
-                Text("iOS does not let third-party apps enumerate every installed app or silently assign arbitrary defaults. Links are handed to the system; Password AutoFill is managed in iOS Settings.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            } header: { Label("Default apps", systemImage: "app") }
+            } header: {
+                sectionHeader("Default apps", icon: "app", info: "iOS does not let third-party apps enumerate every installed app or silently assign arbitrary defaults. Links are handed to the system; Password AutoFill is managed in iOS Settings.")
+            }
             Section {
                 ForEach(browser.profiles) { profile in
                     HStack {
@@ -68,9 +92,18 @@ struct HydrogenSettingsView: View {
                 Button("Add Profile", systemImage: "plus") { browser.addProfile(name: "Profile \(browser.profiles.count + 1)") }
             } header: { Label("Profiles", systemImage: "person.crop.circle") }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemGroupedBackground))
         .onAppear { if selectedRuleProfile.isEmpty { selectedRuleProfile = browser.activeProfileID } }
         .onChange(of: browser.routingRules) { browser.persist() }
+        .alert(infoTitle, isPresented: $showingInfo) {
+            Button("Got it", role: .cancel) {}
+        } message: {
+            Text(infoMessage)
+        }
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
     }
 }
