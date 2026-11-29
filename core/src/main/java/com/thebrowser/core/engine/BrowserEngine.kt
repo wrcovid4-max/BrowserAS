@@ -19,6 +19,7 @@ interface EngineListener {
     fun onNavState(canGoBack: Boolean, canGoForward: Boolean)
     fun onPageFinished(url: String, title: String)
     fun onOpenInNewTab(url: String)
+    fun onOpenExternal(url: String) {}
     fun onDownload(url: String, userAgent: String, contentDisposition: String?, mimeType: String?)
 
     /** kinds: "camera", "microphone", "location". Call [decide] exactly once. */

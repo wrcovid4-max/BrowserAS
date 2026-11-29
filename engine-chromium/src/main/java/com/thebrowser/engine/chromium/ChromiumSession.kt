@@ -151,6 +151,11 @@ internal class ChromiumSession(
                     return true
                 }
             }
+            val scheme = request.url.scheme?.lowercase()
+            if (scheme !in setOf("http", "https", "about", "data", "blob")) {
+                if (request.isForMainFrame && scheme in setOf("geo", "google.navigation", "tel", "mailto", "sms")) listener.onOpenExternal(url)
+                return true
+            }
             return handle(decide(url))
         }
 

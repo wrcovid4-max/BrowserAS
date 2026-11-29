@@ -375,6 +375,7 @@ data class Settings(
     val downloadTreeUri: String? = null,
     val littleWindowForExternal: Boolean = false,
     val defaultApps: Map<String, String> = emptyMap(),
+    val atcEnabled: Boolean = true,
 )
 
 @Serializable
