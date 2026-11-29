@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +49,7 @@ private fun StatusDot(status: CheckStatus) {
     Box(Modifier.size(12.dp).background(c, RoundedCornerShape(6.dp)))
 }
 
-@Composable private fun H(text: String) = Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+@Composable private fun H(text: String, info: String? = null) = Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(text, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); if (info != null) InfoIcon(text, info) }
 
 // ───────────────────────── Security & Privacy Centre ─────────────────────────
 
@@ -69,6 +70,7 @@ fun SecuritySection(vm: BrowserViewModel) {
                         Column(Modifier.weight(1f)) {
                             Text(if (sh.enabled) "Protection is ON" else "Protection is OFF", fontSize = 18.sp, color = if (sh.enabled) GOOD else WARN)
                             Text("Level: ${sh.level.replaceFirstChar { it.uppercase() }} · HTTPS: ${sh.httpsMode} · Safe Browsing: engine-managed", fontSize = 12.sp)
+                            InfoIcon("Protection level", when (sh.level) { "aggressive" -> "Blocks more trackers and ads, hides cookie banners and ad slots, uses same-origin referrers and applies font and browser-API fingerprint protection. Some sites may break."; "custom" -> "You choose each protection below."; else -> "Everyday protection for third-party trackers, ads and social widgets, third-party cookies, tracking parameters, CNAME cloaking, common fingerprinting techniques and referrers." })
                         }
                         Switch(sh.enabled, { v -> vm.updateShield { it.copy(enabled = v) } })
                     }
@@ -77,17 +79,12 @@ fun SecuritySection(vm: BrowserViewModel) {
                             FilterChip(sh.level == id, { vm.updateShield { it.copy(level = id) } }, { Text(label) })
                         }
                     }
-                    Text(when (sh.level) {
-                        "aggressive" -> "Blocks more trackers and ads, hides cookie banners and ad slots, same-origin referrers, and applies font and browser-API fingerprint protection. May break some sites."
-                        "custom" -> "You choose each protection below."
-                        else -> "Strong everyday protection: third-party trackers/ads/social widgets, third-party cookies, tracking parameters, CNAME cloaking, canvas/WebGL/audio fingerprinting, minimal referrers."
-                    }, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
 
         // Real, event-based numbers
-        item { H("Protection statistics (real events only)") }
+        item { H("Protection statistics (real events only)", "Counts are based on actual browser events, such as blocked requests and rewritten URLs. Events that Chromium does not expose, including blocked cookies, are not counted.") }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -117,12 +114,11 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("HTTPS and connection") }
+        item { H("HTTPS and connection", "HTTPS-First upgrades eligible HTTP links and warns if HTTPS is unavailable. Strict mode does not open HTTP and removes the bypass option for certificate errors. Invalid certificates are stopped. Mixed content is blocked by the engine; HSTS and Certificate Transparency depend on the WebView version.") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("off" to "Off", "first" to "HTTPS-First", "strict" to "Strict").forEach { (id, l) -> FilterChip(sh.httpsMode == id, { vm.updateShield { it.copy(httpsMode = id) } }, { Text(l) }) }
             }
-            Text("HTTPS-First upgrades http:// links and warns if a site can't do HTTPS. Strict never opens HTTP and removes the “proceed” option on certificate errors. Invalid certificates are always stopped with a warning; they are never skipped silently. Mixed content and ws:// from https pages are blocked by the engine. HSTS and Certificate Transparency are enforced by Chromium where your WebView version supports them.", fontSize = 11.sp)
         }
         item { Toggle("Send Global Privacy Control & Do Not Track", sh.gpc && sh.dnt) { v -> vm.updateShield { it.copy(gpc = v, dnt = v) } } }
         item {
@@ -130,11 +126,10 @@ fun SecuritySection(vm: BrowserViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("default" to "Default", "relay" to "Relay only", "off" to "Disabled").forEach { (id, l) -> FilterChip(sh.webRtc == id, { vm.updateShield { it.copy(webRtc = id) } }, { Text(l) }) }
             }
-            Text("Relay only forces calls through a relay server so your address isn't exposed (may break some calls). Applied from the next page load.", fontSize = 11.sp)
         }
 
         if (sh.level == "custom") {
-            item { H("Custom protections") }
+            item { H("Custom protections", "Choose individual privacy and tracking protections. Changes apply to subsequent page loads.") }
             val c = sh.custom
             fun set(f: (ShieldToggles) -> ShieldToggles) = vm.updateShield { it.copy(custom = f(it.custom)) }
             item { Toggle("Third-party trackers", c.trackers) { v -> set { it.copy(trackers = v) } } }
@@ -159,9 +154,8 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("Filter lists") }
+        item { H("Filter lists", "Built-in and optional lists provide domain-based blocking for known trackers, ad networks and social widgets. List updates contact only the selected list host; only supported domain rules are used.") }
         item {
-            Text("Built-in lists cover well-known trackers, ad networks and social widgets. Add lists for more. Only plain domain rules are used (no cosmetic or regex rules), and updating a list contacts only that list's host.", fontSize = 11.sp)
             Toggle("Update lists automatically (weekly)", sh.autoUpdateLists) { v -> vm.updateShield { it.copy(autoUpdateLists = v) } }
         }
         items(sh.lists, key = { it.id }) { l ->
@@ -182,16 +176,15 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("Sites with protection turned off") }
+        item { H("Sites with protection turned off", "These sites have a saved per-site exception. Certificate validation and Safe Browsing warnings still apply even when tracking protection is disabled.") }
         item {
             if (sh.siteOff.isEmpty()) Text("None. Use the lock icon next to the address to switch protection off for one site.", fontSize = 12.sp)
             sh.siteOff.forEach { h -> Row(verticalAlignment = Alignment.CenterVertically) { Text(h, Modifier.weight(1f)); TextButton({ vm.toggleSiteShield(h) }) { Text("Turn on") } } }
         }
 
-        item { H("Security Check") }
+        item { H("Security Check", "Each result is based on a real signal. A setting being enabled is not counted as proof; unavailable checks are shown as Unsupported or Not checked.") }
         item {
             Button({ checks = vm.securityCheck() }) { Text(if (checks == null) "Run Security Check" else "Run again") }
-            Text("Each row comes from a real signal. A switch being on is never counted as proof; what can't be verified is shown as Unsupported or Not checked.", fontSize = 11.sp)
         }
         checks?.let { list ->
             items(list) { c ->
@@ -234,8 +227,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 }
 
 @Composable
-private fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), fontSize = 14.sp); Switch(on, set) }
+private fun Toggle(label: String, on: Boolean, info: String = "Turn this protection on or off. The change applies according to the browser protection settings.", set: (Boolean) -> Unit) = HCard { Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), fontSize = 14.sp); InfoIcon(label, info); Switch(on, set) } }
 
 @Composable
 private fun AddListDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
