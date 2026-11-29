@@ -65,8 +65,9 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
     }
     val browser = buildList {
         add(MenuItemSpec("Ask Gemini") { vm.geminiOpen = !vm.geminiOpen })
+        add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
         add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
-        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Spaces })
+        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
     }
     val groups = listOf(page, tabs, browser)
 
@@ -95,6 +96,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
                     Quick(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", hasPage) { onDismiss(); if (loading) vm.stopLoading() else vm.reload() }
                     Quick(Icons.Default.Star, "Bookmark", hasPage, highlight = vm.isBookmarked(tab)) { onDismiss(); vm.toggleBookmark() }
                     Quick(Icons.Default.Share, "Share", hasPage) { onDismiss(); share() }
+                    Quick(Icons.Default.AutoAwesome, "Gemini", true) { onDismiss(); vm.geminiOpen = !vm.geminiOpen }
                 }
                 groups.forEach { g ->
                     HorizontalDivider(Modifier.padding(vertical = HSpace.x1, horizontal = HSpace.x2), color = MaterialTheme.colorScheme.outlineVariant)
