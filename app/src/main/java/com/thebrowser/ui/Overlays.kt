@@ -249,7 +249,7 @@ fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
 @Composable
 fun TabSwitcher(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val tabs = state.tabs.filter { it.spaceId == state.activeSpaceId || it.isPrivate }
+    val tabs = state.tabs.filter { (it.spaceId == state.activeSpaceId || it.isPrivate) && !it.hidden }
     Dialog(onDismissRequest = { vm.tabSwitcherOpen = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().padding(12.dp)) {
