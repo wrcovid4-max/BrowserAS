@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -264,7 +266,7 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tab = state.activeTab
     val split = if (wide) state.tabs.firstOrNull { it.id == state.splitTabId && it.id != tab?.id } else null
-    Row(modifier.fillMaxWidth().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); vm.hub.onHumanInteraction() } } }) {
+    Row(modifier.fillMaxWidth().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); vm.hub.onHumanInteraction() } }) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (tab == null || tab.url.isBlank()) StartPage(vm)
             else if (tab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
