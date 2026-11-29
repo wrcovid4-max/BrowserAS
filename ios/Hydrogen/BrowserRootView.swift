@@ -1,0 +1,143 @@
+import SwiftUI
+import WebKit
+
+struct BrowserRootView: View {
+    @EnvironmentObject private var browser: BrowserStore
+    @State private var showMenu = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            let duoExpanded = geometry.size.width >= 440
+            HStack(spacing: 0) {
+                if duoExpanded { tabRail.frame(width: 66) }
+                VStack(spacing: 0) {
+                    toolbar(duoExpanded: duoExpanded)
+                    Divider()
+                    if let tab = browser.activeTab {
+                        HydrogenWebView(browser: browser, tab: tab).id(tab.id)
+                    } else {
+                        ContentUnavailableView("No open tabs", systemImage: "safari", description: Text("Create a tab to start browsing."))
+                    }
+                    bottomBar(duoExpanded: duoExpanded)
+                }
+            }
+            .background(Color(uiColor: .systemBackground))
+        }
+        .sheet(isPresented: $browser.showSettings) { NavigationStack { HydrogenSettingsView().environmentObject(browser) } }
+        .sheet(isPresented: $browser.showSecurity) { NavigationStack { HydrogenSecurityView().environmentObject(browser) } }
+        .sheet(isPresented: $browser.showFavourites) { NavigationStack { FavouritesView().environmentObject(browser) } }
+        .confirmationDialog("Hydrogen", isPresented: $showMenu, titleVisibility: .visible) {
+            Button("New tab") { browser.createTab() }
+            Button("New private tab") { browser.createTab(private: true) }
+            Button("Favourites") { browser.showFavourites = true }
+            Button("Gemini") { browser.openGemini() }
+            Button("Settings") { browser.showSettings = true }
+            Button("Website security") { browser.showSecurity = true }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func toolbar(duoExpanded: Bool) -> some View {
+        HStack(spacing: 5) {
+            Menu {
+                Button("New tab", systemImage: "plus") { browser.createTab() }
+                Button("Favourites", systemImage: "star") { browser.showFavourites = true }
+                Button("Gemini", systemImage: "sparkles") { browser.openGemini() }
+                Button("Settings", systemImage: "gear") { browser.showSettings = true }
+            } label: { Image(systemName: "line.3.horizontal").frame(width: 32, height: 42) }
+            Button { browser.home() } label: { Image(systemName: "house").frame(width: 30, height: 42) }
+            if duoExpanded {
+                Button { browser.activeWebView?.goBack() } label: { Image(systemName: "chevron.left").frame(width: 26, height: 42) }.disabled(!(browser.activeWebView?.canGoBack ?? false))
+                Button { browser.activeWebView?.goForward() } label: { Image(systemName: "chevron.right").frame(width: 26, height: 42) }.disabled(!(browser.activeWebView?.canGoForward ?? false))
+            }
+            HStack(spacing: 6) {
+                TextField("Search or enter address", text: $browser.addressDraft)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).submitLabel(.go)
+                    .onSubmit { browser.navigate(browser.addressDraft) }
+                Button { browser.showSecurity = true } label: {
+                    Image(systemName: browser.activeTab?.url.hasPrefix("https://") == true ? "lock.fill" : "exclamationmark.triangle")
+                        .foregroundStyle(browser.activeTab?.url.hasPrefix("https://") == true ? .secondary : .orange)
+                }
+                .accessibilityLabel("Website security details")
+            }
+            .padding(.horizontal, 10).frame(height: 38)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+            Button { browser.activeWebView?.reload() } label: { Image(systemName: "arrow.clockwise").frame(width: 28, height: 42) }
+        }
+        .buttonStyle(.plain).padding(.horizontal, 7).padding(.vertical, 5)
+        .background(Color(uiColor: .systemBackground))
+    }
+
+    private var tabRail: some View {
+        VStack(spacing: 8) {
+            Button { browser.createTab() } label: { Image(systemName: "plus").frame(width: 42, height: 42) }
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(browser.tabs.filter { $0.profileID == browser.activeProfileID }) { tab in
+                        Button { browser.selectTab(tab.id) } label: {
+                            Image(systemName: tab.isHidden ? "eye.slash" : (tab.id == browser.activeTabID ? "globe.americas.fill" : "globe"))
+                                .frame(width: 42, height: 42)
+                                .background(tab.id == browser.activeTabID ? Color.accentColor.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 11))
+                        }
+                        .contextMenu {
+                            Button(tab.isHidden ? "Show tab" : "Hide tab", systemImage: tab.isHidden ? "eye" : "eye.slash") { browser.toggleHidden(tab.id) }
+                            Button("Close tab", systemImage: "xmark", role: .destructive) { browser.closeTab(tab.id) }
+                        }
+                        .accessibilityLabel(tab.title)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Button { browser.showFavourites = true } label: { Image(systemName: "star").frame(width: 42, height: 42) }
+            Button { browser.showSettings = true } label: { Image(systemName: "gear").frame(width: 42, height: 42) }
+        }
+        .buttonStyle(.plain).padding(.vertical, 8)
+        .background(Color(uiColor: .secondarySystemBackground))
+    }
+
+    private func bottomBar(duoExpanded: Bool) -> some View {
+        HStack {
+            Button { browser.activeWebView?.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+            Spacer()
+            Button { browser.activeWebView?.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+            Spacer()
+            Button { browser.addFavourite() } label: { Label("Favourite", systemImage: "star") }
+            Spacer()
+            Button { browser.createTab() } label: { Label("Tabs", systemImage: "square.on.square") }
+            Spacer()
+            Button { showMenu = true } label: { Label("More", systemImage: "ellipsis") }
+        }
+        .font(.system(size: duoExpanded ? 12 : 11, weight: .medium))
+        .buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 10)
+        .background(.bar)
+    }
+}
+
+private struct FavouritesView: View {
+    @EnvironmentObject private var browser: BrowserStore
+    var body: some View {
+        List {
+            if browser.activeFavourites.isEmpty {
+                ContentUnavailableView("No favourites", systemImage: "star", description: Text("Save a page with the Favourite control. Favourites are kept separately for each Profile."))
+            }
+            ForEach(browser.activeFavourites) { item in
+                Button {
+                    browser.openFavourite(item)
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.title).foregroundStyle(.primary)
+                        Text(item.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                .swipeActions {
+                    Button("Remove", systemImage: "star.slash", role: .destructive) {
+                        browser.favourites.removeAll { $0.id == item.id }
+                        browser.persist()
+                    }
+                }
+            }
+        }
+        .navigationTitle("Favourites")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { browser.showFavourites = false } } }
+    }
+}
