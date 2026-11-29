@@ -345,6 +345,13 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onNavState(canGoBack: Boolean, canGoForward: Boolean) { canBack[tabId] = canGoBack; canForward[tabId] = canGoForward }
         override fun onPageFinished(url: String, title: String) { addHistory(tabId, url, title); applyHidden(tabId, url) }
         override fun onOpenInNewTab(url: String) = openLink(url)
+        override fun onOpenExternal(url: String) {
+            val scheme = Uri.parse(url).scheme?.lowercase()
+            val category = when (scheme) { "geo", "google.navigation" -> "navigation"; else -> null }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            category?.let { state.value.settings.defaultApps[it] }?.let { intent.setPackage(it) }
+            runCatching { app.startActivity(intent) }.onFailure { message = "No compatible app is available for this link. Check Settings → Default apps." }
+        }
         override fun onPageCommitted(url: String) { pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
 
         override fun onShieldEvent(kind: ShieldEventKind, host: String) {
@@ -749,7 +756,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     /** External intents, pop-ups and "new tab" navigations pass through Air Traffic Control. */
     fun openLink(url: String, reuseTabId: String? = null, bypassAtc: Boolean = false, private: Boolean = false) {
         val s = state.value
-        if (!bypassAtc && !private) {
+        if (s.settings.atcEnabled && !bypassAtc && !private) {
             when (val d = AirTrafficControl.decide(url, s.rules, s.spaces, s.activeSpaceId)) {
                 is AtcDecision.Route -> if (d.space.id != s.activeSpaceId || d.rule.openInNewTab) {
                     if (d.needsProfileConsent) { routePrompt = RoutePrompt(url, d.space, s.activeSpace, reuseTabId); return }
