@@ -126,3 +126,11 @@ Still requiring implementation or a separate verification pass:
 - Test Apple, YouTube and other affected sites on devices/engines; website compatibility cannot be established from source inspection alone.
 - Verify the full video experience on iOS as well as Android.
 - Compile and run Android/iOS builds; the repository's existing progress tracker notes that prior work has not yet been device-tested.
+
+## UI quality pass — 2026-11-29
+
+- Android management navigation: replaced the overcrowded horizontal strip of 22 settings destinations with a compact section selector in the panel header. This keeps the selected section clear and avoids squeezing every destination into one row.
+- iOS Settings: adopted inset-grouped system surfaces, adaptive grouped background, compact navigation title, and section-level information buttons. Explanatory copy was moved out of section footers into the information affordances.
+- iOS browser chrome: refined the address-field surface, toolbar material, tab-rail separation and bottom-bar divider for clearer visual grouping in light and dark appearances.
+- Android address field: restored horizontal panning for long URLs so the visible address is not truncated.
+- Validation status: source changes were committed and read back from the repository. No Android/iOS build or device UI test was available from this session; visual correctness still needs a real-device pass, especially on the iPhone Duo target.
