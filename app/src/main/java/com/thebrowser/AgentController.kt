@@ -185,26 +185,26 @@ class AgentController(private val vm: BrowserViewModel) {
                 "browser_wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(0.0, 10.0) * 1000).toLong().milliseconds); return AgentResult("Waited.") }
             }
             val tab = resolve(a.optString("tabId").ifBlank { null }) ?: return noTab()
-            val sess = session(tab)
+            val engineSession = session(tab)
             val host = com.thebrowser.core.atc.AirTrafficControl.hostOf(tab.url)
             vm.securityBlocks[tab.id]?.let { return err("A Hydrogen security warning is showing on this tab (${it.title}). The user must resolve it.") }
             when (name) {
                 "browser_read_page" -> {
                     gate(ToolRisk(host = host), "read ${host.orEmpty()}")?.let { return err(it) }
-                    val text = AgentJs.format(evalJs(sess, AgentJs.call("snapshot")))
+                    val text = AgentJs.format(evalJs(engineSession, AgentJs.call("snapshot")))
                     val flags = Injection.scan(text)
                     return AgentResult(Injection.wrap(tab.url, text, flags))
                 }
                 "browser_screenshot" -> {
-                    val bmp: Bitmap = withContext(Dispatchers.Main) { sess.snapshot(900) } ?: return err("Couldn't capture the page.")
+                    val bmp: Bitmap = withContext(Dispatchers.Main) { engineSession.snapshot(900) } ?: return err("Couldn't capture the page.")
                     val b = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.PNG, 90, b)
                     return AgentResult("Screenshot of ${tab.displayTitle}", listOf(Base64.encodeToString(b.toByteArray(), Base64.NO_WRAP)))
                 }
-                "browser_back" -> { withContext(Dispatchers.Main) { sess.goBack() }; waitLoaded(tab.id); return AgentResult("Went back.") }
-                "browser_forward" -> { withContext(Dispatchers.Main) { sess.goForward() }; waitLoaded(tab.id); return AgentResult("Went forward.") }
-                "browser_reload" -> { withContext(Dispatchers.Main) { sess.reload() }; waitLoaded(tab.id); return AgentResult("Reloaded.") }
-                "browser_scroll" -> { gate(ToolRisk(host = host), "")?.let { return err(it) }; return AgentResult(evalJs(sess, AgentJs.call("scroll", a.optString("direction", "down")))) }
-                "browser_press_key" -> { gate(ToolRisk(host = host), "")?.let { return err(it) }; return AgentResult(evalJs(sess, AgentJs.call("press", a.optString("key", "Enter")))) }
+                "browser_back" -> { withContext(Dispatchers.Main) { engineSession.goBack() }; waitLoaded(tab.id); return AgentResult("Went back.") }
+                "browser_forward" -> { withContext(Dispatchers.Main) { engineSession.goForward() }; waitLoaded(tab.id); return AgentResult("Went forward.") }
+                "browser_reload" -> { withContext(Dispatchers.Main) { engineSession.reload() }; waitLoaded(tab.id); return AgentResult("Reloaded.") }
+                "browser_scroll" -> { gate(ToolRisk(host = host), "")?.let { return err(it) }; return AgentResult(evalJs(engineSession, AgentJs.call("scroll", a.optString("direction", "down")))) }
+                "browser_press_key" -> { gate(ToolRisk(host = host), "")?.let { return err(it) }; return AgentResult(evalJs(engineSession, AgentJs.call("press", a.optString("key", "Enter")))) }
                 "browser_fill_login" -> {
                     if (host == null || !tab.url.startsWith("https://")) return err("Saved logins are only filled on https pages.")
                     if (!requestApproval(caller.name, name, "wants you to unlock the password manager and fill your saved login on $host. It will never see the password.", host)) return err("The user declined.")
@@ -214,13 +214,13 @@ class AgentController(private val vm: BrowserViewModel) {
                 "browser_click", "browser_type", "browser_select" -> {
                     val ref = a.optString("ref"); if (ref.isBlank()) return err("ref is required.")
                     // The host always comes from the tab itself, never from what the page says about itself; the address can only add risk.
-                    val risk = UrlRisk.escalate(AgentJs.risk(evalJs(sess, AgentJs.call("inspect", ref))).copy(host = host), tab.url)
-                    if (evalJs(sess, AgentJs.call("inspect", ref)).contains("\"error\"")) return err("ref $ref not found. Call browser_read_page again.")
+                    val risk = UrlRisk.escalate(AgentJs.risk(evalJs(engineSession, AgentJs.call("inspect", ref))).copy(host = host), tab.url)
+                    if (evalJs(engineSession, AgentJs.call("inspect", ref)).contains("\"error\"")) return err("ref $ref not found. Call browser_read_page again.")
                     gate(risk, "“${risk.label}” on ${risk.host}")?.let { return err(it) }
                     val r = when (name) {
-                        "browser_click" -> evalJs(sess, AgentJs.call("click", ref))
-                        "browser_type" -> evalJs(sess, AgentJs.call("type", ref, a.optString("text"), a.optBoolean("submit")))
-                        else -> evalJs(sess, AgentJs.call("select", ref, a.optString("value")))
+                        "browser_click" -> evalJs(engineSession, AgentJs.call("click", ref))
+                        "browser_type" -> evalJs(engineSession, AgentJs.call("type", ref, a.optString("text"), a.optBoolean("submit")))
+                        else -> evalJs(engineSession, AgentJs.call("select", ref, a.optString("value")))
                     }
                     waitLoaded(tab.id)
                     return if (r.contains("\"error\"")) err(JSONObject(r).optString("error")) else AgentResult("Done. Now on ${vm.tabOf(tab.id)?.url}. Call browser_read_page to see the result.")
