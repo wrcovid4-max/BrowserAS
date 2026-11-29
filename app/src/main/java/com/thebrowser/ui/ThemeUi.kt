@@ -80,45 +80,51 @@ fun AppearanceSection(vm: BrowserViewModel) {
     val context = LocalContext.current
     fun set(f: (ThemeSettings) -> ThemeSettings) = vm.updateSettings { it.copy(theme = f(it.theme)) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }; set { s -> s.copy(mode = "image", imageUri = it.toString()) } }
+        uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }; set { v -> v.copy(mode = "image", imageUri = it.toString()) } }
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Text("Light, dark or system", fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("system", "light", "dark").forEach { m -> FilterChip(state.settings.themeMode == m, { vm.updateSettings { it.copy(themeMode = m) } }, { Text(m.replaceFirstChar(Char::uppercase)) }) } }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Wallpaper colours (Material You)", Modifier.weight(1f)); Switch(state.settings.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } }) }
-            Text("Wallpaper colours replace the accent colour below on Android 12+. Turn them off to use your own accent.", fontSize = 11.sp)
-        }
-        item {
-            Text("Background", fontSize = 12.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("default" to "Default", "color" to "Colour", "gradient" to "Gradient", "image" to "Picture").forEach { (id, l) -> FilterChip(t.mode == id, { set { s -> s.copy(mode = id) } }, { Text(l) }) }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+        item { SettingCard("Theme", "Choose whether Hydrogen follows the device appearance or stays light or dark. This affects Hydrogen's interface, not the websites you visit.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                listOf("system", "light", "dark").forEach { mode -> FilterChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
-        }
-        if (t.mode == "color") item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { ThemePresets.colours.forEach { c -> Swatch(c, t.colorArgb == c) { set { s -> s.copy(colorArgb = c) } } } } }
-        if (t.mode == "gradient") item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemePresets.gradients.forEach { g -> Box(Modifier.size(56.dp, 34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(g.a), Color(g.b)))).clickable { set { s -> s.copy(gradientA = g.a, gradientB = g.b) } }, contentAlignment = Alignment.Center) { if (t.gradientA == g.a && t.gradientB == g.b) Text("✓", color = Color.White) } }
+        } }
+        item { SettingCard("Wallpaper colours", "Material You can derive Hydrogen's accent from the Android wallpaper on supported devices. Turn it off to use the accent colour selected below.") {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("Use Android wallpaper colours", Modifier.weight(1f)); Switch(state.settings.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } }) }
+        } }
+        item { SettingCard("Background", "Choose a neutral background, a solid colour, a gradient or a picture for Hydrogen's own surfaces.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                listOf("default" to "Default", "color" to "Colour", "gradient" to "Gradient", "image" to "Picture").forEach { (id, label) -> FilterChip(t.mode == id, { set { v -> v.copy(mode = id) } }, { Text(label) }) }
             }
-            Text("Gradients: " + ThemePresets.gradients.joinToString { it.name }, fontSize = 11.sp)
-        }
-        if (t.mode == "image") item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button({ picker.launch(arrayOf("image/*")) }) { Text(if (t.imageUri == null) "Choose picture" else "Change picture") }; if (t.imageUri != null) OutlinedButton({ set { s -> s.copy(mode = "default", imageUri = null) } }) { Text("Remove") } }
-            Text("Darken: ${(t.imageDim * 100).toInt()}%", fontSize = 12.sp); Slider(t.imageDim, { v -> set { s -> s.copy(imageDim = v) } }, valueRange = 0f..0.8f)
-            Text("The picture stays on this device and is only read by Hydrogen.", fontSize = 11.sp)
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Tint the background with the active Space's colour", Modifier.weight(1f)); Switch(t.useSpaceColour, { v -> set { s -> s.copy(useSpaceColour = v) } }) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Let the background show through the sidebar", Modifier.weight(1f)); Switch(t.applyToSidebar, { v -> set { s -> s.copy(applyToSidebar = v) } }) }
-        }
-        item {
-            Text("Accent colour", fontSize = 12.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(t.accentArgb == 0L, { set { s -> s.copy(accentArgb = 0L) } }, { Text("Follow Space") })
-                ThemePresets.accents.forEach { c -> Swatch(c, t.accentArgb == c) { set { s -> s.copy(accentArgb = c) } } }
+        } }
+        if (t.mode == "color") item { SettingCard("Background colour", "Select a preset solid colour for Hydrogen's browser surfaces.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) { ThemePresets.colours.forEach { c -> Swatch(c, t.colorArgb == c) { set { v -> v.copy(colorArgb = c) } } } }
+        } }
+        if (t.mode == "gradient") item { SettingCard("Background gradient", "Choose a two-colour gradient preset for the browser chrome.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                ThemePresets.gradients.forEach { g -> Box(Modifier.size(56.dp, 34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(g.a), Color(g.b)))).clickable { set { v -> v.copy(gradientA = g.a, gradientB = g.b) } }, contentAlignment = Alignment.Center) { if (t.gradientA == g.a && t.gradientB == g.b) Text("✓", color = Color.White) } }
             }
-            OutlinedButton({ vm.updateSettings { it.copy(theme = ThemeSettings()) } }) { Text("Reset appearance") }
-        }
-        item { TabsAndPageSettings(vm) }
+        } }
+        if (t.mode == "image") item { SettingCard("Background picture", "The selected picture is stored locally on this device and is only read by Hydrogen. Use the dimming control to keep interface text legible.") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                OutlinedButton({ picker.launch(arrayOf("image/*")) }, Modifier.weight(1f)) { Text(if (t.imageUri == null) "Choose picture" else "Change picture") }
+                if (t.imageUri != null) OutlinedButton({ set { v -> v.copy(mode = "default", imageUri = null) } }) { Text("Remove") }
+            }
+            Text("Dimming · ${(t.imageDim * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+            Slider(t.imageDim, { v -> set { theme -> theme.copy(imageDim = v) } }, valueRange = 0f..0.8f)
+        } }
+        item { SettingCard("Space colour tint", "Apply a subtle tint based on the active Space's colour to Hydrogen's background.") {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("Tint with active Space colour", Modifier.weight(1f)); Switch(t.useSpaceColour, { v -> set { theme -> theme.copy(useSpaceColour = v) } }) }
+        } }
+        item { SettingCard("Translucent sidebar", "Allow the selected background to show through the sidebar and related browser panels.") {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("Show background through sidebar", Modifier.weight(1f)); Switch(t.applyToSidebar, { v -> set { theme -> theme.copy(applyToSidebar = v) } }) }
+        } }
+        item { SettingCard("Accent colour", "Choose the accent used for selected controls and highlights, or follow the active Space's colour.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                FilterChip(t.accentArgb == 0L, { set { v -> v.copy(accentArgb = 0L) } }, { Text("Follow Space") })
+                ThemePresets.accents.forEach { c -> Swatch(c, t.accentArgb == c) { set { v -> v.copy(accentArgb = c) } } }
+            }
+            OutlinedButton({ vm.updateSettings { it.copy(theme = ThemeSettings()) } }, Modifier.fillMaxWidth()) { Text("Reset appearance") }
+        } }
+        item { HCard { TabsAndPageSettings(vm) } }
     }
 }
