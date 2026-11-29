@@ -151,7 +151,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.Default.ArrowBack, "Back") }
                     IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.Default.ArrowForward, "Forward") }
                 }
-                AddressField(vm, tab, hasPage, loading, Modifier.weight(1f))
+                AddressField(vm, tab, hasPage, loading, wide, Modifier.weight(1f))
                 if (wide) {
                     Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -175,14 +175,23 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
 
 /** Address field: shows the site, security state and reload/stop; tapping it opens the command bar (URL, search and all commands). */
 @Composable
-private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier) {
+private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, wide: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     var editing by remember(tab?.id) { mutableStateOf(false) }
     var address by remember(tab?.id, tab?.url) { mutableStateOf(tab?.url.orEmpty()) }
     val focus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(vm.commandBarOpen, tab?.id, tab?.url) {
-        if (vm.commandBarOpen) { editing = true; address = tab?.url.orEmpty(); focus.requestFocus() } else editing = false
+        if (vm.commandBarOpen) { address = tab?.url.orEmpty(); editing = true } else editing = false
+    }
+    // Wait until BasicTextField is composed before requesting focus; otherwise the first tap can be lost.
+    LaunchedEffect(editing) {
+        if (editing) {
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+        }
     }
     Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(HSize.touch), shape = RoundedCornerShape(HRadius.control), color = cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +225,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     color = if (hasPage) cs.onSurface else cs.onSurfaceVariant,
                 )
             }
-            vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant) }
+            if (wide) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
             IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
                 Icon(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", Modifier.size(HSize.icon))
