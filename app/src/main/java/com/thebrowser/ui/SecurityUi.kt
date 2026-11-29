@@ -271,6 +271,8 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
     val origin = runCatching { Uri.parse(tab.url).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
     val pid = state.profileIdOfSpace(tab.spaceId)
     val rules = state.permissions.filter { it.profileId == pid && it.origin == origin }
+    val certificate by produceState<CertificateReport?>(null, tab.url) { value = inspectCertificate(tab.url) }
+    val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = { vm.siteInfoOpen = false }) {
         LazyColumn(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             item { Text(host ?: tab.url, fontSize = 18.sp) }
@@ -279,6 +281,15 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
                 val local = host == "localhost" || host?.endsWith(".local") == true
                 Text(when { https -> "🔒 Secure connection (HTTPS). The engine validated the certificate; details are shown only if there is a problem."; local -> "Local address"; else -> "⚠ Not secure: this page uses HTTP, so others on the network can read or change it." }, fontSize = 13.sp, color = if (https) GOOD else WARN)
                 if (ps?.upgradedToHttps == true) Text("Upgraded from HTTP to HTTPS by HTTPS-First.", fontSize = 12.sp)
+            }
+            item { H("Website certificate") }
+            item {
+                when {
+                    !tab.url.startsWith("https://", true) -> HCard { Text("Not secure · this page does not use HTTPS. There is no TLS certificate to inspect.", color = WARN) }
+                    certificate == null -> HCard { Column { Text("Checking the TLS certificate…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } }
+                    certificate?.leaf == null -> HCard { Column { Text("Certificate status: Invalid or unverified", color = WARN, style = MaterialTheme.typography.titleMedium); Text(certificate?.error ?: "The TLS handshake did not return a trusted certificate.", style = MaterialTheme.typography.bodySmall); Text("No certificate details are presented as valid when the connection cannot be verified.", style = MaterialTheme.typography.bodySmall) } }
+                    else -> CertificateDetails(certificate!!)
+                }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,6 +316,80 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
     }
 }
 
+@Composable
+private fun CertificateDetails(report: CertificateReport) {
+    val cert = report.leaf ?: return
+    fun field(section: String, key: String) = report.value(section, key).ifBlank { "Not specified" }
+    fun date(value: java.util.Date) = DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.MEDIUM).format(value)
+    val valid = runCatching { cert.checkValidity(); true }.getOrDefault(false)
+    val dns = field("san", "dns")
+    val validity = if (valid) "Valid" else field("expired", "status")
+    Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+        CertificateGroup("A. Connection security overview", listOf(
+            "Connection status" to if (report.secure) "Secure" else "Not secure",
+            "Security indicator" to if (report.secure) "Lock · TLS verified" else "Warning · TLS not verified",
+            "Website domain" to (android.net.Uri.parse(report.url).host ?: "Unknown"),
+            "Connection message" to if (report.secure) "The TLS handshake completed and Android accepted the certificate chain and hostname." else "The browser could not establish a trusted TLS connection.",
+            "HTTPS status" to "HTTPS", "Encryption" to "TLS encryption is active for this connection."
+        ))
+        CertificateGroup("B. Certificate overview", listOf(
+            "Certificate status" to validity, "Issued to" to cert.subjectX500Principal.name, "Signed by" to cert.issuerX500Principal.name,
+            "Certificate details" to "X.509 v3 · Serial " + cert.serialNumber.toString(16).uppercase(),
+            "Learn more" to "Fields below are read from the peer certificate returned by the TLS connection."
+        ))
+        CertificateGroup("C. Certificate identity", listOf(
+            "Common Name (CN)" to field("subject", "CN"), "Organisation (O)" to field("subject", "O"),
+            "Organisational Unit (OU)" to field("subject", "OU"), "Country (C)" to field("subject", "C"),
+            "State / Province (ST)" to field("subject", "ST"), "Locality (L)" to field("subject", "L"),
+            "Subject Alternative DNS names" to dns
+        ))
+        CertificateGroup("D. Certificate issuer", listOf(
+            "Issuer CN" to field("issuer", "CN"), "Issuer O" to field("issuer", "O"), "Issuer OU" to field("issuer", "OU"),
+            "Issuer C" to field("issuer", "C"), "Issuer ST" to field("issuer", "ST"), "Issuer L" to field("issuer", "L")
+        ))
+        CertificateGroup("E. Certificate validity", listOf(
+            "Valid from" to date(cert.notBefore), "Valid until" to date(cert.notAfter),
+            "Expiration status" to field("expired", "status"), "Validity period" to field("period", "days") + " days"
+        ))
+        CertificateGroup("F. Cryptographic information", listOf(
+            "Public key / algorithm / size" to field("publicKey", "key"), "Signature algorithm" to field("signatureAlgorithm", "algorithm"),
+            "Certificate signature" to field("signature", "bytes"), "Key usage" to field("keyUsage", "usage"),
+            "Extended key usage" to field("extendedUsage", "usage"), "Basic constraints" to field("basicConstraints", "constraints")
+        ))
+        CertificateGroup("G. Certificate identification", listOf(
+            "Serial number" to field("serial", "number"), "Subject Key Identifier (SKI)" to field("ski", "value"),
+            "Authority Key Identifier (AKI)" to field("aki", "value"), "SHA-256 fingerprint" to field("sha256", "value"),
+            "SHA-1 fingerprint" to field("sha1", "value")
+        ))
+        CertificateGroup("H. Certificate authority & transparency", listOf(
+            "Certificate policies / OIDs (encoded extension)" to field("policies", "oids"),
+            "CRL distribution points" to field("crl", "urls"), "Authority Information Access" to field("aia", "urls"),
+            "OCSP responder URL" to field("ocsp", "url"), "CA issuers URL" to field("caIssuers", "url"),
+            "Certificate Transparency" to field("ct", "status"), "Signed Certificate Timestamps (SCTs)" to field("scts", "value")
+        ))
+        CertificateGroup("I. Certificate chain", listOf(
+            "Leaf / server certificate" to cert.subjectX500Principal.name, "Root and intermediate certificates" to field("chain", "certificates"),
+            "Chain validation" to if (report.secure) "TLS handshake accepted by Android default trust manager." else "Not verified",
+            "Trust-chain status" to field("trust", "status")
+        ))
+        Text("Certificate Transparency and some extension values may be supplied by TLS or OCSP rather than embedded in the leaf certificate. Android public certificate APIs do not expose every such value, so unavailable fields are identified rather than guessed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CertificateGroup(title: String, rows: List<Pair<String, String>>) {
+    var expanded by remember(title) { mutableStateOf(title.startsWith("A.") || title.startsWith("B.")) }
+    HCard {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (expanded) "Collapse" else "Expand")
+        }
+        if (expanded) rows.forEach { (label, value) -> Column(Modifier.fillMaxWidth().padding(top = HSpace.x2)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SelectionContainer { Text(value, style = MaterialTheme.typography.bodySmall) }
+        } }
+    }
+}
 // ───────────────────────── full-page interstitial ─────────────────────────
 
 @Composable
