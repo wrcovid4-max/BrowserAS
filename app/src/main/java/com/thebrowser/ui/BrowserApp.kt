@@ -145,7 +145,6 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
                 IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
-                IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
                 if (wide) {
                     IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.Default.ArrowBack, "Back") }
                     IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.Default.ArrowForward, "Forward") }
@@ -298,7 +297,7 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
 private fun StartPage(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
-    val favs = state.tabs.filter { it.favourite && state.profileIdOfSpace(it.spaceId) == pid }
+    val favs = state.bookmarks.filter { it.profileId == pid && it.favourite }
     val recent = state.history.filter { it.profileId == pid }.take(6)
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
@@ -316,7 +315,7 @@ private fun StartPage(vm: BrowserViewModel) {
         if (favs.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                favs.take(6).forEach { t -> LetterChip(t.displayTitle, 44) { vm.selectTab(t.id) } }
+                favs.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp) } }
             }
         }
         if (recent.isNotEmpty()) {

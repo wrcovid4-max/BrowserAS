@@ -287,8 +287,12 @@ private fun DownloadsSection(vm: BrowserViewModel) {
                         "done" -> d.savedUri?.let { u ->
                             TextButton({
                                 runCatching {
-                                    context.startActivity(AndroidIntent(AndroidIntent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(u), d.mime ?: "*/*").addFlags(AndroidIntent.FLAG_GRANT_READ_URI_PERMISSION))
-                                }.onFailure { vm.message = "No app can open this file." }
+                                    val category = if (d.mime?.startsWith("audio/") == true) "music" else "documents"
+                                    val preferred = state.settings.defaultApps[category]
+                                    val open = AndroidIntent(AndroidIntent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(u), d.mime ?: "*/*").addFlags(AndroidIntent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    if (preferred != null) open.setPackage(preferred)
+                                    context.startActivity(open)
+                                }.onFailure { vm.message = "The selected app cannot open this file. Choose another app in Settings → Default apps." }
                             }) { Text("Open") }
                         }
                     }
