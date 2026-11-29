@@ -8,8 +8,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -206,16 +204,11 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     decorationBox = { inner -> Box { if (address.isBlank()) Text("Search or enter address", color = cs.onSurfaceVariant); inner() } },
                 )
                 IconButton(onClick = { vm.commandBarOpen = false; editing = false; focusManager.clearFocus() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Cancel address editing") }
-            } else {
-                // Keep the complete address available on narrow phones by allowing horizontal panning.
-                Text(
-                    tab?.url?.takeIf { it.isNotBlank() } ?: "Search or enter address",
-                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (hasPage) cs.onSurface else cs.onSurfaceVariant,
-                )
-            }
+            } else Text(
+                tab?.url?.takeIf { it.isNotBlank() } ?: "Search or enter address",
+                Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge,
+                color = if (hasPage) cs.onSurface else cs.onSurfaceVariant,
+            )
             vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
             IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {

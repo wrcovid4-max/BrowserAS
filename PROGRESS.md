@@ -102,3 +102,27 @@ Known remaining: DNS rebinding between the check and the fetch is reduced, not e
 - **App icon:** Settings → Appearance → App icon, white H or black H, via two launcher aliases.
 - **Engines:** Gecko was greyed out only because the build flag `hydrogen.gecko` had been set to false to get the first install through; it is true again (arm64 only). WebKit stays unavailable on Android because Android has no WebKit engine; the switch now says why. If an install fails or stalls, set the flag to false.
 - Not compiled or run here. Check on the phone: toolbar, ⋮ sheet, Spaces, app-icon switch (launcher can lag a few seconds).
+
+## User-requested Hydrogen upgrade — 2026-11-29 audit
+
+The current repository already contains the following requested capabilities (source audit; not a claim of fresh device verification):
+- Permanent Home action in the Android and iOS toolbars.
+- Appearance and Security are the first two settings sections on both platforms.
+- Android settings use bordered cards and per-setting information affordances; unavailable browser-menu actions are disabled/greyed and expose an explanation.
+- Address editing is inline in the toolbar; Gemini is available from the browser menu.
+- Android light/dark palettes use semantic Material colours; iOS uses system-adaptive colours.
+- Air Traffic Control rules exist on both platforms.
+- Android vertical sidebar supports compact mode and hidden-tab restoration; iOS has a vertical tab rail and hidden-tab restore actions.
+- Favourites are scoped to the active Profile on both platforms.
+- Android has configurable preferred apps for music, navigation and documents, plus a system-managed password-manager hand-off.
+- Android has a certificate inspector covering the certificate chain and certificate metadata, and a fullscreen video overlay with playback controls and Picture-in-Picture.
+- Android now keeps long URLs horizontally pannable in the non-editing address field instead of truncating them with an ellipsis (commit c073dc8).
+
+Still requiring implementation or a separate verification pass:
+- Google Sans Flex with Roboto fallback (font asset and licensing/build integration not yet added).
+- Dedicated iPhone Duo layout validation and refinement.
+- Confirm the full requested certificate-field coverage against real certificates, and improve the iOS security inspector beyond its current summary.
+- Confirm settings-row borders/info affordances are consistently applied to every settings option, not just grouped cards.
+- Test Apple, YouTube and other affected sites on devices/engines; website compatibility cannot be established from source inspection alone.
+- Verify the full video experience on iOS as well as Android.
+- Compile and run Android/iOS builds; the repository's existing progress tracker notes that prior work has not yet been device-tested.
