@@ -130,7 +130,7 @@ private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = m.enabled, onClick = onClick).padding(horizontal = HSpace.x4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f))
+        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f))
         if (m.reason != null) InfoIcon(m.label, m.reason)
     }
 }
