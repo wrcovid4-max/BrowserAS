@@ -106,7 +106,7 @@ private fun X509Certificate.keySize(): String = when (val key = publicKey) {
 }
 private fun X509Certificate.keyUsageText(): String {
     val names = listOf("Digital signature", "Content commitment", "Key encipherment", "Data encipherment", "Key agreement", "Certificate signing", "CRL signing", "Encipher only", "Decipher only")
-    return keyUsage?.mapIndexedNotNull { i, enabled -> if (enabled) names.getOrNull(i) else null }?.joinToString().orEmpty().ifBlank { "Not specified" }
+    return keyUsage?.toList()?.mapIndexedNotNull { i, enabled -> if (enabled) names.getOrNull(i) else null }?.joinToString().orEmpty().ifBlank { "Not specified" }
 }
 private fun X509Certificate.extendedUsageText(): String = runCatching { extendedKeyUsage?.joinToString().orEmpty().ifBlank { "Not specified" } }.getOrDefault("Not available")
 

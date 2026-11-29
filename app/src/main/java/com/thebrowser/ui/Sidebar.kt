@@ -143,7 +143,7 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
     ) {
         hiddenTabs.forEach { hidden ->
             IconButton(onClick = { vm.restoreHiddenTab(hidden.id); onNavigate() }, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Public, contentDescription = "Restore hidden tab: ${hidden.displayTitle}", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Star, contentDescription = "Restore hidden tab: ${hidden.displayTitle}", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
