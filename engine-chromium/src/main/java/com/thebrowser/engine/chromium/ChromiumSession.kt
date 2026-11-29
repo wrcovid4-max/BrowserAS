@@ -317,6 +317,10 @@ internal class ChromiumSession(
             builtInZoomControls = true
             displayZoomControls = false
             mediaPlaybackRequiresUserGesture = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            // Avoid the Android WebView marker that some large sites use to reject embedded browsers.
+            userAgentString = userAgentString.replace("; wv", "").replace("Version/4.0 ", "")
             if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) WebSettingsCompat.setSafeBrowsingEnabled(this, true)
             engine.configurePasskeys(this, engineSettings.passkeys && !shield.isPrivate)   // no passkeys in private tabs: they would be stored on the device
         }

@@ -223,13 +223,24 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
 @Composable
 fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
     BackHandler { vm.exitFullscreenVideo() }
+    val context = LocalContext.current
+    val activity = context as? android.app.Activity
+    fun video(script: String) { vm.activeSession()?.evaluate("(function(){const v=document.querySelector('video');if(!v)return;" + script + "})()") { } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(factory = {
-            (view.parent as? android.view.ViewGroup)?.removeView(view)
-            view
-        }, modifier = Modifier.fillMaxSize(), onRelease = { (it.parent as? android.view.ViewGroup)?.removeView(it) })
-        if (!vm.inPip) IconButton({ vm.exitFullscreenVideo() }, Modifier.align(Alignment.TopEnd).safeDrawingPadding()) {
-            Icon(Icons.Default.Close, "Exit fullscreen", tint = Color.White)
+        AndroidView(factory = { (view.parent as? android.view.ViewGroup)?.removeView(view); view }, modifier = Modifier.fillMaxSize(), onRelease = { (it.parent as? android.view.ViewGroup)?.removeView(it) })
+        if (!vm.inPip) {
+            Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(16.dp)), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { activity?.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } }) { Text("Picture-in-picture", color = Color.White) }
+                TextButton(onClick = { vm.exitFullscreenVideo() }) { Text("Exit", color = Color.White) }
+            }
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(12.dp).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { video("v.currentTime=Math.max(0,v.currentTime-10);") }) { Text("−10s", color = Color.White) }
+                TextButton(onClick = { video("v.paused?v.play():v.pause();") }) { Text("Play / Pause", color = Color.White) }
+                TextButton(onClick = { video("v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10);") }) { Text("+10s", color = Color.White) }
+                TextButton(onClick = { video("v.muted=!v.muted;") }) { Text("Mute", color = Color.White) }
+                TextButton(onClick = { video("v.playbackRate=v.playbackRate>=2?0.5:v.playbackRate+0.25;") }) { Text("Speed", color = Color.White) }
+                TextButton(onClick = { video("if(document.pictureInPictureEnabled&&v.requestPictureInPicture)v.requestPictureInPicture();") }) { Text("PiP", color = Color.White) }
+            }
         }
     }
 }
