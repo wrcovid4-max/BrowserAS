@@ -3,6 +3,7 @@ package com.thebrowser.ui
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -79,7 +80,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f)) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null, trailingIcon = { if (m.reason != null) InfoIcon(m.label, m.reason) }) }
+                g.forEach { m -> DropdownMenuItem(text = { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null, trailingIcon = { if (m.reason != null) InfoIcon(m.label, m.reason) }) }
             }
         }
     } else {
@@ -89,7 +90,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
                     .navigationBarsPadding().padding(horizontal = HSpace.x2).padding(bottom = HSpace.x4),
             ) {
                 val id = tab?.id
-                Row(Modifier.fillMaxWidth().padding(bottom = HSpace.x2)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = HSpace.x2), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Quick(Icons.Default.ArrowBack, "Back", id != null && vm.canBack[id] == true) { onDismiss(); vm.back() }
                     Quick(Icons.Default.ArrowForward, "Forward", id != null && vm.canForward[id] == true) { onDismiss(); vm.forward() }
                     Quick(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", hasPage) { onDismiss(); if (loading) vm.stopLoading() else vm.reload() }
@@ -114,12 +115,12 @@ private fun RowScope.Quick(icon: ImageVector, label: String, enabled: Boolean, h
         else -> MaterialTheme.colorScheme.onSurface
     }
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = enabled, onClick = onClick).padding(vertical = HSpace.x3),
+        Modifier.width(70.dp).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = enabled, onClick = onClick).padding(vertical = HSpace.x3),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, label, Modifier.size(24.dp), tint = tint)
         Spacer(Modifier.height(HSpace.x1))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
