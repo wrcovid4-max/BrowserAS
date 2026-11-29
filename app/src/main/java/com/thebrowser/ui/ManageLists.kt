@@ -160,10 +160,19 @@ fun RulesList(vm: BrowserViewModel) {
     var openInNewTab by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
         item {
-            Text(
-                "Links from other apps, pop-ups and new tabs are routed by these rules. A rule that would change Profile always asks first. Exceptions win.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SettingCard("Air Traffic Control", "Route matching links into the Space you choose. Exceptions override route rules, and switching to a different Profile always asks for confirmation.") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Enable routing rules", Modifier.weight(1f))
+                    Switch(state.settings.atcEnabled, { enabled -> vm.updateSettings { it.copy(atcEnabled = enabled) } })
+                }
+            }
+        }
+        item {
+            HCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Add routing rule", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    InfoIcon("Add routing rule", "Route matching links from other apps, pop-ups and new tabs. Use example.com, *.example.com for subdomains, or *example.com for apex and subdomains. Exceptions win.")
+                }
             OutlinedTextField(
                 pattern, { pattern = it }, Modifier.fillMaxWidth().padding(top = HSpace.x3), label = { Text("Domain pattern") }, singleLine = true,
                 supportingText = { Text("example.com (also www.) · *.example.com (subdomains) · *example.com (both)") },
@@ -182,6 +191,7 @@ fun RulesList(vm: BrowserViewModel) {
             Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), verticalAlignment = Alignment.CenterVertically) { Text("Open matching links in a new tab", Modifier.weight(1f)); Switch(openInNewTab, { openInNewTab = it }, enabled = !exception) }
             Button({ vm.addRule(pattern, target, exception, openInNewTab); pattern = "" }, Modifier.fillMaxWidth().padding(top = HSpace.x3), enabled = pattern.isNotBlank()) { Text("Add rule") }
             if (state.rules.isNotEmpty()) HGroupLabel("Rules (${state.rules.size})")
+            }
         }
         items(state.rules, key = { it.id }) { r ->
             val sp = state.spaces.firstOrNull { it.id == r.spaceId }
@@ -199,7 +209,7 @@ fun RulesList(vm: BrowserViewModel) {
                         }
                         Text(if (r.exception) "Never routed" else "Opens in ${sp?.emoji.orEmpty()} ${sp?.name.orEmpty()}${if (r.openInNewTab) " · New tab" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Switch(r.enabled, { vm.toggleRule(r.id) }); if (!r.exception) Row(verticalAlignment = Alignment.CenterVertically) { Text("New tab", style = MaterialTheme.typography.labelSmall); Checkbox(r.openInNewTab, { vm.toggleRuleNewTab(r.id) }) } }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Switch(r.enabled, { vm.toggleRule(r.id) }, enabled = state.settings.atcEnabled); if (!r.exception) Row(verticalAlignment = Alignment.CenterVertically) { Text("New tab", style = MaterialTheme.typography.labelSmall); Checkbox(r.openInNewTab, { vm.toggleRuleNewTab(r.id) }, enabled = state.settings.atcEnabled) } }
                     IconButton({ vm.deleteRule(r.id) }) { Icon(Icons.Default.Delete, "Delete rule") }
                 }
             }
