@@ -91,7 +91,7 @@
 
         <!-- App icon choices. Exactly one is enabled; Settings → Appearance → App icon switches them. -->
         <activity-alias
-            android:name=".IconWhite"
+            android:name="${applicationId}.IconWhite"
             android:targetActivity=".MainActivity"
             android:enabled="true"
             android:exported="true"
@@ -104,7 +104,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".IconBlack"
+            android:name="${applicationId}.IconBlack"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
