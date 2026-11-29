@@ -44,6 +44,9 @@ final class BrowserStore: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var themeMode = "system"
     @Published var strictHTTPS = false
     @Published var atcEnabled = true
+    @Published var showRouteConfirmation = false
+    private var pendingRouteURL: String?
+    private var pendingRouteProfileID: String?
     @Published var certificateSummary = "No certificate has been inspected yet."
 
     private var webViews: [UUID: WKWebView] = [:]
@@ -127,6 +130,16 @@ final class BrowserStore: NSObject, ObservableObject, WKNavigationDelegate {
             destination = URL(string: raw.contains("://") ? raw : "https://" + raw)
         }
         guard let url = destination else { return }
+        if atcEnabled, let host = url.host?.lowercased(),
+           let rule = routingRules.first(where: { $0.enabled && matches(host: host, pattern: $0.pattern) }) {
+            if rule.profileID != activeProfileID {
+                pendingRouteURL = url.absoluteString
+                pendingRouteProfileID = rule.profileID
+                showRouteConfirmation = true
+                return
+            }
+            if rule.openInNewTab { createTab(url: url.absoluteString); return }
+        }
         if activeTab == nil { createTab() }
         guard let id = activeTabID else { return }
         updateTab(id) { $0.url = url.absoluteString; $0.title = url.host ?? url.absoluteString; $0.isHidden = false }
@@ -173,6 +186,20 @@ final class BrowserStore: NSObject, ObservableObject, WKNavigationDelegate {
         addressDraft = activeTab?.url ?? ""
     }
     func openGemini() { createTab(url: "https://gemini.google.com/app") }
+    private func matches(host: String, pattern: String) -> Bool {
+        let p = pattern.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if p.hasPrefix("*.") { let suffix = String(p.dropFirst(2)); return host == suffix || host.hasSuffix("." + suffix) }
+        if p.hasPrefix("*") { let suffix = String(p.dropFirst()); return host == suffix || host.hasSuffix(suffix) }
+        return host == p || host.hasSuffix("." + p)
+    }
+    func confirmRoute() {
+        guard let url = pendingRouteURL, let profile = pendingRouteProfileID else { return }
+        activeProfileID = profile
+        pendingRouteURL = nil
+        pendingRouteProfileID = nil
+        showRouteConfirmation = false
+        createTab(url: url)
+    }
 
     func persist() {
         let payload = PersistedBrowserState(profiles: profiles, activeProfileID: activeProfileID, tabs: tabs.filter { !$0.isPrivate }, activeTabID: activeTabID, favourites: favourites, routingRules: routingRules, themeMode: themeMode, strictHTTPS: strictHTTPS, atcEnabled: atcEnabled)
