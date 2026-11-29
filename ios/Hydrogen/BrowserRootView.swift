@@ -56,7 +56,7 @@ struct BrowserRootView: View {
                     .onSubmit { browser.navigate(browser.addressDraft) }
                 Button { browser.showSecurity = true } label: {
                     Image(systemName: browser.activeTab?.url.hasPrefix("https://") == true ? "lock.fill" : "exclamationmark.triangle")
-                        .foregroundStyle(browser.activeTab?.url.hasPrefix("https://") == true ? .secondary : .orange)
+                        .foregroundColor(browser.activeTab?.url.hasPrefix("https://") == true ? Color(uiColor: .secondaryLabel) : Color.orange)
                 }
                 .accessibilityLabel("Website security details")
             }
