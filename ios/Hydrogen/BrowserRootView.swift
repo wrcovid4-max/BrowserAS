@@ -4,6 +4,7 @@ import WebKit
 struct BrowserRootView: View {
     @EnvironmentObject private var browser: BrowserStore
     @State private var showMenu = false
+    @State private var showTabs = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -13,6 +14,16 @@ struct BrowserRootView: View {
                 VStack(spacing: 0) {
                     toolbar(duoExpanded: duoExpanded)
                     Divider()
+                    if !duoExpanded && !browser.hiddenTabs.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(browser.hiddenTabs) { tab in
+                                    Button { browser.selectTab(tab.id) } label: { Image(systemName: "eye.slash").frame(width: 34, height: 30) }
+                                        .accessibilityLabel("Restore hidden tab: " + tab.title)
+                                }
+                            }.padding(.horizontal, 8).padding(.vertical, 4)
+                        }.background(Color(uiColor: .secondarySystemBackground))
+                    }
                     if let tab = browser.activeTab {
                         HydrogenWebView(browser: browser, tab: tab).id(tab.id)
                     } else {
@@ -26,6 +37,8 @@ struct BrowserRootView: View {
         .sheet(isPresented: $browser.showSettings) { NavigationStack { HydrogenSettingsView().environmentObject(browser) } }
         .sheet(isPresented: $browser.showSecurity) { NavigationStack { HydrogenSecurityView().environmentObject(browser) } }
         .sheet(isPresented: $browser.showFavourites) { NavigationStack { FavouritesView().environmentObject(browser) } }
+        .sheet(isPresented: $showTabs) { NavigationStack { TabListView().environmentObject(browser) } }
+        .alert("Open in another Profile?", isPresented: $browser.showRouteConfirmation) { Button("Open") { browser.confirmRoute() }; Button("Cancel", role: .cancel) {} } message: { Text("Air Traffic Control matched this address to a different Profile. Open it in a separate tab there?") }
         .confirmationDialog("Hydrogen", isPresented: $showMenu, titleVisibility: .visible) {
             Button("New tab") { browser.createTab() }
             Button("New private tab") { browser.createTab(private: true) }
@@ -103,7 +116,7 @@ struct BrowserRootView: View {
             Spacer()
             Button { browser.addFavourite() } label: { Label("Favourite", systemImage: "star") }
             Spacer()
-            Button { browser.createTab() } label: { Label("Tabs", systemImage: "square.on.square") }
+            Button { showTabs = true } label: { Label("Tabs", systemImage: "square.on.square") }
             Spacer()
             Button { showMenu = true } label: { Label("More", systemImage: "ellipsis") }
         }
@@ -139,5 +152,39 @@ private struct FavouritesView: View {
         }
         .navigationTitle("Favourites")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { browser.showFavourites = false } } }
+    }
+}
+
+private struct TabListView: View {
+    @EnvironmentObject private var browser: BrowserStore
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        List {
+            Section("Open tabs") {
+                ForEach(browser.tabs.filter { $0.profileID == browser.activeProfileID }) { tab in
+                    HStack {
+                        Button { browser.selectTab(tab.id); dismiss() } label: {
+                            HStack {
+                                Image(systemName: tab.isHidden ? "eye.slash" : "globe")
+                                VStack(alignment: .leading) {
+                                    Text(tab.title).foregroundStyle(.primary).lineLimit(1)
+                                    Text(tab.url.isEmpty ? "New tab" : tab.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                        }
+                        Spacer()
+                        Button(role: .destructive) { browser.closeTab(tab.id) } label: { Image(systemName: "xmark.circle") }
+                    }
+                    .swipeActions {
+                        Button(tab.isHidden ? "Show" : "Hide", systemImage: tab.isHidden ? "eye" : "eye.slash") { browser.toggleHidden(tab.id) }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Tabs")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { Button("New tab", systemImage: "plus") { browser.createTab(); dismiss() } }
+            ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+        }
     }
 }
