@@ -79,8 +79,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f))
-        if (m.reason != null) InfoIcon(m.label, m.reason) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null, trailingIcon = { if (m.reason != null) InfoIcon(m.label, m.reason) }) }
+                g.forEach { m -> DropdownMenuItem(text = { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f)) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null, trailingIcon = { if (m.reason != null) InfoIcon(m.label, m.reason) }) }
             }
         }
     } else {
@@ -130,6 +129,7 @@ private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = m.enabled, onClick = onClick).padding(horizontal = HSpace.x4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f))
+        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.38f))
+        if (m.reason != null) InfoIcon(m.label, m.reason)
     }
 }

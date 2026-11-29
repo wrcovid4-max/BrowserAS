@@ -138,7 +138,7 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
         }
     }
     if (hiddenTabs.isNotEmpty()) Column(
-        Modifier.width(40.dp).fillMaxHeight().padding(vertical = 8.dp),
+        Modifier.align(Alignment.CenterStart).width(40.dp).fillMaxHeight().padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         hiddenTabs.forEach { hidden ->
@@ -220,7 +220,7 @@ private fun TabItem(vm: BrowserViewModel, tab: Tab, compact: Boolean, selected: 
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(if (tab.pinned) "Unpin" else "Pin") }, { menu = false; vm.togglePin(tab.id) })
             DropdownMenuItem({ Text(if (tab.favourite) "Remove tab favourite" else "Favourite tab") }, { menu = false; vm.toggleFavourite(tab.id) })
-            if (state.settings.tabLayout == "vertical") DropdownMenuItem({ Text("Hide tab") }, { menu = false; vm.toggleTabHidden(tab.id) })
+            if (state.settings.tabLayout == "vertical" && !tab.isPrivate) DropdownMenuItem({ Text("Hide tab") }, { menu = false; vm.toggleTabHidden(tab.id) })
             DropdownMenuItem({ Text(if (tab.temporary) "Keep tab" else "Make temporary (auto-archive)") }, { menu = false; vm.toggleTemporary(tab.id) })
             DropdownMenuItem({ Text("Move up") }, { menu = false; vm.moveTab(tab.id, -1) })
             DropdownMenuItem({ Text("Move down") }, { menu = false; vm.moveTab(tab.id, 1) })

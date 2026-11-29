@@ -18,8 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,13 +176,6 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
 @Composable
 private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    var editing by remember(tab?.id) { mutableStateOf(false) }
-    var address by remember(tab?.id, tab?.url) { mutableStateOf(tab?.url.orEmpty()) }
-    val focus = remember { FocusRequester() }
-    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    LaunchedEffect(vm.commandBarOpen, tab?.id, tab?.url) {
-        if (vm.commandBarOpen) { editing = true; address = tab?.url.orEmpty(); focus.requestFocus() } else editing = false
-    }
     var editing by remember(tab?.id) { mutableStateOf(false) }
     var address by remember(tab?.id, tab?.url) { mutableStateOf(tab?.url.orEmpty()) }
     val focus = remember { FocusRequester() }
