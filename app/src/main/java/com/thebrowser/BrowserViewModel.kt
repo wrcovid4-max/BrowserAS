@@ -61,9 +61,9 @@ import java.util.UUID
 import kotlin.coroutines.resume
 
 enum class ManageSection(val label: String) {
-    Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
-    Passwords("Passwords"), Bookmarks("Bookmarks"), History("History"), Downloads("Downloads"), Notes("Notes"),
-    Reading("Reading list"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Appearance("Appearance"), Privacy("Privacy"), Gemini("Gemini"), Ai("AI"), Sync("Sync"), About("About"),
+    Appearance("Appearance"), Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
+    Passwords("Passwords"), Bookmarks("Bookmarks"), Favourites("Favourites"), DefaultApps("Default apps"), History("History"), Downloads("Downloads"), Notes("Notes"),
+    Reading("Reading list"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Gemini("Gemini"), Ai("AI"), Sync("Sync"), About("About"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)
@@ -547,6 +547,37 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun togglePin(id: String) = updateTab(id) { it.copy(pinned = !it.pinned, temporary = false, groupId = if (!it.pinned) null else it.groupId) }
     fun toggleFavourite(id: String) = updateTab(id) { it.copy(favourite = !it.favourite, temporary = false) }
+fun toggleTabHidden(id: String) {
+    if (state.value.settings.tabLayout != "vertical") { message = "Hide and restore tabs is available only with vertical tabs."; return }
+    val tab = state.value.tabs.firstOrNull { it.id == id } ?: return
+    if (!tab.hidden && state.value.activeTabId == id) state.value.tabs.firstOrNull { it.spaceId == tab.spaceId && it.id != id && !it.hidden }?.let { selectTab(it.id) }
+    updateTab(id) { it.copy(hidden = !it.hidden) }
+}
+fun restoreHiddenTab(id: String) { updateTab(id) { it.copy(hidden = false) }; selectTab(id) }
+fun goHome() {
+    val tab = state.value.activeTab
+    if (tab == null) { newTab(openCommandBar = false); return }
+    sessions[tab.id]?.stop()
+    sessions[tab.id]?.load("about:blank")
+    updateTab(tab.id) { it.copy(url = "", title = "", hidden = false) }
+    commandBarOpen = false
+}
+fun isPageFavourite(tab: Tab?): Boolean {
+    tab ?: return false
+    val pid = state.value.profileIdOfSpace(tab.spaceId)
+    return state.value.bookmarks.any { it.profileId == pid && it.url == tab.url && it.favourite }
+}
+fun togglePageFavourite() {
+    val tab = state.value.activeTab ?: return
+    if (tab.url.isBlank()) return
+    val pid = state.value.profileIdOfSpace(tab.spaceId)
+    update { current ->
+        val found = current.bookmarks.firstOrNull { it.profileId == pid && it.url == tab.url }
+        if (found == null) current.copy(bookmarks = current.bookmarks + Bookmark(newId(), pid, tab.url, tab.displayTitle, favourite = true))
+        else current.copy(bookmarks = current.bookmarks.map { if (it.id == found.id) it.copy(favourite = !it.favourite) else it })
+    }
+}
+fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.bookmarks.map { if (it.id == id) it.copy(favourite = !it.favourite) else it }) }
     fun toggleTemporary(id: String) = updateTab(id) { it.copy(temporary = !it.temporary, pinned = false, favourite = false) }
     fun setSplit(id: String?) = update { it.copy(splitTabId = id) }
 
@@ -692,12 +723,13 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     fun clearCookies(profileId: String) { engine.clearCookies(profileId); message = "Cookies cleared." }
 
     // ---- Air Traffic Control ----
-    fun addRule(pattern: String, spaceId: String, exception: Boolean) {
+    fun addRule(pattern: String, spaceId: String, exception: Boolean, openInNewTab: Boolean = false) {
         if (pattern.isBlank()) return
-        update { it.copy(rules = it.rules + AtcRule(newId(), pattern.trim(), spaceId, true, exception)) }
+        update { it.copy(rules = it.rules + AtcRule(newId(), pattern.trim(), spaceId, true, exception, openInNewTab)) }
     }
     fun toggleRule(id: String) = update { s -> s.copy(rules = s.rules.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }) }
     fun deleteRule(id: String) = update { s -> s.copy(rules = s.rules.filter { it.id != id }) }
+    fun toggleRuleNewTab(id: String) = update { s -> s.copy(rules = s.rules.map { if (it.id == id) it.copy(openInNewTab = !it.openInNewTab) else it }) }
 
     // ---- opening links / navigation ----
     fun navigate(input: String, inNewTab: Boolean = false) {
@@ -719,9 +751,9 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         val s = state.value
         if (!bypassAtc && !private) {
             when (val d = AirTrafficControl.decide(url, s.rules, s.spaces, s.activeSpaceId)) {
-                is AtcDecision.Route -> if (d.space.id != s.activeSpaceId) {
+                is AtcDecision.Route -> if (d.space.id != s.activeSpaceId || d.rule.openInNewTab) {
                     if (d.needsProfileConsent) { routePrompt = RoutePrompt(url, d.space, s.activeSpace, reuseTabId); return }
-                    place(url, d.space.id, reuseTabId, false); return
+                    place(url, d.space.id, if (d.rule.openInNewTab) null else reuseTabId, false); return
                 }
                 AtcDecision.None -> Unit
             }

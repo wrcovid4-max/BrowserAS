@@ -38,6 +38,7 @@ data class Tab(
     val lastActive: Long = 0L,
     /** Private tabs use a throw-away engine Profile and are never written to disk. */
     val isPrivate: Boolean = false,
+    val hidden: Boolean = false,
 ) {
     val displayTitle: String
         get() = title.ifBlank {
@@ -53,6 +54,7 @@ data class AtcRule(
     val spaceId: String,
     val enabled: Boolean = true,
     val exception: Boolean = false,
+    val openInNewTab: Boolean = false,
 )
 
 @Serializable
@@ -62,6 +64,7 @@ data class Bookmark(
     val url: String,
     val title: String,
     val folder: String = "",
+    val favourite: Boolean = false,
 )
 
 @Serializable
@@ -371,6 +374,7 @@ data class Settings(
     val neverSavePasswords: List<String> = emptyList(),
     val downloadTreeUri: String? = null,
     val littleWindowForExternal: Boolean = false,
+    val defaultApps: Map<String, String> = emptyMap(),
 )
 
 @Serializable

@@ -157,6 +157,7 @@ fun RulesList(vm: BrowserViewModel) {
     var pattern by remember { mutableStateOf("") }
     var target by remember { mutableStateOf(state.activeSpaceId) }
     var exception by remember { mutableStateOf(false) }
+    var openInNewTab by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
         item {
             Text(
@@ -178,7 +179,8 @@ fun RulesList(vm: BrowserViewModel) {
                 }
                 Switch(exception, { exception = it })
             }
-            Button({ vm.addRule(pattern, target, exception); pattern = "" }, Modifier.fillMaxWidth().padding(top = HSpace.x3), enabled = pattern.isNotBlank()) { Text("Add rule") }
+            Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), verticalAlignment = Alignment.CenterVertically) { Text("Open matching links in a new tab", Modifier.weight(1f)); Switch(openInNewTab, { openInNewTab = it }, enabled = !exception) }
+            Button({ vm.addRule(pattern, target, exception, openInNewTab); pattern = "" }, Modifier.fillMaxWidth().padding(top = HSpace.x3), enabled = pattern.isNotBlank()) { Text("Add rule") }
             if (state.rules.isNotEmpty()) HGroupLabel("Rules (${state.rules.size})")
         }
         items(state.rules, key = { it.id }) { r ->
@@ -195,9 +197,9 @@ fun RulesList(vm: BrowserViewModel) {
                                 }
                             }
                         }
-                        Text(if (r.exception) "Never routed" else "Opens in ${sp?.emoji.orEmpty()} ${sp?.name.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (r.exception) "Never routed" else "Opens in ${sp?.emoji.orEmpty()} ${sp?.name.orEmpty()}${if (r.openInNewTab) " · New tab" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(r.enabled, { vm.toggleRule(r.id) })
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Switch(r.enabled, { vm.toggleRule(r.id) }); if (!r.exception) Row(verticalAlignment = Alignment.CenterVertically) { Text("New tab", style = MaterialTheme.typography.labelSmall); Checkbox(r.openInNewTab, { vm.toggleRuleNewTab(r.id) }) } }
                     IconButton({ vm.deleteRule(r.id) }) { Icon(Icons.Default.Delete, "Delete rule") }
                 }
             }

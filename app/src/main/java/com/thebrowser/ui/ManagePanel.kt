@@ -57,6 +57,8 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Profiles -> ProfilesSection(vm)
                         ManageSection.Routing -> RoutingSection(vm)
                         ManageSection.Bookmarks -> BookmarksSection(vm)
+                        ManageSection.Favourites -> FavouritesSection(vm)
+                        ManageSection.DefaultApps -> DefaultAppsSection(vm)
                         ManageSection.History -> HistorySection(vm)
                         ManageSection.Downloads -> DownloadsSection(vm)
                         ManageSection.Notes -> NotesSection(vm)
