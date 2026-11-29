@@ -10,7 +10,10 @@ struct BrowserRootView: View {
         GeometryReader { geometry in
             let duoExpanded = geometry.size.width >= 440
             HStack(spacing: 0) {
-                if duoExpanded { tabRail.frame(width: 66) }
+                if duoExpanded {
+                    tabRail.frame(width: 68)
+                    Rectangle().fill(Color(uiColor: .separator).opacity(0.35)).frame(width: 0.5)
+                }
                 VStack(spacing: 0) {
                     toolbar(duoExpanded: duoExpanded)
                     Divider()
@@ -73,12 +76,19 @@ struct BrowserRootView: View {
                 }
                 .accessibilityLabel("Website security details")
             }
-            .padding(.horizontal, 10).frame(height: 38)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 11).frame(minHeight: 40)
+            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .stroke(Color(uiColor: .separator).opacity(0.28), lineWidth: 0.7)
+            }
             Button { browser.activeWebView?.reload() } label: { Image(systemName: "arrow.clockwise").frame(width: 28, height: 42) }
         }
-        .buttonStyle(.plain).padding(.horizontal, 7).padding(.vertical, 5)
-        .background(Color(uiColor: .systemBackground))
+        .buttonStyle(.plain).padding(.horizontal, 9).padding(.vertical, 6)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color(uiColor: .separator).opacity(0.35)).frame(height: 0.5)
+        }
     }
 
     private var tabRail: some View {
@@ -105,7 +115,10 @@ struct BrowserRootView: View {
             Button { browser.showSettings = true } label: { Image(systemName: "gear").frame(width: 42, height: 42) }
         }
         .buttonStyle(.plain).padding(.vertical, 8)
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color(uiColor: .separator).opacity(0.35)).frame(width: 0.5)
+        }
     }
 
     private func bottomBar(duoExpanded: Bool) -> some View {
@@ -122,7 +135,10 @@ struct BrowserRootView: View {
         }
         .font(.system(size: duoExpanded ? 12 : 11, weight: .medium))
         .buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 10)
-        .background(.bar)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Color(uiColor: .separator).opacity(0.35)).frame(height: 0.5)
+        }
     }
 }
 
