@@ -81,7 +81,7 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("Air Traffic Control rules") { vm.manage = ManageSection.Routing; close() },
             Cmd("Bookmarks") { vm.manage = ManageSection.Bookmarks; close() },
             Cmd("History") { vm.manage = ManageSection.History; close() },
-            Cmd("Settings") { vm.manage = ManageSection.Spaces; close() },
+            Cmd("Settings") { vm.manage = ManageSection.Appearance; close() },
         )
         if (l.isNotEmpty()) out += commands.filter { it.label.lowercase().contains(l) }
         state.spaces.filter { l.isEmpty() || it.name.lowercase().contains(l) }.forEach { sp ->

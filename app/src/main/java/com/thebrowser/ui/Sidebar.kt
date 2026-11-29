@@ -53,9 +53,11 @@ fun LetterChip(title: String, size: Int = 28, onClick: (() -> Unit)? = null) {
 fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val space = state.activeSpace
-    val width: Dp = if (compact) 72.dp else 300.dp
-    val inSpace = state.tabs.filter { it.spaceId == space.id && !it.isPrivate }
-    val favourites = state.tabs.filter { it.favourite && state.profileIdOfSpace(it.spaceId) == space.profileId }
+    val hiddenTabs = state.tabs.filter { it.spaceId == space.id && it.hidden && !it.isPrivate }
+    val width: Dp = if (compact) 72.dp + if (hiddenTabs.isNotEmpty()) 40.dp else 0.dp else 300.dp
+    val inSpace = state.tabs.filter { it.spaceId == space.id && !it.isPrivate && !it.hidden }
+    val favouriteLinks = state.bookmarks.filter { it.profileId == space.profileId && it.favourite }
+    val favourites = state.tabs.filter { it.favourite && state.profileIdOfSpace(it.spaceId) == space.profileId && !it.hidden }
     val pinned = inSpace.filter { it.pinned && !it.favourite }
     val groups = state.groups.filter { it.spaceId == space.id }
     val loose = inSpace.filter { !it.pinned && !it.favourite && it.groupId == null && !it.isPrivate }
@@ -64,7 +66,8 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
     var showNewSpace by remember { mutableStateOf(false) }
     var dropConsent by remember { mutableStateOf<Pair<String, String>?>(null) }
 
-    Column(Modifier.width(width).fillMaxHeight().background(panelColor(vm)).padding(8.dp)) {
+    Box(Modifier.width(width).fillMaxHeight().background(panelColor(vm))) {
+    Column(Modifier.fillMaxSize().padding(start = if (hiddenTabs.isNotEmpty()) 44.dp else 0.dp).padding(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (!compact) {
                 Text("${space.emoji} ${space.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -82,6 +85,10 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
         }
 
         LazyColumn(Modifier.weight(1f)) {
+            if (favouriteLinks.isNotEmpty()) item {
+                HGroupLabel("Favourites")
+                favouriteLinks.forEach { link -> Row(Modifier.fillMaxWidth().clickable { vm.navigate(link.url); onNavigate() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)); Text(link.title.ifBlank { link.url }, Modifier.weight(1f).padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) } }
+            }
             if (favourites.isNotEmpty()) item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     favourites.forEach { t -> LetterChip(t.displayTitle, 40) { vm.selectTab(t.id); onNavigate() } }
@@ -127,8 +134,19 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
             IconButton({ vm.manage = ManageSection.Bookmarks }) { Icon(Icons.Default.Star, "Bookmarks") }
             IconButton({ vm.manage = ManageSection.History }) { Icon(Icons.Default.DateRange, "History") }
             IconButton({ vm.geminiOpen = !vm.geminiOpen; onNavigate() }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-            IconButton({ vm.manage = ManageSection.Spaces }) { Icon(Icons.Default.Settings, "Settings") }
+            IconButton({ vm.manage = ManageSection.Appearance }) { Icon(Icons.Default.Settings, "Settings") }
         }
+    }
+    if (hiddenTabs.isNotEmpty()) Column(
+        Modifier.width(40.dp).fillMaxHeight().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        hiddenTabs.forEach { hidden ->
+            IconButton(onClick = { vm.restoreHiddenTab(hidden.id); onNavigate() }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Public, contentDescription = "Restore hidden tab: ${hidden.displayTitle}", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
     }
 
     if (showNewSpace) NewSpaceDialog(vm) { showNewSpace = false }
@@ -201,7 +219,8 @@ private fun TabItem(vm: BrowserViewModel, tab: Tab, compact: Boolean, selected: 
         }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(if (tab.pinned) "Unpin" else "Pin") }, { menu = false; vm.togglePin(tab.id) })
-            DropdownMenuItem({ Text(if (tab.favourite) "Remove favourite" else "Make favourite") }, { menu = false; vm.toggleFavourite(tab.id) })
+            DropdownMenuItem({ Text(if (tab.favourite) "Remove tab favourite" else "Favourite tab") }, { menu = false; vm.toggleFavourite(tab.id) })
+            if (state.settings.tabLayout == "vertical") DropdownMenuItem({ Text("Hide tab") }, { menu = false; vm.toggleTabHidden(tab.id) })
             DropdownMenuItem({ Text(if (tab.temporary) "Keep tab" else "Make temporary (auto-archive)") }, { menu = false; vm.toggleTemporary(tab.id) })
             DropdownMenuItem({ Text("Move up") }, { menu = false; vm.moveTab(tab.id, -1) })
             DropdownMenuItem({ Text("Move down") }, { menu = false; vm.moveTab(tab.id, 1) })
