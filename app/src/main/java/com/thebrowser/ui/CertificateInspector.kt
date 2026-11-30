@@ -97,7 +97,7 @@ private fun X509Certificate.extensionOids(oid: String): String {
             else -> 2
         }
         return (listOf(firstArc.toString(), (first - firstArc * 40).toString()) +
-            subIdentifiers.map(Long::toString)).joinToString(".")
+            subIdentifiers.map { it.toString() }).joinToString(".")
     }
 
     // CertificatePolicies ::= SEQUENCE OF PolicyInformation.
@@ -115,7 +115,7 @@ private fun X509Certificate.extensionOids(oid: String): String {
             val identifier = readTlv(raw, info.contentStart, info.end)
             if (identifier?.tag == 0x06) {
                 decodeOid(raw, identifier.contentStart, identifier.end)
-                    .takeIf(String::isNotBlank)?.let(found::add)
+                    .takeIf { it.isNotBlank() }?.let(found::add)
             }
         }
         position = info.end
