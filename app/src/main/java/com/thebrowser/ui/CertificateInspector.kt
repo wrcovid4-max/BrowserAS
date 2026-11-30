@@ -1,8 +1,8 @@
 package com.thebrowser.ui
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.URL
+import android.net.http.SslCertificate
+import java.io.ByteArrayInputStream
+import java.security.cert.CertificateFactory
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.security.interfaces.RSAPublicKey
@@ -18,24 +18,31 @@ data class CertificateReport(
     val leaf: X509Certificate? get() = chain.firstOrNull()
 }
 
-suspend fun inspectCertificate(url: String): CertificateReport = withContext(Dispatchers.IO) {
-    if (!url.startsWith("https://", true)) return@withContext CertificateReport(url, false, emptyList(), "This page does not use HTTPS.")
-    var connection: HttpsURLConnection? = null
-    try {
-        connection = (URL(url).openConnection() as HttpsURLConnection).apply {
-            connectTimeout = 10000
-            readTimeout = 10000
-            instanceFollowRedirects = true
-            requestMethod = "HEAD"
-            setRequestProperty("User-Agent", "Hydrogen certificate inspector")
+/**
+ * Reads only the certificate attached to the currently displayed browser page.
+ * No URL is opened, no HEAD request is sent, and no page data leaves the device.
+ * Android WebView exposes the peer leaf certificate, not the full TLS chain.
+ */
+fun certificateReport(url: String, sslCertificate: SslCertificate?, trusted: Boolean?): CertificateReport {
+    if (!url.startsWith("https://", true)) {
+        return CertificateReport(url, false, emptyList(), "This page does not use HTTPS.")
+    }
+    if (sslCertificate == null) {
+        return CertificateReport(url, false, emptyList(), "The active browser engine did not expose a certificate for this page.")
+    }
+    return runCatching {
+        val der = SslCertificate.saveState(sslCertificate)?.getByteArray("x509-certificate")
+            ?: error("Android WebView did not expose the X.509 certificate bytes.")
+        val leaf = CertificateFactory.getInstance("X.509")
+            .generateCertificate(ByteArrayInputStream(der)) as X509Certificate
+        val error = when (trusted) {
+            false -> "WebView reported a certificate validation error for this navigation. Review the browser's security warning."
+            null -> "The rendering engine supplied a certificate but did not expose its validation status."
+            else -> null
         }
-        connection.connect()
-        val chain = connection.serverCertificates.filterIsInstance<X509Certificate>()
-        CertificateReport(connection.url.toString(), chain.isNotEmpty(), chain)
-    } catch (e: Exception) {
-        CertificateReport(url, false, emptyList(), e.message ?: e.javaClass.simpleName)
-    } finally {
-        runCatching { connection?.disconnect() }
+        CertificateReport(url, trusted == true, listOf(leaf), error)
+    }.getOrElse {
+        CertificateReport(url, false, emptyList(), it.message ?: "Unable to read the WebView certificate.")
     }
 }
 
@@ -53,44 +60,67 @@ private fun X509Certificate.fingerprint(algorithm: String): String =
 private fun X509Certificate.extensionHex(oid: String): String = hex(getExtensionValue(oid))
 private fun X509Certificate.extensionOids(oid: String): String {
     val raw = getExtensionValue(oid) ?: return "Not supplied"
-    val found = mutableListOf<String>()
-    fun length(bytes: ByteArray, offset: Int): Pair<Int, Int> {
-        val first = bytes[offset].toInt() and 0xff
-        if (first < 128) return first to offset + 1
-        val count = first and 0x7f
-        var size = 0
-        for (i in 0 until count) size = (size shl 8) or (bytes[offset + 1 + i].toInt() and 0xff)
-        return size to offset + 1 + count
+
+    data class Tlv(val tag: Int, val contentStart: Int, val end: Int)
+    fun readTlv(bytes: ByteArray, offset: Int, limit: Int): Tlv? {
+        if (offset < 0 || offset + 2 > limit) return null
+        val tag = bytes[offset].toInt() and 0xff
+        val firstLength = bytes[offset + 1].toInt() and 0xff
+        var contentStart = offset + 2
+        val size = if (firstLength < 0x80) firstLength else {
+            val count = firstLength and 0x7f
+            if (count == 0 || count > 4 || contentStart + count > limit) return null
+            var length = 0
+            repeat(count) { length = (length shl 8) or (bytes[contentStart++].toInt() and 0xff) }
+            length
+        }
+        val end = contentStart.toLong() + size
+        if (end > limit || end < contentStart) return null
+        return Tlv(tag, contentStart, end.toInt())
     }
-    fun oidText(bytes: ByteArray, start: Int, end: Int): String {
-        if (start >= end) return ""
-        val first = bytes[start].toInt() and 0xff
-        val firstArc = minOf(first / 40, 2)
-        val arcs = mutableListOf(firstArc.toString(), (first - firstArc * 40).toString())
+    fun decodeOid(bytes: ByteArray, start: Int, end: Int): String {
+        val subIdentifiers = mutableListOf<Long>()
         var value = 0L
-        for (i in start + 1 until end) {
-            val b = bytes[i].toInt() and 0xff
-            value = (value shl 7) or (b and 0x7f).toLong()
-            if (b and 0x80 == 0) { arcs.add(value.toString()); value = 0 }
+        for (i in start until end) {
+            val byte = bytes[i].toInt() and 0xff
+            value = (value shl 7) or (byte and 0x7f).toLong()
+            if (byte and 0x80 == 0) {
+                subIdentifiers += value
+                value = 0
+            }
         }
-        return arcs.joinToString(".")
-    }
-    fun walk(bytes: ByteArray, start: Int, end: Int) {
-        var i = start
-        while (i < end) {
-            val tag = bytes[i].toInt() and 0xff
-            val (size, contentStart) = length(bytes, i + 1)
-            val contentEnd = (contentStart + size).coerceAtMost(end)
-            if (tag == 0x06) found.add(oidText(bytes, contentStart, contentEnd))
-            else if (tag and 0x20 != 0) walk(bytes, contentStart, contentEnd)
-            i = contentEnd
+        if (subIdentifiers.isEmpty()) return ""
+        val first = subIdentifiers.removeAt(0)
+        val firstArc = when {
+            first < 40 -> 0
+            first < 80 -> 1
+            else -> 2
         }
+        return (listOf(firstArc.toString(), (first - firstArc * 40).toString()) +
+            subIdentifiers.map(Long::toString)).joinToString(".")
     }
-    runCatching {
-        val (size, start) = length(raw, 1)
-        walk(raw, start, (start + size).coerceAtMost(raw.size))
+
+    // CertificatePolicies ::= SEQUENCE OF PolicyInformation.
+    // Only PolicyInformation.policyIdentifier is a policy OID; OIDs nested in
+    // policyQualifiers (for example CPS/userNotice qualifiers) are deliberately excluded.
+    val outerOctets = readTlv(raw, 0, raw.size)
+        ?.takeIf { it.tag == 0x04 } ?: return "Unable to decode certificate policies."
+    val policies = readTlv(raw, outerOctets.contentStart, outerOctets.end)
+        ?.takeIf { it.tag == 0x30 } ?: return "Unable to decode certificate policies."
+    val found = mutableListOf<String>()
+    var position = policies.contentStart
+    while (position < policies.end) {
+        val info = readTlv(raw, position, policies.end) ?: break
+        if (info.tag == 0x30) {
+            val identifier = readTlv(raw, info.contentStart, info.end)
+            if (identifier?.tag == 0x06) {
+                decodeOid(raw, identifier.contentStart, identifier.end)
+                    .takeIf(String::isNotBlank)?.let(found::add)
+            }
+        }
+        position = info.end
     }
-    return found.distinct().joinToString().ifBlank { "No policy OIDs decoded; encoded extension: " + hex(raw) }
+    return found.distinct().joinToString().ifBlank { "No certificate policy identifiers supplied." }
 }
 
 private fun X509Certificate.extensionUrls(oid: String): String {
