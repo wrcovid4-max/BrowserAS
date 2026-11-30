@@ -7,7 +7,6 @@ import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.security.interfaces.RSAPublicKey
 import java.security.interfaces.ECPublicKey
-import javax.net.ssl.HttpsURLConnection
 
 data class CertificateReport(
     val url: String,
