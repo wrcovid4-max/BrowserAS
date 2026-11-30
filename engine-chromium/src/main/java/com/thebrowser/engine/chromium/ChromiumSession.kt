@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.net.http.SslError
+import android.net.http.SslCertificate
 import android.os.Message
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -56,6 +57,7 @@ internal class ChromiumSession(
     @Volatile private var shield: ShieldConfig = engineSettings.shield
     @Volatile private var topHost: String? = null
     @Volatile private var topUrl: String = ""
+    @Volatile private var topCertificateTrusted: Boolean = true
     private val upgradedHosts = HashSet<String>()
     private val httpAllowed = HashSet<String>()
     private val lookalikeAllowed = HashSet<String>()
@@ -182,7 +184,7 @@ internal class ChromiumSession(
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             if (url != null) {
-                topUrl = url; topHost = hostOf(url)
+                topUrl = url; topHost = hostOf(url); topCertificateTrusted = true
                 applySitePolicy(topHost)
                 listener.onUrlChanged(url)
                 listener.onPageCommitted(url)
@@ -218,6 +220,7 @@ internal class ChromiumSession(
             val host = hostOf(error.url).orEmpty()
             val mainFrame = host == topHost && (error.url == topUrl || hostOf(topUrl) == host)
             if (!mainFrame) { handler.cancel(); return } // sub-resource: always refuse
+            topCertificateTrusted = false
             emit(ShieldEventKind.CertError, host)
             val cert = error.certificate
             val reason = when (error.primaryError) {
@@ -385,6 +388,8 @@ internal class ChromiumSession(
     }
 
     override val view: View get() = webView
+    override fun serverCertificate(): SslCertificate? = webView.certificate
+    override fun serverCertificateTrusted(): Boolean? = topCertificateTrusted
     override val canGoBack get() = webView.canGoBack()
     override val canGoForward get() = webView.canGoForward()
 
