@@ -38,6 +38,7 @@ import com.thebrowser.core.vault.Credential
 import com.thebrowser.core.vault.PasswordTools
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 
 private val GOOD = Color(0xFF00B894)
 private val WARN = Color(0xFFE17055)
@@ -262,7 +263,20 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
     val origin = runCatching { Uri.parse(tab.url).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
     val pid = state.profileIdOfSpace(tab.spaceId)
     val rules = state.permissions.filter { it.profileId == pid && it.origin == origin }
-    val certificate by produceState<CertificateReport?>(null, tab.url) { value = inspectCertificate(tab.url) }
+    val certificate by produceState<CertificateReport?>(null, tab.id, tab.url, tab.isPrivate) {
+        if (!tab.isPrivate && tab.url.startsWith("https://", true)) {
+            repeat(12) {
+                val session = vm.activeSession()
+                val peerCertificate = session?.serverCertificate()
+                if (peerCertificate != null) {
+                    value = certificateReport(tab.url, peerCertificate, session.serverCertificateTrusted())
+                    return@produceState
+                }
+                delay(250)
+            }
+            value = CertificateReport(tab.url, false, emptyList(), "The active browser engine did not expose a certificate for this page.")
+        }
+    }
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = { vm.siteInfoOpen = false }) {
         LazyColumn(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -273,10 +287,11 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
                 Text(when { https -> "🔒 Secure connection (HTTPS). Certificate details are available below."; local -> "Local address"; else -> "⚠ Not secure: this page uses HTTP, so others on the network can read or change it." }, fontSize = 13.sp, color = if (https) GOOD else WARN)
                 if (ps?.upgradedToHttps == true) Text("Upgraded from HTTP to HTTPS by HTTPS-First.", fontSize = 12.sp)
             }
-            item { H("Website certificate", "Inspect the X.509 certificate presented by the HTTPS host. The extra TLS check uses Android certificate validation and does not bypass certificate errors.") }
+            item { H("Website certificate", "Reads the certificate attached to this page by the active browser engine. No separate request is made. Android WebView exposes the peer certificate, not the full server chain.") }
             item {
                 when {
                     !tab.url.startsWith("https://", true) -> HCard { Text("Not secure · this page does not use HTTPS. There is no TLS certificate to inspect.", color = WARN) }
+                    tab.isPrivate -> HCard { Text("Certificate inspection is unavailable in private tabs. No certificate lookup is performed.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     certificate == null -> HCard { Column { Text("Checking the TLS certificate…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } }
                     certificate?.leaf == null -> HCard { Column { Text("Certificate status: Invalid or unverified", color = WARN, style = MaterialTheme.typography.titleMedium); Text(certificate?.error ?: "The TLS handshake did not return a trusted certificate.", style = MaterialTheme.typography.bodySmall); Text("No certificate details are presented as valid when the connection cannot be verified.", style = MaterialTheme.typography.bodySmall) } }
                     else -> CertificateDetails(certificate!!)
