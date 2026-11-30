@@ -197,7 +197,7 @@ internal class ChromiumSession(
 
         override fun onPageFinished(view: WebView, url: String?) {
             navState()
-            if (url != null && url != "about:blank") {
+            if (url != null && url != "about:blank" && url == topUrl) {
                 topPageFinished = true
                 listener.onPageFinished(url, view.title.orEmpty())
             }
