@@ -66,8 +66,12 @@ fun TabsAndPageSettings(vm: BrowserViewModel) {
 private fun AppIconSettings(vm: BrowserViewModel) {
     val ctx = LocalContext.current
     val pm = ctx.packageManager
-    fun comp(name: String) = ComponentName(ctx.packageName, "com.thebrowser.$name")
-    fun blackOn(): Boolean = pm.getComponentEnabledSetting(comp("IconBlack")) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    fun comp(name: String) = ComponentName(ctx.packageName, "${ctx.packageName}.$name")
+    // Manifest aliases use ${applicationId}; debug builds therefore have a different full name.
+    // Treat an unavailable alias as the default white icon instead of crashing composition.
+    fun blackOn(): Boolean = runCatching {
+        pm.getComponentEnabledSetting(comp("IconBlack")) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    }.getOrDefault(false)
     var black by remember { mutableStateOf(blackOn()) }
     fun choose(toBlack: Boolean) {
         runCatching {
