@@ -41,10 +41,10 @@ private fun darkScheme(accent: Color): ColorScheme {
     return darkColorScheme(
         primary = a, onPrimary = Color(0xFF0B1514),
         primaryContainer = lerp(Color.Black, accent, 0.4f), onPrimaryContainer = Color(0xFFDDF2F0),
-        secondary = Color(0xFFA3AFAF), onSecondary = Color(0xFF0F1212),
+        secondary = Color(0xFFB8C2C2), onSecondary = Color(0xFF0F1212),
         secondaryContainer = Color(0xFF2A3030), onSecondaryContainer = Color(0xFFE6EAEA),
-        tertiary = a, background = Color(0xFF0F1212), onBackground = Color(0xFFE6EAEA),
-        surface = Color(0xFF161A1A), onSurface = Color(0xFFE6EAEA), surfaceVariant = Color(0xFF222828), onSurfaceVariant = Color(0xFFA3AFAF),
+        tertiary = a, background = Color(0xFF0F1212), onBackground = Color(0xFFF2F5F5),
+        surface = Color(0xFF161A1A), onSurface = Color(0xFFF2F5F5), surfaceVariant = Color(0xFF222828), onSurfaceVariant = Color(0xFFC1CCCC),
         outline = Color(0xFF465050), outlineVariant = Color(0xFF2B3232),
         surfaceContainerLowest = Color(0xFF0F1212), surfaceContainerLow = Color(0xFF161A1A), surfaceContainer = Color(0xFF1B2020),
         surfaceContainerHigh = Color(0xFF222828), surfaceContainerHighest = Color(0xFF2A3030),
