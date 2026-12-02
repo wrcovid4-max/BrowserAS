@@ -250,6 +250,10 @@ fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
 fun TabSwitcher(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tabs = state.tabs.filter { (it.spaceId == state.activeSpaceId || it.isPrivate) && !it.hidden }
+    LaunchedEffect(tabs.map { it.id }) {
+        kotlinx.coroutines.delay(180)
+        vm.captureThumbs()
+    }
     Dialog(onDismissRequest = { vm.tabSwitcherOpen = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().padding(12.dp)) {
@@ -265,9 +269,17 @@ fun TabSwitcher(vm: BrowserViewModel) {
                             Column {
                                 val hide = t.isPrivate && vm.privateLocked
                                 val bmp = if (hide) null else vm.thumbs[t.id]
-                                Box(Modifier.fillMaxWidth().height(110.dp).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                                    if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    else LetterChip(t.displayTitle, 40)
+                                Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                                    if (bmp != null) {
+                                        Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    } else {
+                                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("Preview unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                            Text(com.thebrowser.core.atc.AirTrafficControl.hostOf(t.url) ?: t.url.ifBlank { t.displayTitle },
+                                                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
                                 }
                                 Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (t.isPrivate) Text("Private · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
