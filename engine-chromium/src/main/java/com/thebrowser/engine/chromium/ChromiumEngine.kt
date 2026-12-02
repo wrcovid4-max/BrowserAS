@@ -65,8 +65,8 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
             return
         }
 
-        // Enable WebAuthn for both app-associated and web-page credentials.
-        val target = androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP_AND_WEB_PAGE
+        // Enable WebAuthn for this app. Sites must associate Hydrogen through Digital Asset Links.
+        val target = androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
         val applied = runCatching {
             androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, target)
             androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings)
