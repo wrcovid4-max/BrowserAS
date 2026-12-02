@@ -35,7 +35,7 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
             return "Chromium · ${pkg?.packageName ?: "Android System WebView"} ${pkg?.versionName.orEmpty()}".trim()
         }
 
-    /** Maps our profile id to a WebView profile name. Names are restricted, so sanitise. */
+    /** Maps our profile id to a WebView profile name. Names are restricted, so sanitize. */
     internal fun profileName(profileId: String): String =
         if (profileId == DEFAULT_PROFILE_ID) WEBVIEW_DEFAULT_PROFILE
         else "tb_" + profileId.filter { it.isLetterOrDigit() || it == '_' }
@@ -50,14 +50,28 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
      */
     @SuppressLint("RequiresFeature")
     internal fun configurePasskeys(settings: android.webkit.WebSettings, enabled: Boolean) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) { passkeyMode = "unsupported"; return }
-        if (!enabled) { runCatching { androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, runCatching { androidx.webkit.WebSettingsCompat::class.java.getField("WEB_AUTHENTICATION_SUPPORT_NONE").getInt(null) }.getOrDefault(0)) }; passkeyMode = "off"; return }
-        val browserMode = runCatching { androidx.webkit.WebSettingsCompat::class.java.getField("WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER").getInt(null) }.getOrNull()
-        if (browserMode != null) runCatching { androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, browserMode) }
-        val applied = runCatching { androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings) }.getOrNull()
-        if (browserMode != null && applied == browserMode) { passkeyMode = "browser"; return }
-        runCatching { androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP) }
-        passkeyMode = if (runCatching { androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings) }.getOrNull() == androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP) "app" else "off"
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            passkeyMode = "unsupported"
+            return
+        }
+        if (!enabled) {
+            runCatching {
+                androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(
+                    settings,
+                    androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE,
+                )
+            }
+            passkeyMode = "off"
+            return
+        }
+
+        // Enable WebAuthn for both app-associated and web-page credentials.
+        val target = androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP_AND_WEB_PAGE
+        val applied = runCatching {
+            androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, target)
+            androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings)
+        }.getOrNull()
+        passkeyMode = if (applied == target) "app" else "off"
     }
 
     override fun passkeyStatus(): String = when (passkeyMode) {
