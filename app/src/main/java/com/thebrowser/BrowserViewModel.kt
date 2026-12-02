@@ -343,7 +343,12 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onTitleChanged(title: String) = updateTab(tabId) { it.copy(title = title) }
         override fun onProgress(percent: Int) { progress[tabId] = percent }
         override fun onNavState(canGoBack: Boolean, canGoForward: Boolean) { canBack[tabId] = canGoBack; canForward[tabId] = canGoForward }
-        override fun onPageFinished(url: String, title: String) { addHistory(tabId, url, title); applyHidden(tabId, url) }
+        override fun onPageFinished(url: String, title: String) {
+            addHistory(tabId, url, title)
+            applyHidden(tabId, url)
+            // Keep a real page image ready for the tab overview, not just a title initial.
+            sessions[tabId]?.snapshot(THUMB_W)?.let { thumbs[tabId] = it }
+        }
         override fun onOpenInNewTab(url: String) = openLink(url)
         override fun onOpenExternal(url: String) {
             val scheme = Uri.parse(url).scheme?.lowercase()
