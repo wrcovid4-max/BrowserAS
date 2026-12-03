@@ -135,14 +135,14 @@ fun SecuritySection(vm: BrowserViewModel) {
             item { Toggle("Third-party ads", c.ads) { v -> set { it.copy(ads = v) } } }
             item { Toggle("Social media trackers & embeds", c.social) { v -> set { it.copy(social = v) } } }
             item { Toggle("Third-party cookies", c.thirdPartyCookies) { v -> set { it.copy(thirdPartyCookies = v) } } }
-            item { Toggle("Canvas fingerprinting", c.fpCanvas) { v -> set { it.copy(fpCanvas = v) } } }
-            item { Toggle("WebGL fingerprinting", c.fpWebgl) { v -> set { it.copy(fpWebgl = v) } } }
-            item { Toggle("Audio fingerprinting", c.fpAudio) { v -> set { it.copy(fpAudio = v) } } }
-            item { Toggle("Font fingerprinting", c.fpFonts) { v -> set { it.copy(fpFonts = v) } } }
-            item { Toggle("Browser-API fingerprinting", c.fpApis) { v -> set { it.copy(fpApis = v) } } }
+            item { Toggle("Tracking through drawing features", c.fpCanvas) { v -> set { it.copy(fpCanvas = v) } } }
+            item { Toggle("Tracking through graphics features", c.fpWebgl) { v -> set { it.copy(fpWebgl = v) } } }
+            item { Toggle("Tracking through audio features", c.fpAudio) { v -> set { it.copy(fpAudio = v) } } }
+            item { Toggle("Tracking through installed fonts", c.fpFonts) { v -> set { it.copy(fpFonts = v) } } }
+            item { Toggle("Tracking through browser features", c.fpApis) { v -> set { it.copy(fpApis = v) } } }
             item { Toggle("Remove tracking parameters", c.stripParams) { v -> set { it.copy(stripParams = v) } } }
             item { Toggle("Skip tracking redirects (bounce)", c.bounce) { v -> set { it.copy(bounce = v) } } }
-            item { Toggle("CNAME-cloaking protection", c.cname) { v -> set { it.copy(cname = v) } } }
+            item { Toggle("Protection from hidden trackers", c.cname) { v -> set { it.copy(cname = v) } } }
             item { Toggle("Hide cookie-consent banners", c.consent) { v -> set { it.copy(consent = v) } } }
             item { Toggle("Hide ad slots (cosmetic)", c.cosmeticAds) { v -> set { it.copy(cosmeticAds = v) } } }
             item {
@@ -177,7 +177,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("Sites with protection turned off", "These sites have a saved per-site exception. Certificate validation and Safe Browsing warnings still apply even when tracking protection is disabled.") }
         item {
-            if (sh.siteOff.isEmpty()) Text("None. Use the lock icon next to the address to switch protection off for one site.", fontSize = 12.sp)
+            if (sh.siteOff.isEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("No websites have protection turned off.", Modifier.weight(1f), fontSize = 12.sp); InfoIcon("Website protection", "Open a website and tap the lock icon beside its address to change protection for that website.") }
             sh.siteOff.forEach { h -> Row(verticalAlignment = Alignment.CenterVertically) { Text(h, Modifier.weight(1f)); TextButton({ vm.toggleSiteShield(h) }) { Text("Turn on") } } }
         }
 
@@ -520,7 +520,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
             }
             item {
                 H("Expiry")
-                Text("Temporary grants last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and MIDI grants that go unused for ${state.settings.inactivityRevokeDays} days are revoked automatically.", fontSize = 12.sp)
+                InfoIcon("About permission expiry", "Temporary permissions last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and music-device permissions are removed if they are not used for ${state.settings.inactivityRevokeDays} days.")
                 OutlinedButton({ vm.resetAllPermissions() }, Modifier.padding(top = 8.dp)) { Text("Reset all site permissions") }
             }
         }
@@ -546,7 +546,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
             }
         }
         else -> LazyColumn {
-            item { Row { Text("Decisions made for sites (private tabs are never logged).", Modifier.weight(1f), fontSize = 12.sp); TextButton({ vm.clearPermissionLog() }) { Text("Clear") } } }
+            item { Row { Text("Website permission history", Modifier.weight(1f), fontSize = 12.sp); TextButton({ vm.clearPermissionLog() }) { Text("Clear") } } }
             items(state.permissionLog.filter { it.profileId == pid }) { e ->
                 Text("${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(e.time))} · ${e.origin.substringAfter("://")} · ${PermissionKinds.of(e.kind)?.label ?: e.kind} · ${e.decision} (${e.source})", fontSize = 12.sp, modifier = Modifier.padding(vertical = 3.dp))
             }
@@ -571,7 +571,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
         uri?.let { u -> vm.importPasswords(context.contentResolver.openInputStream(u)?.bufferedReader()?.readText().orEmpty(), pass) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) { Text("Offer to save passwords", Modifier.weight(1f)); Switch(state.settings.passwordManager, { v -> vm.updateSettings { it.copy(passwordManager = v) }; vm.refreshShield() }) }
-    Text("Passwords are encrypted with a hardware-backed Android Keystore key that needs your fingerprint, face or device PIN. They are never logged and never sent to Gemini.", fontSize = 11.sp)
+    InfoIcon("Password protection", "Saved passwords are protected by your device's security system. You may need your fingerprint, face or device PIN to unlock them. Passwords are not sent to Gemini.")
     vm.vaultError?.let { Text(it, color = WARN, fontSize = 12.sp) }
     if (list == null) {
         Button({ vm.unlockVault() }, Modifier.padding(top = 8.dp)) { Text(if (vm.vault.exists()) "Unlock passwords" else "Set up password manager") }
