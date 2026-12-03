@@ -96,7 +96,6 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Extensions -> ExtensionsSection(vm)
                         ManageSection.Sync -> SyncSection(vm)
                         ManageSection.Privacy -> PrivacySection(vm)
-                        ManageSection.Gemini -> GeminiSection(vm)
                         ManageSection.Ai -> AiSection(vm)
                         ManageSection.Agents -> AgentsSection(vm)
                         ManageSection.AgentCentre -> AgentCentreScreen(vm)
@@ -239,7 +238,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
 }
 
 @Composable
-private fun GeminiSection(vm: BrowserViewModel) {
+internal fun GeminiSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
     var key by remember { mutableStateOf("") }
