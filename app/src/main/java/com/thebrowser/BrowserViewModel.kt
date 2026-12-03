@@ -63,7 +63,7 @@ import kotlin.coroutines.resume
 enum class ManageSection(val label: String) {
     Appearance("Appearance"), Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
     Passwords("Passwords"), Bookmarks("Bookmarks"), Favourites("Favourites"), DefaultApps("Default apps"), History("History"), Downloads("Downloads"), Notes("Notes"),
-    Reading("Reading list"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Gemini("Gemini"), Ai("AI"), Sync("Sync"), About("About"),
+    Reading("Reading list"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)
