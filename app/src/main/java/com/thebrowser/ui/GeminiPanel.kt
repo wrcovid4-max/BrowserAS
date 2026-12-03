@@ -64,7 +64,7 @@ fun GeminiPanel(vm: BrowserViewModel) {
                 IconButton({ vm.geminiOpen = false }) { Icon(Icons.Default.Close, "Close") }
             }
             Text("Model: ${state.settings.geminiModel}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                modifier = Modifier.clickable { vm.manage = ManageSection.Gemini })
+                modifier = Modifier.clickable { vm.manage = ManageSection.Ai })
 
             // Quick actions. Each one asks for consent before any page text leaves the device.
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
