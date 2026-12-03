@@ -221,7 +221,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("off" to "Off", "link" to "Wi-Fi link rate", "measured" to "Measured speed").forEach { (id, l) -> FilterChip(n.mode == id, { vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(mode = id)) } }, { Text(l) }) }
             }
-            Text(when (n.mode) { "link" -> "Shows the rate your Wi-Fi radio negotiated with the router. It is a ceiling, not your real internet speed. No network requests."; "measured" -> "Downloads about 2 MB from ${n.testUrl.substringAfter("://").substringBefore('/')} every ${n.intervalSeconds} s to measure throughput. That server sees your IP address and uses data."; else -> "Off: nothing is measured." }, fontSize = 11.sp)
+            InfoIcon("About network speed", when (n.mode) { "link" -> "Shows the connection speed between your phone and Wi-Fi router. This is not your actual internet speed, and no data is downloaded."; "measured" -> "Downloads a small test file every ${n.intervalSeconds} seconds to check your internet speed. The test server can see your IP address, and the test uses data."; else -> "Network speed checking is turned off." })
             if (n.mode != "off") Row(verticalAlignment = Alignment.CenterVertically) { Text("Only on Wi-Fi", Modifier.weight(1f)); Switch(n.wifiOnly, { v -> vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(wifiOnly = v)) } }) }
             if (n.mode == "measured") OutlinedTextField(n.testUrl, { v -> vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(testUrl = v.trim())) } }, Modifier.fillMaxWidth(), label = { Text("HTTPS test file URL") }, singleLine = true)
             if (vm.netSpeed.detail.isNotBlank() && n.mode != "off") Text(vm.netSpeed.detail, fontSize = 11.sp)
@@ -234,7 +234,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
         item { Label("Cookies (current Profile)") }
         item { OutlinedButton({ vm.clearCookies(state.activeSpace.profileId) }) { Text("Clear cookies") } }
         item { Label("Always on") }
-        item { Text("Safe Browsing, mixed-content blocking, no file:// access, pop-up protection, and per-site prompts for camera, microphone and location.", fontSize = 12.sp) }
+        item { InfoIcon("Always-on protection", "Hydrogen checks for dangerous websites, blocks unsafe page content and pop-ups, and asks before websites use your camera, microphone or location.") }
     }
 }
 
