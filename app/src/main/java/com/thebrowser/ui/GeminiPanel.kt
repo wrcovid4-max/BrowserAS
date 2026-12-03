@@ -1,9 +1,5 @@
 package com.thebrowser.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -19,7 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,7 +31,6 @@ import com.thebrowser.core.model.ChatMessage
 fun GeminiPanel(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val g = vm.gemini
-    val context = LocalContext.current
     var input by remember { mutableStateOf("") }
     LaunchedEffect(vm.geminiPrefill) { vm.geminiPrefill?.let { input = it; vm.geminiPrefill = null } }
     var includePage by remember { mutableStateOf(false) }
@@ -58,7 +54,7 @@ fun GeminiPanel(vm: BrowserViewModel) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Gemini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton({ showHistory = true }) { Icon(Icons.Default.List, "Conversations") }
+                IconButton({ showHistory = true }) { Icon(Icons.AutoMirrored.Filled.List, "Conversations") }
                 IconButton({ g.newConversation() }) { Icon(Icons.Default.Add, "New conversation") }
                 IconButton({ g.clearConversation() }, enabled = messages.isNotEmpty()) { Icon(Icons.Default.Delete, "Clear conversation") }
                 IconButton({ vm.geminiOpen = false }) { Icon(Icons.Default.Close, "Close") }
@@ -81,11 +77,11 @@ fun GeminiPanel(vm: BrowserViewModel) {
                         "Page text is only sent after you confirm. Follow-up questions don't re-send the page; tick “Include page” again if needed.",
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                 }
-                items(messages) { Bubble(it, context) }
+                items(messages) { Bubble(it) }
                 if (g.generating) item {
                     if (g.streaming.isBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                         LoadingIndicator(Modifier.size(28.dp)); Spacer(Modifier.width(8.dp)); Text("Thinking…", fontSize = 13.sp)
-                    } else Bubble(ChatMessage("model", g.streaming), context, streaming = true)
+                    } else Bubble(ChatMessage("model", g.streaming), streaming = true)
                 }
                 g.error?.let { e -> item {
                     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp)) {
@@ -103,7 +99,7 @@ fun GeminiPanel(vm: BrowserViewModel) {
                 OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Ask Gemini…") }, maxLines = 4)
                 Spacer(Modifier.width(6.dp))
                 if (g.generating) FilledIconButton({ g.cancel() }) { Icon(Icons.Default.Close, "Stop generation") }
-                else FilledIconButton({ go(input) }, enabled = input.isNotBlank()) { Icon(Icons.Default.Send, "Send") }
+                else FilledIconButton({ go(input) }, enabled = input.isNotBlank()) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
             }
         }
     }
@@ -146,7 +142,8 @@ fun GeminiPanel(vm: BrowserViewModel) {
 }
 
 @Composable
-private fun Bubble(m: ChatMessage, context: Context, streaming: Boolean = false) {
+private fun Bubble(m: ChatMessage, streaming: Boolean = false) {
+    val clipboard = LocalClipboardManager.current
     val mine = m.role == "user"
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
         Surface(
@@ -159,8 +156,7 @@ private fun Bubble(m: ChatMessage, context: Context, streaming: Boolean = false)
             }
         }
         if (!mine && !streaming) TextButton({
-            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("Gemini", m.text))
+            clipboard.setText(AnnotatedString(m.text))
         }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Copy", fontSize = 12.sp) }
     }
 }
