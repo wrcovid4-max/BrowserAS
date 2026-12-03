@@ -279,7 +279,7 @@ private fun AboutSection(vm: BrowserViewModel) {
     Text("TheBrowser 0.2.0", fontSize = 18.sp)
     Text("Active engine: ${vm.engine.displayName}", Modifier.padding(top = 6.dp))
     EngineSwitch(vm)
-    Text(if (vm.engine.supportsIsolatedProfiles) "Profile isolation: supported" else "Profile isolation: NOT supported on this WebView", fontSize = 13.sp)
+    Text(if (vm.engine.supportsIsolatedProfiles) "Separate profiles: supported" else "Separate profiles: not available in this browser engine", fontSize = 13.sp)
     Label("Not built yet")
     InfoIcon("Features not available yet", "Some advanced Chrome add-ons, account-based syncing, changing secure DNS inside Hydrogen and saving images for offline reading are not available yet.")
 }
