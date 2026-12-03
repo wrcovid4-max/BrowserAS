@@ -29,8 +29,7 @@ fun FavouritesSection(vm: BrowserViewModel) {
     val profileId = state.activeSpace.profileId
     val items = state.bookmarks.filter { it.profileId == profileId && it.favourite }
     Column {
-        Text("Favourites are saved per Profile. They remain available even after the tab that created them is closed.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Favourites", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("About favourites", "Favourites are saved in the current Profile. They stay saved even after you close the tab.") }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2), modifier = Modifier.padding(top = HSpace.x3)) {
             if (items.isEmpty()) item { Text("No favourites in this Profile yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(items, key = { it.id }) { favourite ->
@@ -61,8 +60,7 @@ fun DefaultAppsSection(vm: BrowserViewModel) {
     val context = LocalContext.current
     val autofill = context.getSystemService(AutofillManager::class.java)
     Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-        Text("Choose which installed app Hydrogen should prefer when opening matching content. Android still asks the system to handle unsupported file types.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Default apps", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("About default apps", "Choose which installed app opens music, maps and documents. Android will choose an app for file types that are not supported.") }
         AppChoiceCard(vm, "music", "Music", "Preferred app for audio and music files.",
             Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://example/audio"), "audio/*"))
         AppChoiceCard(vm, "navigation", "Navigation", "Preferred app for map and navigation links.",
