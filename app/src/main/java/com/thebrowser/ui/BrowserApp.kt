@@ -266,7 +266,7 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tab = state.activeTab
     val split = if (wide) state.tabs.firstOrNull { it.id == state.splitTabId && it.id != tab?.id } else null
-    Row(modifier.fillMaxWidth().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); vm.hub.onHumanInteraction() } }) {
+    Row(modifier.fillMaxWidth()) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (tab == null || tab.url.isBlank()) StartPage(vm)
             else if (tab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
@@ -304,6 +304,14 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
             modifier = Modifier.fillMaxSize(),
             factory = {
                 (session.view.parent as? android.view.ViewGroup)?.removeView(session.view)
+                // Keep touch handling inside WebView. A Compose pointer-gesture detector
+                // around the entire website competes with page scrolling and causes jank.
+                session.view.setOnTouchListener { _, event ->
+                    if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                        vm.hub.onHumanInteraction()
+                    }
+                    false // Never consume: WebView must receive the full gesture stream.
+                }
                 session.view
             },
             onRelease = { (it.parent as? android.view.ViewGroup)?.removeView(it) },
