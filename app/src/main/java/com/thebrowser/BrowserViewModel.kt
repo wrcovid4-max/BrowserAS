@@ -569,8 +569,9 @@ fun restoreHiddenTab(id: String) { updateTab(id) { it.copy(hidden = false) }; se
 fun goHome() {
     val tab = state.value.activeTab
     if (tab == null) { newTab(openCommandBar = false); return }
+    // A blank tab is represented by an empty URL in browser state. Do not
+    // navigate the WebView to about:blank: that creates a real, misleading page.
     sessions[tab.id]?.stop()
-    sessions[tab.id]?.load("about:blank")
     updateTab(tab.id) { it.copy(url = "", title = "", hidden = false) }
     commandBarOpen = false
 }
