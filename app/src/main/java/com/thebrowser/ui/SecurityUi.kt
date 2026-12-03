@@ -256,7 +256,43 @@ private fun AddListDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
 @Composable
 fun SiteInfoSheet(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val tab = state.activeTab ?: run { vm.siteInfoOpen = false; return }
+    val tab = state.activeTab
+    if (tab == null || tab.url.isBlank()) {
+        ModalBottomSheet(onDismissRequest = { vm.siteInfoOpen = false }) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Hydrogen", style = MaterialTheme.typography.titleLarge)
+                Text("Browser information", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "You are on the Home Page. No website is currently loaded, so site-specific certificate, permissions, and protection details are not available.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                HCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Connection status", style = MaterialTheme.typography.titleSmall)
+                        Text("No active website connection", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Open a website to see its HTTPS status, certificate information, site permissions, protection activity, and extensions with access.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Browser protection", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Hydrogen's browser-level protection settings remain available from the Security Centre. This panel will show live website details whenever a page is open.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     val host = AirTrafficControl.hostOf(tab.url)
     val ps = vm.pageShield[tab.id]
     val origin = runCatching { Uri.parse(tab.url).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
