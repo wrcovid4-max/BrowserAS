@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent as AndroidIntent
 import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -76,7 +77,8 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
+                SelectionContainer {
+                    Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)
                         ManageSection.Permissions -> PermissionsSection(vm)
@@ -100,6 +102,7 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.AgentCentre -> AgentCentreScreen(vm)
                         ManageSection.Appearance -> AppearanceSection(vm)
                         ManageSection.About -> AboutSection(vm)
+                    }
                     }
                 }
             }
