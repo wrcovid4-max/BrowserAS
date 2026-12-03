@@ -37,6 +37,10 @@ fun AiSection(vm: BrowserViewModel) {
         items(state.providers, key = { it.id }) { p -> ProviderCard(vm, p, isDefault = p.id == ai.defaultProviderId, isFallback = p.id in ai.fallbackProviderIds) }
         item { Button({ add = true }) { Text("Add provider") } }
         item {
+            Text("Gemini settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
+            GeminiSection(vm)
+        }
+        item {
             val chain = (listOf(ai.defaultProviderId) + ai.fallbackProviderIds).mapNotNull { id -> state.providers.firstOrNull { it.id == id }?.label }
             Text("Order tried: " + chain.joinToString(" → ").ifBlank { "none" }, fontSize = 12.sp)
         }
