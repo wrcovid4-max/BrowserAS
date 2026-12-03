@@ -199,11 +199,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("How your data is handled") }
         item {
-            Text("• No analytics, no telemetry, no accounts. Browsing history stays on this device and is never sent for analytics or to a security provider.\n" +
-                "• Safe Browsing is provided by Google through Android System WebView. It checks a local hash-prefix list and may send partial URL hashes for matches. That is the only security provider.\n" +
-                "• Optional, off unless you use them: search suggestions (your typing goes to the search engine), Gemini (only what you confirm), filter-list updates (a request to the list host), breach check (first 5 characters of a password hash).\n" +
-                "• Private browsing doesn't make you anonymous: websites, your network and your internet provider can still see your activity.\n" +
-                "• Android WebView limits: no per-site cookie blocking, no storage partitioning controls, no site isolation controls, no web notifications.".replace("\\\n", "\n"), fontSize = 12.sp)
+            InfoIcon("How your data is handled", "Hydrogen keeps your browsing history on this device. Google Safe Browsing checks websites for known threats. Optional features send information only when you use them: search suggestions send your search text to your search engine, Gemini receives only what you choose to send, and filter-list updates contact the list provider. Private browsing does not hide your activity from websites, your network or your internet provider. Some website privacy controls depend on Android and may not be available.")
         }
     }
 
