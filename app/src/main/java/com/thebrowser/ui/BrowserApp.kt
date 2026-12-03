@@ -216,7 +216,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     }),
                     decorationBox = { inner -> Box { if (address.isBlank()) Text("Search or enter address", color = cs.onSurfaceVariant); inner() } },
                 )
-                IconButton(onClick = { vm.commandBarOpen = false; editing = false; focusManager.clearFocus() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Cancel address editing") }
+                IconButton(onClick = { address = ""; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
             } else {
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
                 Text(
@@ -323,13 +323,41 @@ private fun StartPage(vm: BrowserViewModel) {
         Text("Hydrogen", fontSize = 26.sp, color = MaterialTheme.colorScheme.onSurface)
         Text("${state.activeSpace.emoji} ${state.activeSpace.name}", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(20.dp))
-        Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).clickable { vm.commandBarOpen = true },
-            shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null); Spacer(Modifier.width(10.dp))
-                Text("Search or enter address", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+        var homeQuery by remember { mutableStateOf("") }
+        val homeFocus = remember { FocusRequester() }
+        val homeKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().height(56.dp)) {
+            Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Search, null)
+                Spacer(Modifier.width(10.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    value = homeQuery,
+                    onValueChange = { homeQuery = it },
+                    modifier = Modifier.weight(1f).fillMaxHeight().focusRequester(homeFocus),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Go),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
+                        if (homeQuery.isNotBlank()) vm.navigate(homeQuery.trim())
+                        homeQuery = ""
+                        androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()
+                    }),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                            if (homeQuery.isBlank()) Text("Search or enter address", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                    },
+                )
+                if (homeQuery.isNotEmpty()) {
+                    IconButton(onClick = { homeQuery = ""; homeFocus.requestFocus(); homeKeyboard?.show() }) {
+                        Icon(Icons.Default.Close, "Clear search")
+                    }
+                }
             }
         }
+        LaunchedEffect(Unit) { /* Keep the Home Page field ready for direct tapping. */ }
         if (favs.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
