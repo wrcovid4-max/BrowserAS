@@ -180,12 +180,12 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
 private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, wide: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     var editing by remember(tab?.id) { mutableStateOf(false) }
-    var address by remember(tab?.id, tab?.url) { mutableStateOf(tab?.url.orEmpty()) }
+    var address by remember(tab?.id, tab?.url) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(tab?.url.orEmpty())) }
     val focus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(vm.commandBarOpen, tab?.id, tab?.url) {
-        if (vm.commandBarOpen) { address = tab?.url.orEmpty(); editing = true } else editing = false
+        if (vm.commandBarOpen) { val current = tab?.url.orEmpty(); address = androidx.compose.ui.text.input.TextFieldValue(current, selection = androidx.compose.ui.text.TextRange(0, current.length)); editing = true } else editing = false
     }
     // Wait until BasicTextField is composed before requesting focus; otherwise the first tap can be lost.
     LaunchedEffect(editing) {
@@ -211,12 +211,12 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Go),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
-                        if (address.isNotBlank()) vm.navigate(address)
+                        if (address.text.isNotBlank()) vm.navigate(address.text)
                         vm.commandBarOpen = false; editing = false; focusManager.clearFocus()
                     }),
-                    decorationBox = { inner -> Box { if (address.isBlank()) Text("Search or enter address", color = cs.onSurfaceVariant); inner() } },
+                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or enter address", color = cs.onSurfaceVariant); inner() } },
                 )
-                IconButton(onClick = { address = ""; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
+                IconButton(onClick = { address = androidx.compose.ui.text.input.TextFieldValue(""); focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
             } else {
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
                 Text(
@@ -326,6 +326,7 @@ private fun StartPage(vm: BrowserViewModel) {
         var homeQuery by remember { mutableStateOf("") }
         val homeFocus = remember { FocusRequester() }
         val homeKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        val homeFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
         Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().height(56.dp)) {
             Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -341,7 +342,7 @@ private fun StartPage(vm: BrowserViewModel) {
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
                         if (homeQuery.isNotBlank()) vm.navigate(homeQuery.trim())
                         homeQuery = ""
-                        androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()
+                        homeFocusManager.clearFocus()
                     }),
                     decorationBox = { inner ->
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
