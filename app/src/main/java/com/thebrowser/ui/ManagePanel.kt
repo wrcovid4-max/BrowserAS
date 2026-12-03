@@ -196,7 +196,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
     val s = state.settings
     val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { Text("Tracker blocking, fingerprinting, HTTPS and filter lists live in the Security tab. Site permissions have their own tab.", fontSize = 12.sp) }
+        item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Privacy settings", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("Privacy settings", "Tracker blocking, website protection and filter lists are in Security. Website permissions have their own section.") } }
         item { Label("Search engine") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -213,7 +213,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
                 OutlinedButton({ vm.lockPrivate() }) { Text("Lock now") }
                 OutlinedButton({ vm.clearAllPrivate() }) { Text("Clear all private sessions") }
             }
-            Text("Private tabs use a throw-away Profile that is deleted when the last one closes: no history, no saved cookies or site data, no saved permissions, no extensions, no sync, no password saving. It does NOT make you anonymous: websites, your network and your internet provider can still see what you do.", fontSize = 11.sp)
+            InfoIcon("About private tabs", "Private tabs are cleared when the last private tab closes. They do not save history, cookies, website data, permissions or passwords. They do not hide your activity from websites, your Wi-Fi network or your internet provider.")
         }
         item { Label("Network speed in the toolbar") }
         item {
@@ -228,7 +228,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
         }
         item { Label("Secure DNS") }
         item {
-            Text("WebView uses the system resolver, so encrypted DNS (DNS-over-TLS/HTTPS) is set for the whole phone as Private DNS. The Security Check reports whether it is active on the current network.", fontSize = 12.sp)
+            InfoIcon("About secure DNS", "Hydrogen uses the secure DNS setting from your Android phone. You can change it in Android network settings. The Security Check tells you whether it is active.")
             OutlinedButton({ runCatching { context.startActivity(AndroidIntent(AndroidSettings.ACTION_WIRELESS_SETTINGS)) } }) { Text("Open network settings") }
         }
         item { Label("Cookies (current Profile)") }
@@ -247,7 +247,7 @@ private fun GeminiSection(vm: BrowserViewModel) {
     var models by remember { mutableStateOf(emptyList<String>()) }
     var loading by remember { mutableStateOf(false) }
     var modelText by remember(s.geminiModel) { mutableStateOf(s.geminiModel) }
-    Text("Your key is stored encrypted on this device (Android Keystore). It is never part of the app's source or APK.", fontSize = 12.sp)
+    InfoIcon("Your Gemini key", "Your key is saved in protected storage on this device. It is not included in the app or its installation file.")
     OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true,
         label = { Text(if (hasKey) "API key saved — paste to replace" else "Gemini API key") }, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -266,7 +266,7 @@ private fun GeminiSection(vm: BrowserViewModel) {
             }
         }, enabled = !loading) { Text(if (loading) "Loading…" else "Refresh models") }
     }
-    Text("Default: gemini-3.8-flash (latest Flash per Google's docs).", fontSize = 11.sp)
+    InfoIcon("Default model", "This is the model Hydrogen uses unless you choose another one.")
     LazyColumn(Modifier.heightIn(max = 220.dp)) {
         items(models) { m -> Text(m, Modifier.fillMaxWidth().clickable { modelText = m; vm.updateSettings { it.copy(geminiModel = m) } }.padding(vertical = 8.dp), fontSize = 14.sp) }
     }
@@ -281,7 +281,7 @@ private fun AboutSection(vm: BrowserViewModel) {
     EngineSwitch(vm)
     Text(if (vm.engine.supportsIsolatedProfiles) "Profile isolation: supported" else "Profile isolation: NOT supported on this WebView", fontSize = 13.sp)
     Label("Not built yet")
-    Text("Chrome extensions beyond content scripts (background workers, popups, tabs/webRequest APIs), account-based sync, encrypted DNS inside the browser (not possible in WebView), offline images. See ASSESSMENT.md.", fontSize = 13.sp)
+    InfoIcon("Features not available yet", "Some advanced Chrome add-ons, account-based syncing, changing secure DNS inside Hydrogen and saving images for offline reading are not available yet.")
 }
 
 
@@ -379,7 +379,7 @@ private fun NotesSection(vm: BrowserViewModel) {
 private fun ReadingSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
-    Text("Articles saved with “Save for offline reading”. Text opens offline; images need a connection.", fontSize = 12.sp)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Saved articles", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("Offline reading", "Saved article text can be read without internet. Images still need an internet connection.") }
     LazyColumn(Modifier.padding(top = 8.dp)) {
         val list = state.articles.filter { it.profileId == pid }
         if (list.isEmpty()) item { Text("Nothing saved yet.") }
@@ -403,13 +403,8 @@ private fun ExtensionsSection(vm: BrowserViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::installExtension) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
-            Text(
-                "Chrome-style extensions are added as an unpacked ZIP (the extension folder zipped, with manifest.json). Nothing installs silently. " +
-                    "Android WebView has no extension host, so ONLY content scripts run (plus a small chrome.storage.local shim). Background workers, popups, tabs/webRequest APIs and Chrome Web Store installs are not supported. " +
-                    "Each extension only runs on the sites you switch on, never in private tabs. Adding a newer ZIP of the same extension updates it and keeps your approvals unless it asks for new access.",
-                fontSize = 12.sp,
-            )
-            if (!vm.engine.supportsContentScripts) Text("This WebView can't inject start-of-page scripts, so extensions are unavailable until Android System WebView is updated.", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Browser add-ons", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("About browser add-ons", "Add-ons are installed from ZIP files. They can run only on websites you allow, and never in private tabs. Some advanced features found in Chrome add-ons are not supported by Hydrogen.") }
+            if (!vm.engine.supportsContentScripts) InfoIcon("Add-ons unavailable", "Your current browser engine cannot run add-ons right now. Update Android System WebView and try again.")
             Button({ picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) }, Modifier.padding(vertical = 8.dp), enabled = vm.engine.supportsContentScripts) { Text("Add / update extension (.zip)") }
         }
         items(state.extensions, key = { it.id }) { e ->
