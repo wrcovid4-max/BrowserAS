@@ -3,6 +3,7 @@ package com.thebrowser.core.engine
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.http.SslCertificate
 import android.view.View
 import com.thebrowser.core.shield.SecurityBlock
 import com.thebrowser.core.shield.ShieldConfig
@@ -66,6 +67,10 @@ data class EngineSecurityInfo(
 
 interface EngineSession {
     val view: View
+    /** Certificate attached to the currently displayed page by the rendering engine, if exposed. */
+    fun serverCertificate(): SslCertificate? = null
+    /** Null when the engine cannot report validation; false after a main-frame certificate error. */
+    fun serverCertificateTrusted(): Boolean? = null
     val canGoBack: Boolean
     val canGoForward: Boolean
     fun load(url: String)

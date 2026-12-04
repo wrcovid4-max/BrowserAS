@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.net.http.SslError
+import android.net.http.SslCertificate
 import android.os.Message
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -56,6 +57,8 @@ internal class ChromiumSession(
     @Volatile private var shield: ShieldConfig = engineSettings.shield
     @Volatile private var topHost: String? = null
     @Volatile private var topUrl: String = ""
+    @Volatile private var topCertificateTrusted: Boolean = true
+    @Volatile private var topPageFinished: Boolean = false
     private val upgradedHosts = HashSet<String>()
     private val httpAllowed = HashSet<String>()
     private val lookalikeAllowed = HashSet<String>()
@@ -182,7 +185,7 @@ internal class ChromiumSession(
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             if (url != null) {
-                topUrl = url; topHost = hostOf(url)
+                topUrl = url; topHost = hostOf(url); topCertificateTrusted = true; topPageFinished = false
                 applySitePolicy(topHost)
                 listener.onUrlChanged(url)
                 listener.onPageCommitted(url)
@@ -194,7 +197,10 @@ internal class ChromiumSession(
 
         override fun onPageFinished(view: WebView, url: String?) {
             navState()
-            if (url != null && url != "about:blank") listener.onPageFinished(url, view.title.orEmpty())
+            if (url != null && url != "about:blank" && url == topUrl) {
+                topPageFinished = true
+                listener.onPageFinished(url, view.title.orEmpty())
+            }
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -218,6 +224,7 @@ internal class ChromiumSession(
             val host = hostOf(error.url).orEmpty()
             val mainFrame = host == topHost && (error.url == topUrl || hostOf(topUrl) == host)
             if (!mainFrame) { handler.cancel(); return } // sub-resource: always refuse
+            topCertificateTrusted = false
             emit(ShieldEventKind.CertError, host)
             val cert = error.certificate
             val reason = when (error.primaryError) {
@@ -385,6 +392,8 @@ internal class ChromiumSession(
     }
 
     override val view: View get() = webView
+    override fun serverCertificate(): SslCertificate? = if (topPageFinished) webView.certificate else null
+    override fun serverCertificateTrusted(): Boolean? = topCertificateTrusted
     override val canGoBack get() = webView.canGoBack()
     override val canGoForward get() = webView.canGoForward()
 
