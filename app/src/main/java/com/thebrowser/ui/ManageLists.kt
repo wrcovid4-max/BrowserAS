@@ -116,7 +116,7 @@ fun ProfilesList(vm: BrowserViewModel) {
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     Text(
         if (vm.engine.supportsIsolatedProfiles) "Each Profile has its own cookies, storage and logins."
-        else "This engine or WebView does not support multiple Profiles. Update Android System WebView to create more.",
+        else "Your browser engine can't keep Profiles separate. Update \"Android System WebView\" in the Play Store to add more.",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     LazyColumn(Modifier.padding(top = HSpace.x3), verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
@@ -160,7 +160,7 @@ fun RulesList(vm: BrowserViewModel) {
     var openInNewTab by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
         item {
-            SettingCard("Air Traffic Control", "Route matching links into the Space you choose. Exceptions override route rules, and switching to a different Profile always asks for confirmation.") {
+            SettingCard("Air Traffic Control", "Send links to the Space you choose. Exceptions always win, and moving a link to a different Profile always asks you first.") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Enable routing rules", Modifier.weight(1f))
                     Switch(state.settings.atcEnabled, { enabled -> vm.updateSettings { it.copy(atcEnabled = enabled) } })
@@ -169,10 +169,8 @@ fun RulesList(vm: BrowserViewModel) {
         }
         item {
             HCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Add routing rule", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    InfoIcon("Add routing rule", "Route matching links from other apps, pop-ups and new tabs. Use example.com, *.example.com for subdomains, or *example.com for apex and subdomains. Exceptions win.")
-                }
+                Text("Add routing rule", style = MaterialTheme.typography.titleMedium)
+                InfoNote("Send matching links from other apps, pop-ups and new tabs to a Space. Type example.com for one site, *.example.com for its sub-sites, or *example.com for both. Exceptions always win.")
             OutlinedTextField(
                 pattern, { pattern = it }, Modifier.fillMaxWidth().padding(top = HSpace.x3), label = { Text("Domain pattern") }, singleLine = true,
                 supportingText = { Text("example.com (also www.) · *.example.com (subdomains) · *example.com (both)") },
@@ -188,7 +186,7 @@ fun RulesList(vm: BrowserViewModel) {
                 }
                 Switch(exception, { exception = it })
             }
-            Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), verticalAlignment = Alignment.CenterVertically) { Text("Open matching links in a new tab", Modifier.weight(1f)); Switch(openInNewTab, { openInNewTab = it }, enabled = !exception) }
+            SettingSwitch("Open matching links in a new tab", "Opens matching links in a separate tab in that Space instead of replacing the page you are on.", openInNewTab, { openInNewTab = it }, enabled = !exception)
             Button({ vm.addRule(pattern, target, exception, openInNewTab); pattern = "" }, Modifier.fillMaxWidth().padding(top = HSpace.x3), enabled = pattern.isNotBlank()) { Text("Add rule") }
             if (state.rules.isNotEmpty()) HGroupLabel("Rules (${state.rules.size})")
             }

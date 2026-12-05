@@ -32,7 +32,7 @@ fun AiSection(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text("Every AI feature (assistant, agents, research) goes through one gateway. Pick a default provider and optional fallbacks that are tried in order if the default fails. " +
-                "API keys are encrypted with the Android Keystore, are never shown again, never logged, and never reachable by web pages. Anything you send leaves this device for the provider you choose.", fontSize = 12.sp)
+                "Your keys are stored safely on this phone, never shown again, never recorded, and websites can't reach them. Anything you send goes to the AI company you choose.", fontSize = 12.sp)
         }
         items(state.providers, key = { it.id }) { p -> ProviderCard(vm, p, isDefault = p.id == ai.defaultProviderId, isFallback = p.id in ai.fallbackProviderIds) }
         item { Button({ add = true }) { Text("Add provider") } }
@@ -52,7 +52,7 @@ fun AiSection(vm: BrowserViewModel) {
                 Row { Text(state.providers.firstOrNull { it.id == id }?.label ?: id, Modifier.weight(1f), fontSize = 13.sp); Text("${t.first} calls · ${t.second} in · ${t.third} out", fontSize = 12.sp) }
             }
             val days = state.usage.map { it.day }.distinct().size
-            if (days > 0) Text("Last $days day(s). Token numbers are what each provider reported; cost isn't estimated because prices change.", fontSize = 11.sp)
+            if (days > 0) Text("Last $days day(s). “Tokens” are the units AI companies count (about three-quarters of a word each). Cost isn't shown because prices change.", fontSize = 11.sp)
             TextButton({ vm.resetUsage() }) { Text("Reset usage") }
         }
     }
@@ -81,7 +81,7 @@ private fun ProviderCard(vm: BrowserViewModel, p: ProviderConfig, isDefault: Boo
             if (p.kind != "gemini") OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
             OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true,
                 supportingText = { if (p.kind == "openai" && model.isBlank()) Text("Required: tap “List models”") })
-            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text(if (hasKey) "API key saved — paste to replace" else if (p.kind == "openai") "API key (optional for local servers)" else "API key") },
+            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text(if (hasKey) "Key saved. Paste a new one to replace it" else if (p.kind == "openai") "Key (not needed for servers on your own network)" else "Key") },
                 singleLine = true, visualTransformation = PasswordVisualTransformation())
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button({

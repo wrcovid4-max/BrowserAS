@@ -194,13 +194,13 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
     }
     Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(HSize.touch), shape = RoundedCornerShape(HRadius.control), color = cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
-            if (hasPage) {
+            if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true
                 Icon(if (secure) Icons.Default.Lock else Icons.Default.Warning, if (secure) "Secure connection. Tap for site details" else "Not secure. Tap for site details",
                     Modifier.size(18.dp).clickable { vm.siteInfoOpen = true }, tint = if (secure) cs.onSurfaceVariant else cs.error)
                 Spacer(Modifier.width(HSpace.x2))
             }
-            if (tab?.isPrivate == true) { Text("Private", style = MaterialTheme.typography.labelMedium, color = cs.primary); Spacer(Modifier.width(HSpace.x2)) }
+            if (tab?.isPrivate == true && !editing) { Text("Private", style = MaterialTheme.typography.labelMedium, color = cs.primary); Spacer(Modifier.width(HSpace.x2)) }
             if (editing) {
                 androidx.compose.foundation.text.BasicTextField(
                     value = address, onValueChange = { address = it },
@@ -211,22 +211,28 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         if (address.text.isNotBlank()) vm.navigate(address.text)
                         vm.commandBarOpen = false; editing = false; focusManager.clearFocus()
                     }),
-                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or enter address", color = cs.onSurfaceVariant); inner() } },
+                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or type address", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
                 )
                 IconButton(onClick = { address = androidx.compose.ui.text.input.TextFieldValue(""); focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
             } else {
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
-                Text(
-                    tab?.url?.takeIf { it.isNotBlank() } ?: "Search or enter address",
+                if (hasPage) Text(
+                    tab?.url.orEmpty(),
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (hasPage) cs.onSurface else cs.onSurfaceVariant,
+                    color = cs.onSurface,
+                ) else Text(
+                    "Search or type address",
+                    Modifier.weight(1f),
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurfaceVariant,
                 )
             }
             if (wide) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
-            IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
+            if (!editing) IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
                 Icon(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", Modifier.size(HSize.icon))
             }
         }
@@ -322,10 +328,11 @@ private fun StartPage(vm: BrowserViewModel) {
     val pid = state.activeSpace.profileId
     val favs = state.bookmarks.filter { it.profileId == pid && it.favourite }
     val recent = state.history.filter { it.profileId == pid }.take(6)
+    val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(72.dp))
-        Text("Hydrogen", fontSize = 26.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text("Hydrogen", fontSize = 26.sp, color = ink)
         Text("${state.activeSpace.emoji} ${state.activeSpace.name}", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(20.dp))
         var homeQuery by remember { mutableStateOf("") }
@@ -351,7 +358,7 @@ private fun StartPage(vm: BrowserViewModel) {
                     }),
                     decorationBox = { inner ->
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                            if (homeQuery.isBlank()) Text("Search or enter address", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (homeQuery.isBlank()) Text("Search or type address", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             inner()
                         }
                     },
@@ -367,15 +374,15 @@ private fun StartPage(vm: BrowserViewModel) {
         if (favs.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                favs.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface) } }
+                favs.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
             }
         }
         if (recent.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
-            Text("Recent", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            Text("Recent", fontSize = 12.sp, color = ink.copy(alpha = 0.65f))
             recent.forEach { h ->
                 Text(h.title.ifBlank { h.url }, Modifier.widthIn(max = 520.dp).fillMaxWidth().clickable { vm.navigate(h.url) }.padding(vertical = 8.dp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = ink)
             }
         }
     }

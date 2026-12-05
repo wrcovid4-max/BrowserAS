@@ -76,10 +76,10 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
 
     override fun passkeyStatus(): String = when (passkeyMode) {
         "browser" -> "On (browser mode). Passkeys work on any site."
-        "app" -> "On (app mode). Works only on sites that list Hydrogen in their Digital Asset Links. Passkeys on every site need Hydrogen to be added to Google's privileged-browser allowlist."
+        "app" -> "On, but limited: passkeys only work on sites that have approved Hydrogen. Working on every site needs Google's approval of Hydrogen."
         "off" -> "Off."
-        "unsupported" -> "This Android System WebView does not support passkeys. Update WebView."
-        else -> if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) "Supported. Turns on when you open a tab." else "This Android System WebView does not support passkeys. Update WebView."
+        "unsupported" -> "Your phone's browser engine is too old for passkeys. Update \"Android System WebView\" in the Play Store."
+        else -> if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) "Supported. Turns on when you open a tab." else "Your phone's browser engine is too old for passkeys. Update \"Android System WebView\" in the Play Store."
     }
 
     private companion object { const val WEBVIEW_DEFAULT_PROFILE = "Default" }
@@ -99,7 +99,7 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
             }
         }
         return EngineSecurityInfo(
-            engineName = "Chromium (Android System WebView)",
+            engineName = "Chromium (built into Android)",
             engineVersion = pkg?.versionName.orEmpty(),
             engineUpdatedDaysAgo = days,
             safeBrowsingSupported = sbSupported,
@@ -108,9 +108,9 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
             documentStartScripts = supportsContentScripts,
             webMessageListener = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER),
             notes = listOf(
-                "Renderer sandbox and Same-Origin/CSP/CORS/COOP/COEP enforcement are provided by Chromium and cannot be configured or verified from the app.",
-                "Android WebView does not offer full desktop Site Isolation; partitioned storage and caches are engine-managed.",
-                "HSTS and Certificate Transparency are enforced by the engine where the installed WebView version supports them.",
+                "Android's browser engine keeps web pages in separate protected areas. Apps can't change or check this.",
+                "Android doesn't offer the full page separation that desktop browsers have, so Hydrogen relies on what the engine does by itself.",
+                "Secure-connection rules (like HSTS and certificate logs) are applied by the engine when your Android System WebView is recent enough.",
             ),
         )
     }

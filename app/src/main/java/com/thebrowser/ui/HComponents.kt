@@ -94,22 +94,33 @@ fun HTitleSubtitle(title: String, subtitle: String, modifier: Modifier = Modifie
 }
 
 
+/** A short plain-language description, always visible directly under the setting it explains. */
 @Composable
-fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }, modifier = modifier.size(32.dp)) {
-        Icon(Icons.Default.Info, contentDescription = "Information about $title", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+fun InfoNote(body: String, modifier: Modifier = Modifier) {
+    Text(body, modifier.padding(top = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Descriptions are no longer hidden behind an "i" button; this keeps older call sites showing them as text. */
+@Composable
+fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) = InfoNote(body, modifier)
+
+/** A switch with its name and a plain description underneath. */
+@Composable
+fun SettingSwitch(title: String, hint: String, checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
+    Row(Modifier.fillMaxWidth().padding(vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = HSpace.x3)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            InfoNote(hint)
+        }
+        androidx.compose.material3.Switch(checked, onCheckedChange, enabled = enabled)
     }
-    if (open) AlertDialog(onDismissRequest = { open = false }, title = { Text(title) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) }, confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } })
 }
 
 @Composable
 fun SettingCard(title: String, info: String, content: @Composable ColumnScope.() -> Unit) {
     HCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            InfoIcon(title, info)
-        }
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        InfoNote(info)
         Spacer(Modifier.height(HSpace.x2))
         content()
     }

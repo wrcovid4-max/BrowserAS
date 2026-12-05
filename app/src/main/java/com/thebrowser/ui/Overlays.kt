@@ -151,7 +151,7 @@ fun ConsentDialog(vm: BrowserViewModel, p: PendingSend) {
         title = { Text("Send to Gemini?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("This will be sent to Google's Gemini API:")
+                Text("This will be sent to Google's Gemini AI:")
                 p.items.forEach { Text("• ${it.label} (${it.text.length} characters)", fontSize = 13.sp) }
                 Text("Nothing else from your browser is sent. Page content is attached to this message only.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,9 +351,9 @@ fun ExtensionApprovalDialog(vm: BrowserViewModel, e: InstalledExtension) {
                     }
                 }
                 if (e.permissions.isNotEmpty()) item { Text("Requested permissions: ${e.permissions.joinToString()}", fontSize = 12.sp) }
-                if (e.findings.isNotEmpty()) { item { Text("Security checks (heuristic, not a malware scan):", fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }; items(e.findings.take(10)) { Text("• $it", fontSize = 12.sp) } }
-                if (e.unsupported.isNotEmpty()) { item { Text("Not supported on Android WebView:", fontSize = 13.sp) }; items(e.unsupported) { Text("• $it", fontSize = 12.sp) } }
-                item { Text("Only content scripts run, in the page's own context. It never runs in private tabs.", fontSize = 11.sp) }
+                if (e.findings.isNotEmpty()) { item { Text("Safety checks (a quick look, not a virus scan)", fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }; items(e.findings.take(10)) { Text("• $it", fontSize = 12.sp) } }
+                if (e.unsupported.isNotEmpty()) { item { Text("These won't work in Hydrogen:", fontSize = 13.sp) }; items(e.unsupported) { Text("• $it", fontSize = 12.sp) } }
+                item { Text("This add-on only runs inside the websites you allow, and never in private tabs.", fontSize = 11.sp) }
             }
         },
         confirmButton = { TextButton({ vm.approveExtension(e.id, chosen.toList()) }, enabled = e.contentScriptCount > 0 && chosen.isNotEmpty()) { Text("Enable for chosen sites") } },

@@ -140,7 +140,7 @@ fun CertificateReport.value(section: String, field: String): String {
         "aia" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1")
         "ocsp" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1").lineSequence().filter { it.contains("ocsp", true) }.joinToString().ifBlank { "No OCSP URL identified in AIA" }
         "caIssuers" -> cert.extensionUrls("1.3.6.1.5.5.7.1.1").lineSequence().filter { it.contains("ca", true) || it.contains("issuer", true) }.joinToString().ifBlank { "No CA issuer URL identified in AIA" }
-        "ct" -> if (cert.getExtensionValue("1.3.6.1.4.1.11129.2.4.2") != null) "Embedded SCT extension is present. SCTs delivered through TLS or OCSP may not be exposed by this certificate API." else "No embedded SCT extension. SCTs may still be delivered separately through TLS or OCSP."
+        "ct" -> if (cert.getExtensionValue("1.3.6.1.4.1.11129.2.4.2") != null) "Certificate logs: this certificate includes proof that it was publicly logged." else "Certificate logs: this certificate has no built-in proof of public logging. The website can still provide it another way."
         "scts" -> cert.extensionHex("1.3.6.1.4.1.11129.2.4.2")
         "chain" -> chainNames.joinToString("\\n")
         "trust" -> if (secure) "TLS handshake completed using Android's default certificate and hostname validation." else error ?: "Certificate trust could not be verified."

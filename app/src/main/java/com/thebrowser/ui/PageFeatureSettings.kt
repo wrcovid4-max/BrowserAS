@@ -43,10 +43,10 @@ fun TabsAndPageSettings(vm: BrowserViewModel) {
         SettingCard("Tab hover preview", "Show a tab preview when pointing with a mouse, trackpad or stylus. Touch-only devices do not have hover.") {
             SwitchLine("Preview on hover", s.tabHoverPreview) { v -> vm.updateSettings { it.copy(tabHoverPreview = v) } }
         }
-        SettingCard("Tab memory information", "Android WebView does not expose total memory per tab. Hydrogen can show the page's JavaScript memory estimate and whether a tab is loaded or sleeping.") {
+        SettingCard("Tab memory information", "Android doesn't tell apps how much memory a whole tab uses. Hydrogen shows an estimate of the page's own memory and whether the tab is active or sleeping.") {
             SwitchLine("Show memory use in hover card", s.tabHoverMemory) { v -> vm.updateSettings { it.copy(tabHoverMemory = v) } }
         }
-        SettingCard("Passkeys", "Passkeys are provided by the selected WebView engine and Android's credential manager. They apply to tabs opened after changing this setting. ${vm.engine.passkeyStatus()}") {
+        SettingCard("Passkeys", "Passkeys let you sign in with your fingerprint or face instead of a password. They work in tabs you open after changing this setting.") {
             SwitchLine("Use passkeys on websites (not in private tabs)", s.passkeys) { v -> vm.updateSettings { it.copy(passkeys = v) } }
         }
         SettingCard("Hide distracting items", "On a page, use the three-dot menu → Hide Distracting Items. Hidden elements are remembered per website and are not applied in private tabs.") {

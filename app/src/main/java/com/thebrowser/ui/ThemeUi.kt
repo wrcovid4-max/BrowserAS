@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +90,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
             }
         } }
         item { SettingCard("Wallpaper colours", "Material You can derive Hydrogen's accent from the Android wallpaper on supported devices. Turn it off to use the accent colour selected below.") {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Use Android wallpaper colours", Modifier.weight(1f)); Switch(state.settings.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } }) }
+            SettingSwitch("Use my wallpaper colours", "Hydrogen takes its colours from your phone's wallpaper.", state.settings.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } })
         } }
         item { SettingCard("Background", "Choose a neutral background, a solid colour, a gradient or a picture for Hydrogen's own surfaces.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
@@ -113,10 +114,10 @@ fun AppearanceSection(vm: BrowserViewModel) {
             Slider(t.imageDim, { v -> set { theme -> theme.copy(imageDim = v) } }, valueRange = 0f..0.8f)
         } }
         item { SettingCard("Space colour tint", "Apply a subtle tint based on the active Space's colour to Hydrogen's background.") {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Tint with active Space colour", Modifier.weight(1f)); Switch(t.useSpaceColour, { v -> set { theme -> theme.copy(useSpaceColour = v) } }) }
+            SettingSwitch("Tint with my Space's colour", "Gives the browser a soft tint of the colour of the Space you are in.", t.useSpaceColour, { v -> set { theme -> theme.copy(useSpaceColour = v) } })
         } }
         item { SettingCard("Translucent sidebar", "Allow the selected background to show through the sidebar and related browser panels.") {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Show background through sidebar", Modifier.weight(1f)); Switch(t.applyToSidebar, { v -> set { theme -> theme.copy(applyToSidebar = v) } }) }
+            SettingSwitch("Show my background behind the side panel", "Lets your chosen background show through the side panel.", t.applyToSidebar, { v -> set { theme -> theme.copy(applyToSidebar = v) } })
         } }
         item { SettingCard("Accent colour", "Choose the accent used for selected controls and highlights, or follow the active Space's colour.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
@@ -127,4 +128,22 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { HCard { TabsAndPageSettings(vm) } }
     }
+}
+
+/**
+ * Text colour that stays readable on the browser backdrop. A dark custom colour, gradient or photo needs light text,
+ * a light one needs dark text; with the default backdrop the normal theme colour is used.
+ */
+@Composable
+fun onBackdropColor(vm: BrowserViewModel): Color {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val t = state.settings.theme
+    val normal = MaterialTheme.colorScheme.onBackground
+    val dark = when (t.mode) {
+        "color" -> Color(t.colorArgb).luminance() < 0.5f
+        "gradient" -> (Color(t.gradientA).luminance() + Color(t.gradientB).luminance()) / 2f < 0.5f
+        "image" -> true
+        else -> return normal
+    }
+    return if (dark) Color(0xFFF2F4F6) else Color(0xFF12161A)
 }

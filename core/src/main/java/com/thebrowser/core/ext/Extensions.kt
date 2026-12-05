@@ -91,7 +91,7 @@ object ExtensionManifest {
         if (o.has("side_panel")) unsupported += "side panel"
         perms.filter { !it.contains("://") && it != "<all_urls>" && it !in SUPPORTED_PERMS }.forEach { unsupported += "API: $it" }
         if (mv != 3) unsupported += "manifest_version $mv (MV3 expected)"
-        if (cs.isEmpty()) unsupported += "no content scripts (nothing this runtime can run)"
+        if (cs.isEmpty()) unsupported += "nothing in this add-on that Hydrogen can run"
         val publisher = o.optJSONObject("developer")?.optString("name").orEmpty()
             .ifBlank { o.optString("author").takeIf { it.isNotBlank() } ?: o.optJSONObject("author")?.optString("email").orEmpty() }
         val optional = (o.optJSONArray("optional_permissions").toStrings() + o.optJSONArray("optional_host_permissions").toStrings()).distinct()

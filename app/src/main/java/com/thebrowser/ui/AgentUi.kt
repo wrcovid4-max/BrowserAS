@@ -61,7 +61,7 @@ fun AgentsSection(vm: BrowserViewModel) {
     fun copy(t: String) { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Hydrogen", t)); vm.message = "Copied." }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Let an AI agent (Claude, ChatGPT, Muse or any MCP client) use this browser. It is OFF until you turn it on, needs a pairing token you create, only listens on this device unless you allow your network, and every action is logged. Agents never see passwords, can't use private tabs, and purchases are blocked by default.", fontSize = 12.sp)
+            Text("Let an outside AI app (Claude, ChatGPT, Muse or another compatible app) use this browser for you. It is off until you turn it on. It needs a code (called a token) that you create, it only works on this phone unless you allow your Wi-Fi, and every action is recorded below. These apps never see your passwords, can't use private tabs, and buying is blocked by default.", fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically) { Text(if (ctrl.serverRunning) "On · http://127.0.0.1:${a.port}/mcp" else if (a.enabled) "On, but the port is busy" else "Off", Modifier.weight(1f), fontSize = 14.sp); Switch(a.enabled, { v -> ctrl.updateSettings { it.copy(enabled = v) } }) }
             if (ctrl.paused) Row(verticalAlignment = Alignment.CenterVertically) { Text("Agent control is PAUSED", Modifier.weight(1f), color = Color(0xFFB3261E)); TextButton({ ctrl.resume() }) { Text("Resume") } }
             Button({ ctrl.stopAll() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))) { Text("Stop all agents now") }
@@ -71,10 +71,10 @@ fun AgentsSection(vm: BrowserViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("ask" to "Ask every action", "risky" to "Ask for risky actions", "auto" to "Auto (except payments, sending, deleting)").forEach { (id, l) -> FilterChip(a.mode == id, { ctrl.updateSettings { it.copy(mode = id) } }, { Text(l) }) }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Agents may see all my open tabs (default: only their own Agent tabs)", Modifier.weight(1f), fontSize = 13.sp); Switch(a.allowAllTabs, { v -> ctrl.updateSettings { it.copy(allowAllTabs = v) } }) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Allow purchase steps (still needs approval each time)", Modifier.weight(1f), fontSize = 13.sp); Switch(a.allowPurchases, { v -> ctrl.updateSettings { it.copy(allowPurchases = v) } }) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Allow other devices on my Wi-Fi to connect (plain HTTP: only on networks you trust)", Modifier.weight(1f), fontSize = 13.sp); Switch(a.allowLan, { v -> ctrl.updateSettings { it.copy(allowLan = v) } }) }
-            OutlinedTextField(blocked, { blocked = it; ctrl.updateSettings { s -> s.copy(blockedDomains = it.split(',').map(String::trim).filter(String::isNotEmpty)) } }, Modifier.fillMaxWidth(), label = { Text("Sites agents may never use (comma separated, * allowed)") }, singleLine = true)
+            SettingSwitch("Let these apps see all my open tabs", "Normally they can only use their own separate tabs.", a.allowAllTabs, { v -> ctrl.updateSettings { it.copy(allowAllTabs = v) } })
+            SettingSwitch("Let them reach buying steps", "You still have to approve each one.", a.allowPurchases, { v -> ctrl.updateSettings { it.copy(allowPurchases = v) } })
+            SettingSwitch("Let other devices on my Wi-Fi connect", "Only turn this on at home or work. This connection is not encrypted.", a.allowLan, { v -> ctrl.updateSettings { it.copy(allowLan = v) } })
+            OutlinedTextField(blocked, { blocked = it; ctrl.updateSettings { s -> s.copy(blockedDomains = it.split(',').map(String::trim).filter(String::isNotEmpty)) } }, Modifier.fillMaxWidth(), label = { Text("Sites these apps may never use (separate with commas, * is allowed)") }, singleLine = true)
             Text("Auto-pause after ${a.autoStopMinutes} minutes of continuous control", fontSize = 12.sp)
             Slider(a.autoStopMinutes.toFloat(), { v -> ctrl.updateSettings { it.copy(autoStopMinutes = v.toInt()) } }, valueRange = 1f..60f)
         }
@@ -88,7 +88,7 @@ fun AgentsSection(vm: BrowserViewModel) {
         item { Button({ pair = true }) { Text("Pair a new agent") } }
         item {
             Text("Connect", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("• Clients that speak MCP over HTTP: URL above + header “Authorization: Bearer <token>”.\n• Claude Desktop (stdio): use agent/hydrogen_mcp_bridge.py with HYDROGEN_URL and HYDROGEN_TOKEN.\n• Phone to phone or phone to computer needs “Wi-Fi” access above, or your own secure tunnel. There is no cloud relay.\n• The server runs while Hydrogen is running.", fontSize = 12.sp)
+            Text("For advanced users:\n• Apps that support MCP (a standard way for AI apps to use tools) over the web: use the address above and send the code in the header “Authorization: Bearer <token>”.\n• Claude Desktop (stdio): use agent/hydrogen_mcp_bridge.py with HYDROGEN_URL and HYDROGEN_TOKEN.\n• Phone to phone, or phone to computer, needs the Wi-Fi option above or your own secure tunnel. There is no cloud relay.", fontSize = 12.sp)
         }
         item { Text("Activity log", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
         if (state.agentLog.isEmpty()) item { Text("No agent activity yet.", fontSize = 12.sp) }
@@ -106,15 +106,15 @@ fun AgentsSection(vm: BrowserViewModel) {
                     Text(if (days.toInt() == 0) "No expiry" else "Expires in ${days.toInt()} days", fontSize = 12.sp); Slider(days, { days = it }, valueRange = 0f..90f)
                 }
             },
-            confirmButton = { TextButton({ ctrl.lastNewToken = ctrl.createGrant(name, scopes.toList(), days.toInt()); pair = false }, enabled = scopes.isNotEmpty()) { Text("Create token") } },
+            confirmButton = { TextButton({ ctrl.lastNewToken = ctrl.createGrant(name, scopes.toList(), days.toInt()); pair = false }, enabled = scopes.isNotEmpty()) { Text("Create code") } },
             dismissButton = { TextButton({ pair = false }) { Text("Cancel") } },
         )
     }
     ctrl.lastNewToken?.let { tok ->
         AlertDialog(
-            onDismissRequest = { ctrl.lastNewToken = null }, title = { Text("Copy this token now") },
-            text = { Column { Text("It is shown once and can't be recovered; only its hash is kept.", fontSize = 12.sp); Text(tok, fontSize = 12.sp, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant).padding(6.dp)) } },
-            confirmButton = { TextButton({ copy(tok) }) { Text("Copy token") } },
+            onDismissRequest = { ctrl.lastNewToken = null }, title = { Text("Copy this code now") },
+            text = { Column { Text("It is shown only once and can't be shown again.", fontSize = 12.sp); Text(tok, fontSize = 12.sp, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant).padding(6.dp)) } },
+            confirmButton = { TextButton({ copy(tok) }) { Text("Copy code") } },
             dismissButton = { TextButton({ ctrl.lastNewToken = null }) { Text("Done") } },
         )
     }

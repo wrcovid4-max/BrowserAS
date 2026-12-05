@@ -510,7 +510,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---- tabs ----
     fun newTab(url: String = "", spaceId: String = state.value.activeSpaceId, openCommandBar: Boolean = true, private: Boolean = false): String? {
         if (private && !engine.supportsIsolatedProfiles) {
-            message = "Private tabs need a WebView with Profile support. Update Android System WebView."
+            message = "Private tabs need a newer \"Android System WebView\". Please update it in the Play Store."
             return null
         }
         val t = Tab(newId(), spaceId, url, lastActive = now(), isPrivate = private)
@@ -718,7 +718,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
 
     // ---- profiles ----
     fun createProfile(name: String): String? {
-        if (!engine.supportsIsolatedProfiles) { message = "This device's WebView can't isolate Profiles. Update Android System WebView."; return null }
+        if (!engine.supportsIsolatedProfiles) { message = "This phone's browser engine can't keep Profiles separate. Please update \"Android System WebView\" in the Play Store."; return null }
         val p = Profile(newId(), name.ifBlank { "Profile" })
         update { it.copy(profiles = it.profiles + p) }
         return p.id
@@ -971,7 +971,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     }
 
     fun importSync(text: String, passphrase: String): String = runCatching {
-        val json = if (Sync.isEncrypted(text)) { if (passphrase.isBlank()) return "This file is encrypted: enter its passphrase." else Sync.decrypt(text, passphrase) } else text
+        val json = if (Sync.isEncrypted(text)) { if (passphrase.isBlank()) return "This file is locked. Enter its password." else Sync.decrypt(text, passphrase) } else text
         val payload = Sync.fromJson(json)
         update { Sync.merge(it, payload) }
         "Merged: ${payload.bookmarks.size} bookmarks, ${payload.spaces.size} Spaces, ${payload.rules.size} rules."

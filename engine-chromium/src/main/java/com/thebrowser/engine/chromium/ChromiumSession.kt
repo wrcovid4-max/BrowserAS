@@ -250,7 +250,7 @@ internal class ChromiumSession(
             }
             webView.post { listener.onSecurityBlock(SecurityBlock(
                 kind, request.url.toString(), host, title, why,
-                listOf("Provider: Google Safe Browsing through Android System WebView (checks a local hash-prefix list; Google may receive partial hashes of URLs that match it).", "Threat type code: $threatType"),
+                listOf("Provider: Google Safe Browsing, through your phone's browser engine. It checks sites against a list stored on your phone, and Google may see parts of an address that matches the list.", "Threat type code: $threatType"),
                 proceed = { callback.proceed(false) }, back = { callback.backToSafety(false) },
             )) }
         }

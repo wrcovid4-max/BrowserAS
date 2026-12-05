@@ -40,8 +40,8 @@ internal fun EngineSwitch(vm: BrowserViewModel) {
     }
     Text(
         when (picked) {
-            EngineKind.CHROMIUM -> "Chromium through Android System WebView. Most complete: extensions' content scripts, password fill, page scripts and agent tools all work."
-            EngineKind.GECKO -> "Firefox's engine (GeckoView). Gecko has its own tracking protection and Total Cookie Protection. Not available yet in Gecko mode: page scripts, so no password fill, extensions or agent page tools; also no printing or per-site cookie access. Adds roughly 60–90 MB to the app."
+            EngineKind.CHROMIUM -> "Uses the engine built into Android (the same technology as Chrome). Most complete: add-ons, password fill and AI helpers all work."
+            EngineKind.GECKO -> "Firefox's engine. It has its own tracking protection. Not available yet with this engine: password fill, add-ons, AI page tools, Hide Distracting Items and printing. It makes the app about 60–90 MB bigger."
             EngineKind.WEBKIT -> "WebKit is used on iPhone, iPad, Mac and Vision Pro. It cannot run on Android."
         },
         fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
@@ -49,7 +49,7 @@ internal fun EngineSwitch(vm: BrowserViewModel) {
     EngineKind.entries.filter { !EngineChoice.isAvailable(it, geckoPresent) }.forEach { k ->
         Text(
             when (k) {
-                EngineKind.GECKO -> "Gecko isn't in this build. Set hydrogen.gecko=true in gradle.properties, sync and reinstall to include it."
+                EngineKind.GECKO -> "Firefox's engine isn't included in this version of the app."
                 EngineKind.WEBKIT -> "WebKit is Apple's engine for iPhone, iPad, Mac and Vision Pro. Android has no WebKit engine, so it can't be offered here."
                 EngineKind.CHROMIUM -> ""
             }, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),

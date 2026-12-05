@@ -49,7 +49,7 @@ private fun StatusDot(status: CheckStatus) {
     Box(Modifier.size(12.dp).background(c, RoundedCornerShape(6.dp)))
 }
 
-@Composable private fun H(text: String, info: String? = null) = Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(text, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); if (info != null) InfoIcon(text, info) }
+@Composable private fun H(text: String, info: String? = null) = Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) { Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); if (info != null) InfoNote(info) }
 
 // ───────────────────────── Security & Privacy Centre ─────────────────────────
 
@@ -69,8 +69,8 @@ fun SecuritySection(vm: BrowserViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (sh.enabled) "Protection is ON" else "Protection is OFF", fontSize = 18.sp, color = if (sh.enabled) GOOD else WARN)
-                            Text("Level: ${sh.level.replaceFirstChar { it.uppercase() }} · HTTPS: ${sh.httpsMode} · Safe Browsing: engine-managed", fontSize = 12.sp)
-                            InfoIcon("Protection level", when (sh.level) { "aggressive" -> "Blocks more trackers and ads, hides cookie banners and ad slots, uses same-origin referrers and applies font and browser-API fingerprint protection. Some sites may break."; "custom" -> "You choose each protection below."; else -> "Everyday protection for third-party trackers, ads and social widgets, third-party cookies, tracking parameters, CNAME cloaking, common fingerprinting techniques and referrers." })
+                            Text("Level: ${sh.level.replaceFirstChar { it.uppercase() }} · Secure links: ${sh.httpsMode} · Dangerous-site warnings: handled by Android", fontSize = 12.sp)
+                            InfoNote(when (sh.level) { "aggressive" -> "Blocks more trackers and ads, hides cookie banners and empty ad spaces, and hides more details about your phone. Some websites may not work properly."; "custom" -> "You choose each protection below."; else -> "Everyday protection: blocks trackers, ads, social media trackers and cookies from other companies, tracking codes in links, disguised trackers, and some ways sites recognise your phone." })
                         }
                         Switch(sh.enabled, { v -> vm.updateShield { it.copy(enabled = v) } })
                     }
@@ -84,7 +84,7 @@ fun SecuritySection(vm: BrowserViewModel) {
         }
 
         // Real, event-based numbers
-        item { H("Protection statistics (real events only)", "Counts are based on actual browser events, such as blocked requests and rewritten URLs. Events that Chromium does not expose, including blocked cookies, are not counted.") }
+        item { H("What Hydrogen blocked", "Counts of what Hydrogen actually blocked or cleaned. Blocked cookies can't be counted on Android, so they aren't included.") }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -113,7 +113,7 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("HTTPS and connection", "HTTPS-First upgrades eligible HTTP links and warns if HTTPS is unavailable. Strict mode does not open HTTP and removes the bypass option for certificate errors. Invalid certificates are stopped. Mixed content is blocked by the engine; HSTS and Certificate Transparency depend on the WebView version.") }
+        item { H("Secure connections (HTTPS)", "HTTPS-First switches websites to their secure version when possible and warns you if there isn't one. Strict never opens insecure sites and never lets you skip a certificate warning. Sites with a bad certificate are always stopped.") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("off" to "Off", "first" to "HTTPS-First", "strict" to "Strict").forEach { (id, l) -> FilterChip(sh.httpsMode == id, { vm.updateShield { it.copy(httpsMode = id) } }, { Text(l) }) }
@@ -121,14 +121,14 @@ fun SecuritySection(vm: BrowserViewModel) {
         }
         item { Toggle("Send Global Privacy Control & Do Not Track", sh.gpc && sh.dnt) { v -> vm.updateShield { it.copy(gpc = v, dnt = v) } } }
         item {
-            H("WebRTC (can reveal your local network address)", "Default follows browser behaviour. Relay only forces calls through a relay server so your address is not exposed, but some calls may stop working. Disabled blocks WebRTC. Changes apply from the next page load.")
+            H("Hide my network address (WebRTC)", "WebRTC is used for calls and video chat, and it can reveal your address on your home network. Default leaves it as it is. Relay only sends calls through a middle server to hide it, but some calls may stop working. Disabled turns it off. Changes apply to pages you open next.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("default" to "Default", "relay" to "Relay only", "off" to "Disabled").forEach { (id, l) -> FilterChip(sh.webRtc == id, { vm.updateShield { it.copy(webRtc = id) } }, { Text(l) }) }
             }
         }
 
         if (sh.level == "custom") {
-            item { H("Custom protections", "Choose individual privacy and tracking protections. Changes apply to subsequent page loads.") }
+            item { H("Choose your own protections", "Pick each protection yourself. Changes apply to pages you open next.") }
             val c = sh.custom
             fun set(f: (ShieldToggles) -> ShieldToggles) = vm.updateShield { it.copy(custom = f(it.custom)) }
             item { Toggle("Third-party trackers", c.trackers) { v -> set { it.copy(trackers = v) } } }
@@ -153,7 +153,7 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("Filter lists", "Built-in and optional lists provide domain-based blocking for known trackers, ad networks and social widgets. List updates contact only the selected list host; only supported domain rules are used.") }
+        item { H("Block lists", "Lists of known trackers, ad companies and social media trackers. Updating a list only contacts the website that provides it.") }
         item {
             Toggle("Update lists automatically (weekly)", sh.autoUpdateLists) { v -> vm.updateShield { it.copy(autoUpdateLists = v) } }
         }
@@ -175,13 +175,13 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
-        item { H("Sites with protection turned off", "These sites have a saved per-site exception. Certificate validation and Safe Browsing warnings still apply even when tracking protection is disabled.") }
+        item { H("Sites with protection turned off", "You turned tracking protection off for these sites. Warnings about dangerous sites and bad certificates still work.") }
         item {
-            if (sh.siteOff.isEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("No websites have protection turned off.", Modifier.weight(1f), fontSize = 12.sp); InfoIcon("Website protection", "Open a website and tap the lock icon beside its address to change protection for that website.") }
+            if (sh.siteOff.isEmpty()) Column(Modifier.fillMaxWidth()) { Text("No websites have protection turned off.", fontSize = 12.sp); InfoNote("Open a website and tap the lock beside its address to change protection for just that website.") }
             sh.siteOff.forEach { h -> Row(verticalAlignment = Alignment.CenterVertically) { Text(h, Modifier.weight(1f)); TextButton({ vm.toggleSiteShield(h) }) { Text("Turn on") } } }
         }
 
-        item { H("Security Check", "Each result is based on a real signal. A setting being enabled is not counted as proof; unavailable checks are shown as Unsupported or Not checked.") }
+        item { H("Security Check", "Each result comes from a real check. A switch being on is not counted as proof. If something can't be checked, it says so.") }
         item {
             Button({ checks = vm.securityCheck() }) { Text(if (checks == null) "Run Security Check" else "Run again") }
         }
@@ -199,7 +199,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("How your data is handled") }
         item {
-            InfoIcon("How your data is handled", "Hydrogen keeps your browsing history on this device. Google Safe Browsing checks websites for known threats. Optional features send information only when you use them: search suggestions send your search text to your search engine, Gemini receives only what you choose to send, and filter-list updates contact the list provider. Private browsing does not hide your activity from websites, your network or your internet provider. Some website privacy controls depend on Android and may not be available.")
+            InfoNote("Your browsing history stays on this phone. Google's Safe Browsing checks websites for known dangers. Other features only send information when you use them: search suggestions send what you type to your search engine, Gemini gets only what you choose to send, and block-list updates contact the website that provides the list. Private tabs don't hide what you do from websites, your network or your internet provider. Some privacy controls depend on Android and may not be available.")
         }
     }
 
@@ -222,7 +222,30 @@ fun SecuritySection(vm: BrowserViewModel) {
 }
 
 @Composable
-private fun Toggle(label: String, on: Boolean, info: String = "Turn this protection on or off. The change applies according to the browser protection settings.", set: (Boolean) -> Unit) = HCard { Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), fontSize = 14.sp); InfoIcon(label, info); Switch(on, set) } }
+private val toggleText: Map<String, Pair<String, String>> = mapOf(
+    "Send Global Privacy Control & Do Not Track" to ("Ask websites not to track me" to "Sends a request asking sites not to sell or share your data. Websites don't have to obey it."),
+    "Third-party trackers" to ("Block trackers from other companies" to "Stops other companies on a page from following you around the web."),
+    "Third-party ads" to ("Block ads from other companies" to "Stops ad networks from loading and following you."),
+    "Social media trackers & embeds" to ("Block social media buttons and trackers" to "Stops Like and Share buttons from tracking you on other sites."),
+    "Third-party cookies" to ("Block cookies from other companies" to "Cookies are small files sites save on your phone. This stops other companies from saving them."),
+    "Tracking through drawing features" to ("Hide how my phone draws images" to "Some sites use tiny differences in drawing to recognise your phone. This hides them."),
+    "Tracking through graphics features" to ("Hide my graphics chip details" to "Sites can read details about your phone's graphics to recognise it. This hides them."),
+    "Tracking through audio features" to ("Hide how my phone handles sound" to "Sites can use sound processing to recognise your phone. This hides it."),
+    "Tracking through installed fonts" to ("Hide which fonts I have" to "Your list of fonts can identify you. This keeps it private."),
+    "Tracking through browser features" to ("Hide small browser details" to "Sites can combine small details about your browser to recognise you. This reduces what they can see."),
+    "Remove tracking parameters" to ("Clean tracking codes from links" to "Removes extra bits added to web addresses that follow you from site to site."),
+    "Skip tracking redirects (bounce)" to ("Skip tracking hops" to "Some links go through a tracking site first. This takes you straight to the real page."),
+    "Protection from hidden trackers" to ("Catch disguised trackers" to "Some trackers pretend to belong to the site you are on. This helps catch them."),
+    "Hide cookie-consent banners" to ("Hide cookie pop-up banners" to "Hides the \"accept cookies\" bars. It doesn't press any button for you."),
+    "Hide ad slots (cosmetic)" to ("Hide empty ad spaces" to "Removes the blank boxes where ads would have been."),
+    "Update lists automatically (weekly)" to ("Update block lists every week" to "Keeps the lists of trackers and ads up to date. This only contacts the website that provides each list."),
+)
+
+@Composable
+private fun Toggle(label: String, on: Boolean, info: String = "", set: (Boolean) -> Unit) {
+    val (title, hint) = toggleText[label] ?: (label to info)
+    HCard { SettingSwitch(title, hint, on, set) }
+}
 
 @Composable
 private fun AddListDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
@@ -305,12 +328,12 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
                 Text(when { https -> "🔒 Secure connection (HTTPS). Certificate details are available below."; local -> "Local address"; else -> "⚠ Not secure: this page uses HTTP, so others on the network can read or change it." }, fontSize = 13.sp, color = if (https) GOOD else WARN)
                 if (ps?.upgradedToHttps == true) Text("Upgraded from HTTP to HTTPS by HTTPS-First.", fontSize = 12.sp)
             }
-            item { H("Website certificate", "Inspect the X.509 certificate presented by the HTTPS host. The extra TLS check uses Android certificate validation and does not bypass certificate errors.") }
+            item { H("Website certificate", "A certificate proves a website is who it says it is. This shows what Android received from the site. It never lets you skip a certificate warning.") }
             item {
                 when {
-                    !tab.url.startsWith("https://", true) -> HCard { Text("Not secure · this page does not use HTTPS. There is no TLS certificate to inspect.", color = WARN) }
-                    certificate == null -> HCard { Column { Text("Checking the TLS certificate…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } }
-                    certificate?.leaf == null -> HCard { Column { Text("Certificate status: Invalid or unverified", color = WARN, style = MaterialTheme.typography.titleMedium); Text(certificate?.error ?: "The TLS handshake did not return a trusted certificate.", style = MaterialTheme.typography.bodySmall); Text("No certificate details are presented as valid when the connection cannot be verified.", style = MaterialTheme.typography.bodySmall) } }
+                    !tab.url.startsWith("https://", true) -> HCard { Text("Not secure · this page does not use HTTPS, so there is no certificate to look at.", color = WARN) }
+                    certificate == null -> HCard { Column { Text("Checking the website's security certificate…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } }
+                    certificate?.leaf == null -> HCard { Column { Text("Certificate status: Invalid or unverified", color = WARN, style = MaterialTheme.typography.titleMedium); Text(certificate?.error ?: "The website didn't show a certificate that Android trusts.", style = MaterialTheme.typography.bodySmall); Text("No certificate details are presented as valid when the connection cannot be verified.", style = MaterialTheme.typography.bodySmall) } }
                     else -> CertificateDetails(certificate!!)
                 }
             }
@@ -319,18 +342,18 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
                     Text("Protection for this site", Modifier.weight(1f))
                     Switch(vm.siteShieldOn(host), { host?.let(vm::toggleSiteShield) }, enabled = host != null)
                 }
-                if (!vm.siteShieldOn(host)) Text("Shields are off here: no tracker blocking, fingerprint protection, or URL cleaning. Certificate and Safe Browsing warnings still apply.", fontSize = 11.sp, color = WARN)
+                if (!vm.siteShieldOn(host)) Text("Protection is off for this site: no tracker blocking, no hiding of your phone's details, and no cleaning of links. Warnings about dangerous sites and bad certificates still work.", fontSize = 11.sp, color = WARN)
             }
-            item { H("Blocked on this page (real events)") }
+            item { H("Blocked on this page") }
             val kinds = ShieldEventKind.values().filter { (ps?.of(it) ?: 0) > 0 }
             if (kinds.isEmpty()) item { Text("Nothing blocked or changed on this page so far.", fontSize = 13.sp) }
             items(kinds) { k -> Row { Text(k.label, Modifier.weight(1f), fontSize = 13.sp); Text("${ps?.of(k)}", fontSize = 13.sp) } }
             if (ps != null && ps.blockedHosts.isNotEmpty() && !tab.isPrivate) item { Text("Hosts: " + ps.blockedHosts.take(8).joinToString(), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-            item { Text("Cookies blocked: not measurable on Android WebView. Third-party cookies are ${if (vm.shieldConfigFor(tab).toggles.thirdPartyCookies && vm.siteShieldOn(host)) "blocked" else "allowed"} here.", fontSize = 12.sp) }
+            item { Text("Blocked cookies can't be counted on Android. Third-party cookies are ${if (vm.shieldConfigFor(tab).toggles.thirdPartyCookies && vm.siteShieldOn(host)) "blocked" else "allowed"} here.", fontSize = 12.sp) }
             item { H("Permissions for this site") }
             if (rules.isEmpty()) item { Text("No saved permissions. Sensitive ones always ask first.", fontSize = 13.sp) }
             items(rules) { r -> Text("${PermissionKinds.of(r.kind)?.label ?: r.kind}: ${r.mode}${if (r.expiresAt > 0) " (until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(r.expiresAt))})" else ""}", fontSize = 13.sp) }
-            item { H("Extensions with access to this page") }
+            item { H("Add-ons that can use this page") }
             val exts = vm.extensionsWithAccess(tab.url)
             if (exts.isEmpty()) item { Text("None.", fontSize = 13.sp) } else items(exts) { e -> Text("${e.name} ${e.version}", fontSize = 13.sp) }
             if (tab.isPrivate) item { Text("Private tab: extensions don't run and nothing is saved.", fontSize = 12.sp) }
@@ -351,15 +374,15 @@ private fun CertificateDetails(report: CertificateReport) {
     Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
         CertificateGroup("A. Connection security overview", listOf(
             "Connection status" to if (report.secure) "Secure" else "Not secure",
-            "Security indicator" to if (report.secure) "Lock · TLS verified" else "Warning · TLS not verified",
+            "Security indicator" to if (report.secure) "Lock · Secure connection checked" else "Warning · Connection not verified",
             "Website domain" to (android.net.Uri.parse(report.url).host ?: "Unknown"),
-            "Connection message" to if (report.secure) "The TLS handshake completed and Android accepted the certificate chain and hostname." else "The browser could not establish a trusted TLS connection.",
-            "HTTPS status" to "HTTPS", "Encryption" to "TLS encryption is active for this connection."
+            "Connection message" to if (report.secure) "The connection is secure: Android accepted the website's certificate and name." else "Hydrogen couldn't make a trusted secure connection.",
+            "HTTPS status" to "HTTPS", "Encryption" to "This connection is encrypted."
         ))
         CertificateGroup("B. Certificate overview", listOf(
             "Certificate status" to validity, "Issued to" to cert.subjectX500Principal.name, "Signed by" to cert.issuerX500Principal.name,
             "Certificate details" to "X.509 v3 · Serial " + cert.serialNumber.toString(16).uppercase(),
-            "Learn more" to "Fields below are read from the peer certificate returned by the TLS connection."
+            "Learn more" to "The details below come from the website's security certificate."
         ))
         CertificateGroup("C. Certificate identity", listOf(
             "Common Name (CN)" to field("subject", "CN"), "Organisation (O)" to field("subject", "O"),
@@ -388,16 +411,16 @@ private fun CertificateDetails(report: CertificateReport) {
         CertificateGroup("H. Certificate authority & transparency", listOf(
             "Certificate policies / OIDs (encoded extension)" to field("policies", "oids"),
             "CRL distribution points" to field("crl", "urls"), "Authority Information Access" to field("aia", "urls"),
-            "OCSP responder URL" to field("ocsp", "url"), "CA issuers URL" to field("caIssuers", "url"),
+            "Revocation check address (OCSP)" to field("ocsp", "url"), "CA issuers URL" to field("caIssuers", "url"),
             "Certificate Transparency" to field("ct", "status"), "Signed Certificate Timestamps (SCTs)" to field("scts", "value")
         ))
         CertificateGroup("I. Certificate chain", listOf(
             "Leaf / server certificate" to cert.subjectX500Principal.name, "Root and intermediate certificates" to field("chain", "certificates"),
-            "Chain validation" to if (report.secure) "TLS handshake accepted by Android default trust manager." else "Not verified",
+            "Chain validation" to if (report.secure) "Android accepted this certificate." else "Not verified",
             "Trust-chain status" to field("trust", "status")
         ))
-        TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rfc-editor.org/rfc/rfc5280"))) } }) { Text("Learn more about X.509 certificates") }
-        Text("Certificate Transparency and some extension values may be supplied by TLS or OCSP rather than embedded in the leaf certificate. Android public certificate APIs do not expose every such value, so unavailable fields are identified rather than guessed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rfc-editor.org/rfc/rfc5280"))) } }) { Text("Learn more about certificates") }
+        Text("Android doesn't share some certificate details with apps, so a few fields may be missing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -503,7 +526,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(k.label, Modifier.weight(1f), fontSize = 15.sp)
-                        if (k.support == "unsupported") Text("Not supported here", fontSize = 11.sp, color = GREY)
+                        if (k.support == "unsupported") Text("Not available in Hydrogen", fontSize = 11.sp, color = GREY)
                     }
                     if (k.support == "unsupported") Text(k.note, fontSize = 11.sp)
                     else {
@@ -515,8 +538,8 @@ fun PermissionsSection(vm: BrowserViewModel) {
                 }
             }
             item {
-                H("Expiry")
-                InfoIcon("About permission expiry", "Temporary permissions last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and music-device permissions are removed if they are not used for ${state.settings.inactivityRevokeDays} days.")
+                H("How long permissions last")
+                InfoNote("Temporary permissions last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and music-device permissions are taken back if you don't use them for ${state.settings.inactivityRevokeDays} days.")
                 OutlinedButton({ vm.resetAllPermissions() }, Modifier.padding(top = 8.dp)) { Text("Reset all site permissions") }
             }
         }
@@ -567,7 +590,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
         uri?.let { u -> vm.importPasswords(context.contentResolver.openInputStream(u)?.bufferedReader()?.readText().orEmpty(), pass) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) { Text("Offer to save passwords", Modifier.weight(1f)); Switch(state.settings.passwordManager, { v -> vm.updateSettings { it.copy(passwordManager = v) }; vm.refreshShield() }) }
-    InfoIcon("Password protection", "Saved passwords are protected by your device's security system. You may need your fingerprint, face or device PIN to unlock them. Passwords are not sent to Gemini.")
+    InfoNote("Saved passwords are kept locked by your phone's security. You may need your fingerprint, face or PIN to open them. Passwords are never sent to Gemini.")
     vm.vaultError?.let { Text(it, color = WARN, fontSize = 12.sp) }
     if (list == null) {
         Button({ vm.unlockVault() }, Modifier.padding(top = 8.dp)) { Text(if (vm.vault.exists()) "Unlock passwords" else "Set up password manager") }
@@ -595,8 +618,8 @@ fun PasswordsSection(vm: BrowserViewModel) {
             }
         }
     }
-    H("Import / export (Chrome & Firefox CSV)")
-    OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Passphrase (encrypts exports; needed to import encrypted files)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+    H("Import or export passwords", "Move passwords between Hydrogen and Chrome or Firefox using a spreadsheet-style file (CSV). Keep exported files safe: anyone who has a file without a password can read it.")
+    OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Password for the file (optional; needed again to open it)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         OutlinedButton({ importer.launch(arrayOf("text/csv", "text/comma-separated-values", "*/*")) }) { Text("Import") }
         OutlinedButton({ exporter.launch("thebrowser-passwords.csv") }) { Text("Export") }

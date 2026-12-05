@@ -45,17 +45,17 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
     }
 
     val page = buildList {
-        add(MenuItemSpec("Hide Distracting Items", hasPage && vm.engine.supportsContentScripts, if (!hasPage) "Open a website first." else if (!vm.engine.supportsContentScripts) "This rendering engine does not support page scripts." else null) { vm.startHideMode() })
+        add(MenuItemSpec("Hide Distracting Items", hasPage && vm.engine.supportsContentScripts, if (!hasPage) "Open a website first." else if (!vm.engine.supportsContentScripts) "This browser engine can't run the page tools this needs." else null) { vm.startHideMode() })
         if (hidden > 0) add(MenuItemSpec("Show hidden items ($hidden)") { tab?.url?.let { AirTrafficControl.hostOf(it) }?.let(vm::showHiddenItems) })
         add(MenuItemSpec("Find in page", hasPage, if (hasPage) null else "Open a website first.") { vm.findOpen = true })
         add(MenuItemSpec("Reader view", hasPage, if (hasPage) null else "Open an article first.") { vm.openReader() })
         add(MenuItemSpec("Save for offline reading", hasPage, if (hasPage) null else "Open a website first.") { vm.saveOffline() })
         add(MenuItemSpec("Clip to research note", hasPage, if (hasPage) null else "Open a website first.") { vm.clipToNote(null) })
-        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing is not supported by the selected Gecko engine." else null) { vm.print() })
+        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
         if (wide) add(MenuItemSpec("Share link") { share() })
         add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
-        add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs the unfolded or expanded layout.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
+        add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
         add(MenuItemSpec("Open PDF…") { pdfOpen() })
     }
     val tabs = buildList {
@@ -80,7 +80,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null, trailingIcon = { if (m.reason != null) InfoIcon(m.label, m.reason) }) }
+                g.forEach { m -> DropdownMenuItem(text = { Column { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)); if (m.reason != null) InfoNote(m.reason) } }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
             }
         }
     } else {
@@ -130,7 +130,9 @@ private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = m.enabled, onClick = onClick).padding(horizontal = HSpace.x4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f))
-        if (m.reason != null) InfoIcon(m.label, m.reason)
+        Column(Modifier.weight(1f).padding(vertical = HSpace.x2)) {
+            Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f))
+            if (m.reason != null) InfoNote(m.reason)
+        }
     }
 }

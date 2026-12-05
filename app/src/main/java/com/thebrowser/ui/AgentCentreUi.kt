@@ -113,8 +113,8 @@ private fun RunTab(vm: BrowserViewModel) {
             Text(agent.purpose, fontSize = 13.sp); Text("Tools: ${agent.tools.size} · ${if (agent.profile.readOnly) "read-only" else "can interact"} · approvals: ${agent.profile.approvalMode}", fontSize = 11.sp)
             Text(agent.instructions.substringAfter("Known limits:", "").trim().takeIf { it.isNotBlank() }?.let { "Limits: $it" } ?: "", fontSize = 11.sp, color = Color(0xFFE17055))
             OutlinedTextField(goal, { goal = it }, Modifier.fillMaxWidth(), label = { Text("What should it do?") }, minLines = 2)
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(team, { team = it }); Text("Team: split the task across specialists and cross-check", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(withPage, { withPage = it }); Text("Give it the current page as context (not for private tabs)", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(team, { team = it }); Text("Use a team: several helpers each take part of the job and check each other's work", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(withPage, { withPage = it }); Text("Let it read the page I'm on (never in private tabs)", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
             Text("Sends your goal and what it reads to your chosen AI provider (Settings → AI). Page content is fenced as untrusted; passwords and card numbers are never given to it.", fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({
@@ -166,7 +166,7 @@ private fun StudioEditor(vm: BrowserViewModel, d0: AgentDef, close: () -> Unit) 
             OutlinedTextField(d.instructions, { d = d.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions") }, minLines = 3)
             Text("Permissions the agent may ever use", fontSize = 12.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("read", "navigate", "tabs", "interact", "research", "memory", "integration").forEach { s -> FilterChip(s in d.profile.scopes, { d = d.copy(profile = d.profile.copy(scopes = if (s in d.profile.scopes) d.profile.scopes - s else d.profile.scopes + s)) }, { Text(s) }) } }
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.profile.readOnly, { d = d.copy(profile = d.profile.copy(readOnly = it)) }); Text("Read-only: can't click, type or submit", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.profile.readOnly, { d = d.copy(profile = d.profile.copy(readOnly = it)) }); Text("Look only: it can't tap, type or send anything", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("ask" to "Ask every action", "risky" to "Ask for risky", "auto" to "Auto (not payments/sending/deleting)").forEach { (m, l) -> FilterChip(d.profile.approvalMode == m, { d = d.copy(profile = d.profile.copy(approvalMode = m)) }, { Text(l) }) } }
             OutlinedTextField(d.profile.allowedDomains.joinToString(", "), { v -> d = d.copy(profile = d.profile.copy(allowedDomains = v.split(',').map(String::trim).filter(String::isNotEmpty))) }, Modifier.fillMaxWidth(), label = { Text("Only these sites (blank = any)") }, singleLine = true)
             OutlinedTextField(d.profile.blockedDomains.joinToString(", "), { v -> d = d.copy(profile = d.profile.copy(blockedDomains = v.split(',').map(String::trim).filter(String::isNotEmpty))) }, Modifier.fillMaxWidth(), label = { Text("Never these sites") }, singleLine = true)
@@ -175,7 +175,7 @@ private fun StudioEditor(vm: BrowserViewModel, d0: AgentDef, close: () -> Unit) 
         items(toolNames) { t -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(t in d.tools, { on -> d = d.copy(tools = if (on) d.tools + t else d.tools - t) }); Text(t, fontSize = 12.sp) } }
         item {
             Text("Max steps: ${d.maxSteps}", fontSize = 12.sp); Slider(d.maxSteps.toFloat(), { d = d.copy(maxSteps = it.toInt()) }, valueRange = 3f..40f)
-            Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.verify, { d = d.copy(verify = it) }); Text("Verify the result before reporting", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.verify, { d = d.copy(verify = it) }); Text("Double-check the result before showing it to me", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
             Text("Purchases are never allowed for custom agents here; payments always need you.", fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button({ vm.hub.saveAgent(d.copy(profile = d.profile.copy(allowPurchases = false))); close() }) { Text("Save") }; OutlinedButton({ vm.hub.saveAgent(d); vm.hub.start(d, "Test: introduce yourself and list the tools you can use. Do not use any tool.", "single"); close() }) { Text("Save & test") }; TextButton(close) { Text("Cancel") } }
         }
@@ -212,7 +212,7 @@ private fun ServicesTab(vm: BrowserViewModel) {
     var tools by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Connect tool servers (MCP) or get a webhook when a task finishes. Agents can only use tools you approve, each use asks first, and results are treated as untrusted. Secrets are stored in the Keystore.", fontSize = 12.sp)
+            Text("Connect extra tools for your AI helpers, or get a message sent to a web address when a task finishes. Helpers can only use tools you approve, each use asks you first, and anything a tool returns is treated as untrusted. Passwords and keys are stored securely on this phone.", fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(kind == "mcp", { kind = "mcp" }, { Text("MCP server") }); FilterChip(kind == "webhook", { kind = "webhook" }, { Text("Webhook") }) }
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
             OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("HTTPS URL") }, singleLine = true)

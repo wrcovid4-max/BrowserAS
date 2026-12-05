@@ -95,13 +95,13 @@ data class ShieldConfig(
 /** Real, event-based counters: one is only reported when the browser actually did the thing. */
 enum class ShieldEventKind(val label: String) {
     Tracker("Trackers blocked"), Ad("Ads blocked"), Social("Social trackers blocked"),
-    Cname("CNAME-cloaked trackers blocked"), ParamStripped("Tracking parameters removed"),
+    Cname("Disguised trackers blocked"), ParamStripped("Tracking parameters removed"),
     BounceUnwrapped("Tracking redirects skipped"), HttpsUpgrade("Connections upgraded to HTTPS"),
     Dangerous("Dangerous pages blocked"), CertError("Certificate errors stopped"),
     SuspiciousRedirect("Suspicious redirect chains flagged"), Lookalike("Lookalike domains flagged"),
     FpCanvas("Canvas fingerprinting altered"), FpWebgl("WebGL fingerprinting altered"),
     FpAudio("Audio fingerprinting altered"), FpFonts("Font fingerprinting altered"),
-    FpApi("Browser-API fingerprinting altered"), WebRtc("WebRTC IP exposure limited"),
+    FpApi("Browser-API fingerprinting altered"), WebRtc("Network address exposure limited"),
     ConsentHidden("Cookie banners hidden"), AdsHidden("Ad slots hidden"), DangerousDownload("Risky downloads warned"),
 }
 

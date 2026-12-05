@@ -11,7 +11,7 @@ import com.thebrowser.core.vault.CredentialVault
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-enum class CheckStatus(val label: String) { Secure("Secure"), Attention("Attention required"), Unsupported("Unsupported"), NotChecked("Not checked") }
+enum class CheckStatus(val label: String) { Secure("Secure"), Attention("Needs attention"), Unsupported("Can't check"), NotChecked("Not checked yet") }
 
 data class CheckItem(val title: String, val status: CheckStatus, val detail: String)
 
@@ -27,11 +27,11 @@ object SecurityCheck {
 
         // Engine freshness
         val days = info.engineUpdatedDaysAgo
-        out += CheckItem("Browser engine", when {
+        out += CheckItem("Browser engine (how pages are shown)", when {
             days == null -> CheckStatus.NotChecked
             days <= 45 -> CheckStatus.Secure
             else -> CheckStatus.Attention
-        }, "${info.engineName} ${info.engineVersion}. " + (days?.let { "Updated $it days ago. The app cannot see whether a newer version exists; keep Android System WebView updated in Play Store." } ?: "Update date unavailable."))
+        }, "${info.engineName} ${info.engineVersion}. " + (days?.let { "Updated $it days ago. Hydrogen can't tell if a newer one is out, so keep \"Android System WebView\" updated in the Play Store. " } ?: "Update date unavailable."))
 
         // OS patch level
         val patch = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(Build.VERSION.SECURITY_PATCH) }.getOrNull()
@@ -40,36 +40,36 @@ object SecurityCheck {
             "Patch level ${Build.VERSION.SECURITY_PATCH}" + (patchDays?.let { " ($it days old)" } ?: ""))
 
         // Safe Browsing (really read from the engine)
-        out += CheckItem("Safe Browsing", when {
+        out += CheckItem("Dangerous-site warnings", when {
             !info.safeBrowsingSupported -> CheckStatus.Unsupported
             info.safeBrowsingEnabled == true -> CheckStatus.Secure
             info.safeBrowsingEnabled == false -> CheckStatus.Attention
             else -> CheckStatus.NotChecked
-        }, "Google Safe Browsing via Android System WebView (local hash-prefix database; Google may receive partial URL hashes for matches). Whether a given page is dangerous is decided by that service.")
+        }, "Your phone checks websites against Google's list of dangerous sites. Google may see parts of an address when it matches the list, and Google decides which pages are dangerous.")
 
         // HTTPS
-        out += CheckItem("HTTPS protection", if (sh.httpsMode == "off") CheckStatus.Attention else CheckStatus.Secure,
-            when (sh.httpsMode) { "strict" -> "Strict: HTTP sites are blocked."; "first" -> "HTTPS-First: HTTP is upgraded, with a warning if a site can't do HTTPS."; else -> "Off: HTTP sites open without warning." })
+        out += CheckItem("Secure website links (HTTPS)", if (sh.httpsMode == "off") CheckStatus.Attention else CheckStatus.Secure,
+            when (sh.httpsMode) { "strict" -> "Strict: sites without a secure connection are blocked."; "first" -> "HTTPS-First: Hydrogen switches to the secure version of a site, and warns you if there isn't one."; else -> "Off: sites without a secure connection open without a warning." })
 
         // Tracker/ad shields
         val lvl = sh.level
         out += CheckItem("Tracker & ad protection", when { !sh.enabled -> CheckStatus.Attention; else -> CheckStatus.Secure },
-            if (!sh.enabled) "Shields are turned off." else "Level: $lvl. Request blocking is domain-based (built-in lists plus any lists you added); it will not catch first-party ads or trackers served from unlisted hosts.")
+            if (!sh.enabled) "Protection is turned off." else "Level: $lvl. Hydrogen blocks known tracker and ad websites from its lists, so it can miss ads and trackers that come from the site itself.")
 
-        out += CheckItem("Fingerprinting protection", if (!sh.enabled) CheckStatus.Attention else if (info.documentStartScripts) CheckStatus.Secure else CheckStatus.Unsupported,
-            if (info.documentStartScripts) "Applied by JavaScript hooks at page start. Determined trackers can bypass hooks (for example inside Web Workers), so this reduces, not eliminates, fingerprinting." else "This WebView cannot run start-of-page scripts, so these protections are inactive.")
+        out += CheckItem("Protection against tracking your device", if (!sh.enabled) CheckStatus.Attention else if (info.documentStartScripts) CheckStatus.Secure else CheckStatus.Unsupported,
+            if (info.documentStartScripts) "Hydrogen hides small details websites use to recognise your phone. Determined trackers can sometimes get around this, so it lowers tracking but can't stop all of it." else "This browser engine can't run the protection scripts, so this protection is off.")
 
         out += CheckItem("Third-party cookies", if (sh.enabled && sh.effective().thirdPartyCookies) CheckStatus.Secure else CheckStatus.Attention,
             if (sh.effective().thirdPartyCookies) "Blocked for sites without an exception." else "Allowed.")
 
-        out += CheckItem("Storage & cache partitioning", CheckStatus.Unsupported, "Partitioning is handled inside Chromium and cannot be read or changed from an app. Separate Profiles are fully isolated instead.")
-        out += CheckItem("Site Isolation / renderer sandbox", CheckStatus.Unsupported, "Android WebView does not expose these; they cannot be verified from the app.")
+        out += CheckItem("Keeping sites' saved data apart", CheckStatus.Unsupported, "Android handles this inside the browser engine and apps can't check it. Separate Profiles keep data completely apart instead.")
+        out += CheckItem("Extra safety walls between pages", CheckStatus.Unsupported, "Android doesn't let apps check these, so Hydrogen can't confirm them.")
 
         // Private DNS
         val cm = app.getSystemService(ConnectivityManager::class.java)
         val priv = runCatching { cm.getLinkProperties(cm.activeNetwork)?.isPrivateDnsActive }.getOrNull()
-        out += CheckItem("Secure DNS (DNS-over-TLS/HTTPS)", when (priv) { true -> CheckStatus.Secure; false -> CheckStatus.Attention; null -> CheckStatus.NotChecked },
-            when (priv) { true -> "Private DNS is active on the current network."; false -> "Private DNS is not active. WebView uses the system resolver, so set Private DNS in Android network settings."; null -> "No active network to check." })
+        out += CheckItem("Private DNS (hides which sites you look up)", when (priv) { true -> CheckStatus.Secure; false -> CheckStatus.Attention; null -> CheckStatus.NotChecked },
+            when (priv) { true -> "Private DNS is on for this connection."; false -> "Private DNS is off. You can turn it on in your phone's network settings."; null -> "No active network to check." })
 
         // Permissions
         val risky = s.permissions.filter { it.mode == "allow" && it.expiresAt == 0L && it.kind in setOf("camera", "microphone", "location") }
@@ -80,7 +80,7 @@ object SecurityCheck {
         val active = s.extensions.filter { it.enabled }
         val flagged = active.filter { e -> e.allowedPatterns.any(ExtensionManifest::isBroad) || e.findings.isNotEmpty() }
         out += CheckItem("Extensions", when { active.isEmpty() -> CheckStatus.Secure; flagged.isEmpty() -> CheckStatus.Secure; else -> CheckStatus.Attention },
-            if (active.isEmpty()) "No extensions enabled." else if (flagged.isEmpty()) "${active.size} enabled, limited to the sites you approved." else "Needs review: " + flagged.joinToString { it.name })
+            if (active.isEmpty()) "No add-ons turned on." else if (flagged.isEmpty()) "${active.size} turned on, limited to the sites you approved." else "Needs review: " + flagged.joinToString { it.name })
 
         // Passwords
         out += CheckItem("Password manager", when {
@@ -89,8 +89,8 @@ object SecurityCheck {
             vaultWeak == null -> CheckStatus.NotChecked
             else -> CheckStatus.Secure
         }, if (!vaultExists) "No saved passwords." else if (vaultWeak == null) "Unlock the vault in Passwords to check for weak and reused passwords." else "$vaultWeak weak, $vaultReused reused.")
-        out += CheckItem("Compromised passwords", if (breachResult == null) CheckStatus.NotChecked else if (breachResult.startsWith("0")) CheckStatus.Secure else CheckStatus.Attention,
-            breachResult ?: "Not run. Use “Check for breaches” in Passwords (sends only the first 5 characters of each password's SHA-1 hash).")
+        out += CheckItem("Leaked passwords", if (breachResult == null) CheckStatus.NotChecked else if (breachResult.startsWith("0")) CheckStatus.Secure else CheckStatus.Attention,
+            breachResult ?: "Not checked yet. Use “Check for breaches” in Passwords. It only sends a small part of each password's fingerprint, never the password itself.")
 
         // Private browsing protection
         val bio = BiometricManager.from(app).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
@@ -98,9 +98,9 @@ object SecurityCheck {
             bio != BiometricManager.BIOMETRIC_SUCCESS -> CheckStatus.Unsupported
             s.settings.privateAutoLock -> CheckStatus.Secure
             else -> CheckStatus.Attention
-        }, when { bio != BiometricManager.BIOMETRIC_SUCCESS -> "No screen lock or biometric is set up on this device."; s.settings.privateAutoLock -> "Private tabs lock when you leave the app and need biometrics or your device PIN."; else -> "Auto-lock is off." })
-        out += CheckItem("Passkeys / WebAuthn", CheckStatus.NotChecked, "Support depends on the installed WebView and Google Play services; test a passkey site on your device.")
-        out += CheckItem("Telemetry", CheckStatus.Secure, "TheBrowser contains no analytics or telemetry. Network requests are limited to pages you open, optional filter-list updates, optional search suggestions, Gemini when you use it, and the optional breach check.")
+        }, when { bio != BiometricManager.BIOMETRIC_SUCCESS -> "No screen lock is set up on this phone. Add a PIN, pattern or fingerprint."; s.settings.privateAutoLock -> "Private tabs lock when you leave the app and need your fingerprint, face or PIN to open."; else -> "Auto-lock is off." })
+        out += CheckItem("Passkeys (sign in without a password)", CheckStatus.NotChecked, "Whether this works depends on your phone's browser engine and Google Play services. Try a passkey website to check.")
+        out += CheckItem("Data collection", CheckStatus.Secure, "Hydrogen collects no usage data and has no trackers of its own. It only goes online for pages you open, optional block-list updates, optional search suggestions, Gemini when you use it, and the optional leaked-password check.")
         return out
     }
 }

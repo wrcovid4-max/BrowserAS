@@ -29,7 +29,7 @@ fun FavouritesSection(vm: BrowserViewModel) {
     val profileId = state.activeSpace.profileId
     val items = state.bookmarks.filter { it.profileId == profileId && it.favourite }
     Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Favourites", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("About favourites", "Favourites are saved in the current Profile. They stay saved even after you close the tab.") }
+        Column(Modifier.fillMaxWidth()) { Text("Favourites", style = MaterialTheme.typography.titleSmall); InfoNote("Favourites are saved in your current Profile. They stay even after you close the tab.") }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2), modifier = Modifier.padding(top = HSpace.x3)) {
             if (items.isEmpty()) item { Text("No favourites in this Profile yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(items, key = { it.id }) { favourite ->
@@ -60,14 +60,14 @@ fun DefaultAppsSection(vm: BrowserViewModel) {
     val context = LocalContext.current
     val autofill = context.getSystemService(AutofillManager::class.java)
     Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Default apps", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); InfoIcon("About default apps", "Choose which installed app opens music, maps and documents. Android will choose an app for file types that are not supported.") }
+        Column(Modifier.fillMaxWidth()) { Text("Default apps", style = MaterialTheme.typography.titleSmall); InfoNote("Choose which app opens music, maps and documents. For other kinds of files, Android picks an app.") }
         AppChoiceCard(vm, "music", "Music", "Preferred app for audio and music files.",
             Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://example/audio"), "audio/*"))
         AppChoiceCard(vm, "navigation", "Navigation", "Preferred app for map and navigation links.",
             Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=Pakistan")))
         AppChoiceCard(vm, "documents", "Documents & writing", "Preferred app for documents, PDFs and text files.",
             Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://example/document"), "application/pdf"))
-        SettingCard("Password manager", "Password autofill providers are controlled by Android. Hydrogen cannot silently replace the system's selected autofill service.") {
+        SettingCard("Password manager", "Your phone's autofill service fills in passwords. Android controls it, so Hydrogen can't change it for you.") {
             Text(if (autofill?.hasEnabledAutofillServices() == true) "An autofill service is enabled in Android." else "No Android autofill service is currently enabled.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = {
