@@ -17,13 +17,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.AnnotatedString
+import android.content.ClipData
+import android.content.Context
+import android.content.ClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import com.thebrowser.BrowserViewModel
 import com.thebrowser.ManageSection
 import com.thebrowser.core.ai.GeminiClient
@@ -146,8 +147,8 @@ fun GeminiPanel(vm: BrowserViewModel) {
 
 @Composable
 private fun Bubble(m: ChatMessage, streaming: Boolean = false) {
-    val clipboard = LocalClipboard.current
-    val clipboardScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val mine = m.role == "user"
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
         Surface(
@@ -160,9 +161,7 @@ private fun Bubble(m: ChatMessage, streaming: Boolean = false) {
             }
         }
         if (!mine && !streaming) TextButton({
-            clipboardScope.launch {
-                clipboard.setText(AnnotatedString(m.text))
-            }
+            clipboard.setPrimaryClip(ClipData.newPlainText("Gemini response", m.text))
         }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Copy", fontSize = 12.sp) }
     }
 }
