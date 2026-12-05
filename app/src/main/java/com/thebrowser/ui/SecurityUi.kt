@@ -221,7 +221,6 @@ fun SecuritySection(vm: BrowserViewModel) {
     }
 }
 
-@Composable
 private val toggleText: Map<String, Pair<String, String>> = mapOf(
     "Send Global Privacy Control & Do Not Track" to ("Ask websites not to track me" to "Sends a request asking sites not to sell or share your data. Websites don't have to obey it."),
     "Third-party trackers" to ("Block trackers from other companies" to "Stops other companies on a page from following you around the web."),
