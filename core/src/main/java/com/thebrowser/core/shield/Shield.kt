@@ -416,7 +416,12 @@ var ADS='ins.adsbygoogle,.adsbygoogle,[id^=google_ads_iframe],[id^=div-gpt-ad],.
 function hideStyle(sel,key){onHead(function(h){var s=document.createElement('style');s.textContent=sel+'{display:none!important}';h.appendChild(s);});
  function chk(){try{if(document.querySelector(sel)){once(key);}}catch(e){}}
  document.addEventListener('DOMContentLoaded',chk);window.addEventListener('load',function(){setTimeout(chk,800);});}
-if(C.consent){hideStyle(CONSENT,'consent');onHead(function(h){var s=document.createElement('style');s.textContent='html,body{overflow:auto!important;position:static!important}';h.appendChild(s);});}
+if(C.consent){hideStyle(CONSENT,'consent');
+ // Only unlock scrolling when a consent banner really existed. Forcing overflow on html AND body for every page
+ // turned body into a second scroll container, which breaks fast compositor scrolling and caused the scroll lag.
+ var unlocked=false;
+ function unlock(){if(unlocked)return;try{if(document.querySelector(CONSENT)){unlocked=true;onHead(function(h){var s=document.createElement('style');s.textContent='html{overflow:auto!important}body{overflow:visible!important}';h.appendChild(s);});}}catch(e){}}
+ document.addEventListener('DOMContentLoaded',unlock);window.addEventListener('load',function(){setTimeout(unlock,800);setTimeout(unlock,3000);});}
 if(C.cosmetic){hideStyle(ADS,'ads_hidden');}
 }catch(e){}})();
 """

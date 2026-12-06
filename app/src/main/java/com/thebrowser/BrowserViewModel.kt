@@ -341,7 +341,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     private fun listenerFor(tabId: String) = object : EngineListener {
         override fun onUrlChanged(url: String) = updateTab(tabId) { it.copy(url = url) }
         override fun onTitleChanged(title: String) = updateTab(tabId) { it.copy(title = title) }
-        override fun onProgress(percent: Int) { progress[tabId] = percent }
+        override fun onProgress(percent: Int) { if (progress[tabId] != percent) progress[tabId] = percent }
         override fun onNavState(canGoBack: Boolean, canGoForward: Boolean) { canBack[tabId] = canGoBack; canForward[tabId] = canGoForward }
         override fun onPageFinished(url: String, title: String) {
             addHistory(tabId, url, title)
@@ -359,12 +359,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         override fun onPageCommitted(url: String) { pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
 
-        override fun onShieldEvent(kind: ShieldEventKind, host: String) {
-            recordStat(kind)
+        override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
+
+        override fun onShieldEvents(events: List<Pair<ShieldEventKind, String>>) {
+            if (events.isEmpty()) return
+            recordStats(events.groupingBy { it.first }.eachCount().mapValues { it.value.toLong() })
             val priv = tabOf(tabId)?.isPrivate == true
-            var ps = (pageShield[tabId] ?: PageShield()).with(kind, if (priv) "" else host)
-            if (kind == ShieldEventKind.HttpsUpgrade) ps = ps.copy(upgradedToHttps = true)
-            pageShield[tabId] = ps
+            var ps = (pageShield[tabId] ?: PageShield()).withAll(if (priv) events.map { it.first to "" } else events)
+            if (events.any { it.first == ShieldEventKind.HttpsUpgrade }) ps = ps.copy(upgradedToHttps = true)
+            pageShield[tabId] = ps // one state write per batch
         }
 
         override fun onSecurityBlock(block: SecurityBlock) { securityBlocks[tabId] = block }
@@ -399,8 +402,9 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---- real, event-based protection statistics ----
-    private fun recordStat(kind: ShieldEventKind) {
-        stats = stats.record(kind)
+    private fun recordStat(kind: ShieldEventKind) = recordStats(mapOf(kind to 1L))
+    private fun recordStats(counts: Map<ShieldEventKind, Long>) {
+        stats = stats.recordAll(counts)
         statsJob?.cancel()
         statsJob = viewModelScope.launch { delay(2000); val snap = stats; withContext(Dispatchers.IO) { c.stateStore.saveStats(snap) } }
     }

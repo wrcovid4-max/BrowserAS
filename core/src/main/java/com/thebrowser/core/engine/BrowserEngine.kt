@@ -37,6 +37,9 @@ interface EngineListener {
     /** The engine really did something (blocked a request, rewrote a URL, altered an API result…). */
     fun onShieldEvent(kind: ShieldEventKind, host: String)
 
+    /** Engines that see many events per second send them in one batch so the UI updates once, not per request. */
+    fun onShieldEvents(events: List<Pair<ShieldEventKind, String>>) { events.forEach { onShieldEvent(it.first, it.second) } }
+
     /** A full-page warning must be shown (certificate, Safe Browsing, HTTPS-only, lookalike, redirect chain). */
     fun onSecurityBlock(block: SecurityBlock)
 

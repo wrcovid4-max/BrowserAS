@@ -64,7 +64,21 @@ internal class ChromiumSession(
     private val scriptHandlers = mutableListOf<ScriptHandler>()
 
     private fun navState() = listener.onNavState(webView.canGoBack(), webView.canGoForward())
-    private fun emit(kind: ShieldEventKind, host: String) { webView.post { listener.onShieldEvent(kind, host) } }
+    // Shield events are batched: a busy page can block dozens of requests per second, and updating
+    // Compose state for each one on the main thread while the user scrolls is what made scrolling lag.
+    private val pendingEvents = java.util.concurrent.ConcurrentLinkedQueue<Pair<ShieldEventKind, String>>()
+    private val flushScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val flushRunnable = Runnable { flushScheduled.set(false); drainEvents() }
+    private fun drainEvents() {
+        if (pendingEvents.isEmpty()) return
+        val batch = ArrayList<Pair<ShieldEventKind, String>>()
+        while (true) { batch += pendingEvents.poll() ?: break }
+        if (batch.isNotEmpty()) listener.onShieldEvents(batch)
+    }
+    private fun emit(kind: ShieldEventKind, host: String) {
+        pendingEvents.add(kind to host)
+        if (flushScheduled.compareAndSet(false, true)) webView.postDelayed(flushRunnable, 700)
+    }
     private fun hostOf(url: String?): String? = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
 
     // ───────── navigation decisions (also used for our own load() calls) ─────────
@@ -182,6 +196,7 @@ internal class ChromiumSession(
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             if (url != null) {
+                drainEvents() // attribute queued events to the page they came from
                 topUrl = url; topHost = hostOf(url)
                 applySitePolicy(topHost)
                 listener.onUrlChanged(url)
@@ -364,7 +379,7 @@ internal class ChromiumSession(
                     "consent" -> ShieldEventKind.ConsentHidden; "ads_hidden" -> ShieldEventKind.AdsHidden
                     else -> return
                 }
-                listener.onShieldEvent(kind, topHost.orEmpty())
+                emit(kind, topHost.orEmpty())
             }
             "cred" -> if (mainFrame && !shield.isPrivate && shield.captureCredentials) runCatching {
                 val o = JSONObject(body)
@@ -419,6 +434,7 @@ internal class ChromiumSession(
     override fun resume() = webView.onResume()
 
     override fun destroy() {
+        webView.removeCallbacks(flushRunnable); pendingEvents.clear()
         scriptHandlers.forEach { runCatching { it.remove() } }
         (webView.parent as? android.view.ViewGroup)?.removeView(webView)
         webView.stopLoading()
