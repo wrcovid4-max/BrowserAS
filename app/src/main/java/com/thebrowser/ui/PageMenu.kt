@@ -81,7 +81,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { Column { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)); if (m.reason != null) InfoNote(title = m.label, body = m.reason) } }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
+                g.forEach { m -> DropdownMenuItem(text = { MenuItemTitle(m) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
             }
         }
     } else {
@@ -131,9 +131,21 @@ private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = m.enabled, onClick = onClick).padding(horizontal = HSpace.x4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = HSpace.x2)) {
-            Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f))
-            if (m.reason != null) InfoNote(title = m.label, body = m.reason)
-        }
+        MenuItemTitle(m, Modifier.weight(1f).padding(vertical = HSpace.x2))
+    }
+}
+
+
+/** One menu label per row; the information action sits beside it instead of below it. */
+@Composable
+private fun MenuItemTitle(m: MenuItemSpec, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            m.label,
+            Modifier.weight(1f).padding(end = HSpace.x1),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f),
+        )
+        m.reason?.let { InfoIcon(m.label, it) }
     }
 }
