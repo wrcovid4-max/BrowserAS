@@ -105,7 +105,7 @@ class PrivateWindowActivity : ComponentActivity() {
                             }
                             OutlinedTextField(
                                 input, { input = it }, Modifier.weight(1f).padding(horizontal = 8.dp), singleLine = true,
-                                placeholder = { Text(if (url.isBlank()) "Search or type address" else (AirTrafficControl.hostOf(url)?.removePrefix("www.") ?: url), maxLines = 1) },
+                                placeholder = { Text(if (url.isBlank()) "Search" else (AirTrafficControl.hostOf(url)?.removePrefix("www.") ?: url), maxLines = 1) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
                                 keyboardActions = KeyboardActions(onGo = { go() }),
                             )

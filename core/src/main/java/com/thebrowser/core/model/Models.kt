@@ -385,6 +385,7 @@ data class Settings(
     val linkPreviews: Boolean = true,     // long-press a link: preview it in a small overlay
     val summaryGesture: String = "off",   // off | three_tap | two_long: a touch gesture that summarises the page
     val toolbarHidden: List<String> = emptyList(), // toolbar buttons the user turned off: home, back_forward, engine, ai, bookmark, speed
+    val funFacts: Boolean = true,         // show a "Did you know?" fact on the loading screen
     val immersiveScroll: Boolean = false, // hide the toolbar, tabs and status bar while scrolling down; they return when scrolling up
     val allowScreenshots: Boolean = true,  // off = Android blocks screenshots and screen recording of the browser
     val spellMode: String = "default",   // default | on | off: spelling help in website text boxes

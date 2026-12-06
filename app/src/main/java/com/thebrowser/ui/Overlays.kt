@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Color
 import com.thebrowser.PermissionPrompt
 import com.thebrowser.core.model.InstalledExtension
@@ -73,6 +74,7 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("New tab") { vm.newTab(openCommandBar = false); close() },
             Cmd("Reopen closed tab") { vm.reopenClosed(); close() },
             Cmd("New private window", "Private browsing") { vm.openPrivateWindow(); close() },
+            Cmd("Organize tabs by topic", "Tabs") { vm.organizeTabs(); close() },
             Cmd("Reader view") { vm.openReader(); close() },
             Cmd("Tab switcher") { vm.captureThumbs(); vm.tabSwitcherOpen = true; close() },
             Cmd("Find in page") { vm.findOpen = true; close() },
@@ -224,22 +226,50 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
 fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
     BackHandler { vm.exitFullscreenVideo() }
     val context = LocalContext.current
-    val activity = context as? android.app.Activity
+    val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
     fun video(script: String) { vm.activeSession()?.evaluate("(function(){const v=document.querySelector('video');if(!v)return;" + script + "})()") { } }
+    var muted by remember { mutableStateOf(false) }
+    var rate by remember { mutableStateOf(1.0f) }
+    var landscape by remember { mutableStateOf(false) }
+    // Edge to edge while a video is full screen: no status bar, no navigation bar; they peek back on a swipe from the edge.
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        val w = activity?.window
+        val ctl = w?.let { androidx.core.view.WindowCompat.getInsetsController(it, hostView) }
+        ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        onDispose {
+            ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { (view.parent as? android.view.ViewGroup)?.removeView(view); view }, modifier = Modifier.fillMaxSize(), onRelease = { (it.parent as? android.view.ViewGroup)?.removeView(it) })
         if (!vm.inPip) {
-            Row(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(16.dp)), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { activity?.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } }) { Text("Picture-in-picture", color = Color.White) }
-                TextButton(onClick = { vm.exitFullscreenVideo() }) { Text("Exit", color = Color.White) }
-            }
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(12.dp).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { video("v.currentTime=Math.max(0,v.currentTime-10);") }) { Text("−10s", color = Color.White) }
-                TextButton(onClick = { video("v.paused?v.play():v.pause();") }) { Text("Play / Pause", color = Color.White) }
-                TextButton(onClick = { video("v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10);") }) { Text("+10s", color = Color.White) }
-                TextButton(onClick = { video("v.muted=!v.muted;") }) { Text("Mute", color = Color.White) }
-                TextButton(onClick = { video("v.playbackRate=v.playbackRate>=2?0.5:v.playbackRate+0.25;") }) { Text("Speed", color = Color.White) }
-                TextButton(onClick = { video("if(document.pictureInPictureEnabled&&v.requestPictureInPicture)v.requestPictureInPicture();") }) { Text("PiP", color = Color.White) }
+            // One compact row. Labels never wrap, and the row scrolls sideways if the screen is narrow.
+            Row(
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(24.dp))
+                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                @Composable fun Btn(label: String, onClick: () -> Unit) =
+                    TextButton(onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) { Text(label, color = Color.White, maxLines = 1, softWrap = false) }
+                Btn("⏪ 10") { video("v.currentTime=Math.max(0,v.currentTime-10);") }
+                Btn("⏯") { video("v.paused?v.play():v.pause();") }
+                Btn("10 ⏩") { video("v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10);") }
+                Btn(if (muted) "🔇" else "🔊") { muted = !muted; video("v.muted=$muted;") }
+                Btn("${if (rate == rate.toInt().toFloat()) rate.toInt().toString() else rate.toString()}×") {
+                    val steps = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+                    rate = steps[(steps.indexOf(rate).let { if (it < 0) 2 else it } + 1) % steps.size]
+                    video("v.playbackRate=$rate;")
+                }
+                Btn("PiP") { if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { activity?.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } }
+                Btn("Rotate") {
+                    landscape = !landscape
+                    activity?.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+                Btn("Exit") { vm.exitFullscreenVideo() }
             }
         }
     }
@@ -266,6 +296,7 @@ fun TabSwitcher(vm: BrowserViewModel) {
                         Text("${tabs.size} ${if (tabs.size == 1) "Tab" else "Tabs"}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), fontSize = 14.sp, maxLines = 1, softWrap = false, color = androidx.compose.ui.graphics.Color(0xFF0B2A3C))
                     }
                     Spacer(Modifier.weight(1f))
+                    TextButton({ vm.tabSwitcherOpen = false; vm.organizeTabs() }) { Text("Organize") }
                     TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }) { Text("+ Tab") }
                     TextButton({ vm.tabSwitcherOpen = false; vm.openPrivateWindow() }) { Text("+ Private") }
                 }

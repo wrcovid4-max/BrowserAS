@@ -168,6 +168,7 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.manage?.let { ManagePanel(vm, it) }
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
+        vm.organize?.let { OrganizeDialog(vm, it) }
         vm.imageMenu?.let { ImageMenuDialog(vm, it) }
         vm.groupShare?.let { GroupShareDialog(vm, it) }
         vm.groupImport?.let { GroupImportDialog(vm, it) }
@@ -261,7 +262,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         if (address.text.isNotBlank()) vm.navigate(address.text)
                         vm.commandBarOpen = false; editing = false; focusManager.clearFocus()
                     }),
-                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or type address", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
+                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
                 )
                 // Voice search: the recognized words are put in the address box so they can be corrected before searching.
                 val speech = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
@@ -283,7 +284,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyLarge, color = cs.onSurface,
                     ) else Text(
-                        "Search or type address", Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        "Search", Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                     )
                     // The speed sits under the name so the address keeps the full width.
@@ -393,7 +394,16 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
                 label = "pulse",
             )
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 32.dp)) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
+                if (vm.state.value.settings.funFacts) {
+                    val fact = remember { FunFacts.random() }
+                    Spacer(Modifier.height(18.dp))
+                    Text("Did you know?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Text(fact, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
         }
     }
 }
@@ -499,7 +509,7 @@ private fun StartPage(vm: BrowserViewModel) {
                     }),
                     decorationBox = { inner ->
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                            if (homeQuery.isBlank()) Text("Search or type address", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (homeQuery.isBlank()) Text("Search", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             inner()
                         }
                     },

@@ -65,13 +65,20 @@ class ChromiumEngine(private val appContext: Context) : BrowserEngine {
             return
         }
 
-        // Enable WebAuthn for this app. Sites must associate Hydrogen through Digital Asset Links.
-        val target = androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
-        val applied = runCatching {
-            androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, target)
-            androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings)
-        }.getOrNull()
-        passkeyMode = if (applied == target) "app" else "off"
+        // "Browser" mode lets every site use passkeys but only works once Google has approved this browser;
+        // "app" mode only works for sites that name this app in their Digital Asset Links. Try browser first.
+        var chosen: String? = null
+        for ((name, value) in listOf(
+            "browser" to androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER,
+            "app" to androidx.webkit.WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP,
+        )) {
+            val ok = runCatching {
+                androidx.webkit.WebSettingsCompat.setWebAuthenticationSupport(settings, value)
+                androidx.webkit.WebSettingsCompat.getWebAuthenticationSupport(settings) == value
+            }.getOrDefault(false)
+            if (ok) { chosen = name; break }
+        }
+        passkeyMode = chosen ?: "off"
     }
 
     override fun passkeyStatus(): String = when (passkeyMode) {

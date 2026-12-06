@@ -88,6 +88,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var commandBarOpen by mutableStateOf(false)
     var geminiOpen by mutableStateOf(false)
     var geminiPrefill by mutableStateOf<String?>(null)
+    var organize by mutableStateOf<OrganizeState?>(null)   // the "Organize tabs by topic" dialog
     var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
     var chromeToggledAt = 0L
     var imageMenu by mutableStateOf<String?>(null)     // a long-pressed picture, waiting for a choice
@@ -257,6 +258,58 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         autoUpdateLists()
         archiveStaleTabs()
         viewModelScope.launch { while (true) { if (state.value.feeds.isNotEmpty()) refreshAllFeedsNow(); delay(30 * 60_000L) } }
+    }
+
+    // ---- Organize tabs by topic (like Dia / Safari): propose groups, you review, then apply ----
+    data class TopicProposal(val name: String, val tabIds: List<String>)
+    data class OrganizeState(val candidates: List<Tab>, val proposals: List<TopicProposal>? = null, val busy: Boolean = false, val error: String? = null)
+
+    fun organizeTabs() {
+        val s = state.value
+        val c = s.tabs.filter { it.spaceId == s.activeSpaceId && !it.isPrivate && !it.hidden && it.groupId == null && it.url.startsWith("http") }
+        if (c.size < 3) { message = "Open at least 3 tabs that aren't in a group to organize them."; return }
+        organize = OrganizeState(c)
+    }
+
+    fun organizeOnDevice() {
+        val o = organize ?: return
+        organize = o.copy(proposals = TabTopics.byRules(o.candidates).map { TopicProposal(it.first, it.second) }, error = null)
+    }
+
+    fun organizeWithAi() {
+        val o = organize ?: return
+        organize = o.copy(busy = true, error = null)
+        viewModelScope.launch {
+            try {
+                val list = o.candidates.take(60)
+                val body = list.mapIndexed { i, t -> "${i + 1} | ${t.displayTitle.take(80)} | ${AirTrafficControl.hostOf(t.url).orEmpty()}" }.joinToString("\n")
+                val sys = "You group browser tabs by topic, like Safari or Dia. Reply with ONLY JSON: {\"groups\":[{\"name\":\"Travel\",\"tabs\":[1,4]}]}. Use short topic names (1-2 words). Only make a group when at least 2 tabs belong together. A tab can be in one group only. Leave tabs that fit nowhere out."
+                val r = gateway.complete(null, sys, listOf(com.thebrowser.core.ai.Turn.User("Tabs (number | title | site):\n$body")), emptyList())
+                val json = r.text.substringAfter("{", "").let { "{" + it }.substringBeforeLast("}") + "}"
+                val arr = org.json.JSONObject(json).getJSONArray("groups")
+                val proposals = (0 until arr.length()).mapNotNull { i ->
+                    val g = arr.getJSONObject(i); val nums = g.getJSONArray("tabs")
+                    val ids = (0 until nums.length()).mapNotNull { j -> list.getOrNull(nums.getInt(j) - 1)?.id }.distinct()
+                    if (ids.size >= 2) TopicProposal(g.getString("name").trim().take(24), ids) else null
+                }
+                organize = organize?.copy(proposals = proposals, busy = false)
+            } catch (e: Exception) {
+                organize = organize?.copy(busy = false, error = "The AI couldn't organize them (${e.message ?: "unknown error"}). You can organize on this phone instead.")
+            }
+        }
+    }
+
+    fun applyTopics(proposals: List<TopicProposal>) {
+        val colors = listOf(0xFF4285F4, 0xFF34A853, 0xFFFBBC05, 0xFFEA4335, 0xFF9C27B0, 0xFF00ACC1, 0xFFFF7043, 0xFF7CB342)
+        val space = state.value.activeSpaceId
+        val made = proposals.filter { it.tabIds.size >= 2 }.mapIndexed { i, p -> TabGroup(newId(), space, p.name, colors[i % colors.size]) to p }
+        if (made.isEmpty()) { organize = null; return }
+        update { s ->
+            val ids = made.flatMap { (g, p) -> p.tabIds.map { it to g.id } }.toMap()
+            s.copy(groups = s.groups + made.map { it.first }, tabs = s.tabs.map { t -> ids[t.id]?.let { t.copy(groupId = it) } ?: t })
+        }
+        message = "Made ${made.size} group(s)."
+        organize = null
     }
 
     // ---- Spelling help in website text boxes ----

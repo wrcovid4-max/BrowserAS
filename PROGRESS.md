@@ -145,3 +145,13 @@ Not compiled or device-tested here.
 - **Scroll lag (second pass):** removed the drawer gesture detector that sat over the web view, turned off overscroll stretch. Not measured on a device. If it still lags: capture a trace (chrome://inspect → Performance while scrolling) or `adb logcat` during the lag.
 - **Feature list batch 3:** #6 collections from RSS/Atom (Settings → Collections), #8 Library, #15 Write with AI (page menu), #18 picture search on long-press, #21 spelling help setting, #26 share/import tab groups as copies, #27 open tabs via sync + Sync now to a file, #28 send page via share sheet. No server or account exists for #26–#28.
 - Not compiled or device-tested here.
+
+## Android — 6 Dec 2026 (night)
+- **Launcher shortcuts:** were dropped because shortcuts.xml targeted `com.thebrowser` while debug builds install as `com.thebrowser.debug`. Now `@string/shortcut_package` (debug override).
+- **Video overlay:** one compact row (⏪10, ⏯, 10⏩, mute, speed ×, PiP, Rotate, Exit), no wrapping, sideways scroll on narrow screens, system bars hidden while full screen, Rotate button.
+- **Passkeys:** tries "browser" mode, then "app" mode. Browser mode works on every site only after Google approves Hydrogen's package and signing key; app mode only on sites that list Hydrogen in their Digital Asset Links. Cannot be fixed in code alone.
+- **Fun facts:** "Did you know?" under the logo on the loading cover; Settings → Appearance → Fun facts switch.
+- **"Search or type address" → "Search"** (address bar, home, private window, shortcut).
+- **Organize tabs by topic:** tab switcher "Organize", page menu, command palette. With AI (titles and sites only) or on this phone (word rules); review and rename, then Apply.
+- **Not diagnosed:** the YouTube page layout in the screenshot (narrow text column, pillarboxed player).
+- Not compiled or device-tested here.
