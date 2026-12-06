@@ -371,8 +371,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onPageFinished(url: String, title: String) {
             addHistory(tabId, url, title)
             applyHidden(tabId, url)
-            // Keep a real page image ready for the tab overview, not just a title initial.
-            sessions[tabId]?.snapshot(THUMB_W)?.let { thumbs[tabId] = it }
+            // Capture thumbnails on demand (tab switcher / hover), not during page-finish.
+            // Drawing a complex WebView synchronously here can stall the UI just as scrolling begins.
         }
         override fun onOpenInNewTab(url: String) = openLink(url)
         override fun onOpenExternal(url: String) {
