@@ -41,6 +41,9 @@ import kotlinx.coroutines.launch
 fun BrowserApp(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    val keepAwake = state.settings.agent.keepScreenOn && vm.agents.activity != null
+    DisposableEffect(keepAwake) { rootView.keepScreenOn = keepAwake; onDispose { rootView.keepScreenOn = false } }
     LaunchedEffect(vm.message) {
         vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
     }

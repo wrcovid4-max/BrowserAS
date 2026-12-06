@@ -109,3 +109,10 @@ Outstanding work:
 - Android management navigation: replaced the overcrowded horizontal strip of 22 settings destinations with a compact section selector in the panel header.
 - Address field: restored horizontal panning for long URLs.
 - Validation status: source changes were committed and read back from GitHub; no successful Android build or device UI test has yet been recorded.
+
+## Android — scroll lag, (i) buttons, Home animation, Agents settings (Dec 2026)
+- **Scroll lag on websites:** shield events are batched (one Compose state write per ~0.7 s instead of one per blocked request); stats/page counters copy once per batch; cookie-banner unlock CSS no longer forces `overflow` on `html` and `body` for every page (it created a second scroll container). Not profiled on a device.
+- **(i) buttons:** every setting description sits inside an (i) dialog again (SettingSwitch, SettingCard, TitleWithInfo, InfoNote, section headings, menus).
+- **Home → results:** start page fades out, a themed pulsing cover hides the empty black web view until the page starts drawing, then fades away.
+- **Agents settings:** audited — every control is consumed by AgentController/Safety. Greyed out when the engine cannot run page scripts (Firefox) and for OAuth connectors that are not built. New: port, allowed-sites list, keep screen on, approval wait time, banner duration, log size, default code expiry and permissions, auto-pause can be turned off, one-tap name and permission presets (Muse, Claude Duet, GPT Dots), copy address / header / Claude Desktop setup.
+- Not compiled or device-tested here.

@@ -205,6 +205,13 @@ data class AgentSettings(
     val blockedDomains: List<String> = emptyList(),
     val autoStopMinutes: Int = 15,
     val geminiAgentSteps: Int = 20,
+    val approvalTimeoutSeconds: Int = 90,          // how long an approval waits before it declines itself
+    val logLimit: Int = 200,                        // activity-log entries kept
+    val allowedDomains: List<String> = emptyList(), // empty = any site; otherwise agents may only use these
+    val keepScreenOn: Boolean = false,              // keep the screen awake while an agent is acting
+    val bannerLingerSeconds: Int = 20,              // how long the "agent is controlling" banner stays after the last action
+    val defaultGrantDays: Int = 7,                  // expiry preselected when pairing a new agent (0 = none)
+    val defaultScopes: List<String> = listOf("read"), // permissions preselected when pairing a new agent
 )
 
 /** Look & feel. mode: default | color | gradient | image. */

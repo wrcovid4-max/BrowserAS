@@ -69,7 +69,7 @@ class AgentController(private val vm: BrowserViewModel) {
     fun revoke(id: String) = vm.update { it.copy(agentGrants = it.agentGrants.filter { g -> g.id != id }) }
 
     private fun log(agent: String, tool: String, host: String?, outcome: String) =
-        vm.update { it.copy(agentLog = (listOf(AgentLogEntry(now(), agent, tool, host.orEmpty(), outcome)) + it.agentLog).take(200)) }
+        vm.update { it.copy(agentLog = (listOf(AgentLogEntry(now(), agent, tool, host.orEmpty(), outcome)) + it.agentLog).take(settings.logLimit.coerceIn(50, 1000))) }
 
     // ── HTTP entry ──
     private suspend fun handle(r: HttpRequest): HttpReply {
@@ -95,7 +95,7 @@ class AgentController(private val vm: BrowserViewModel) {
     suspend fun requestApproval(agent: String, tool: String, desc: String, host: String?): Boolean = approvalLock.withLock {
         val req = AgentApprovalRequest(agent, tool, desc, host, CompletableDeferred())
         withContext(Dispatchers.Main) { approval = req }
-        val ok = withTimeoutOrNull(90.seconds) { req.decision.await() } ?: false
+        val ok = withTimeoutOrNull(settings.approvalTimeoutSeconds.coerceIn(15, 300).seconds) { req.decision.await() } ?: false
         withContext(Dispatchers.Main) { approval = null }
         log(agent, tool, host, if (ok) "approved" else "declined")
         ok
@@ -141,11 +141,12 @@ class AgentController(private val vm: BrowserViewModel) {
             lastTouch = t0
             if (s.autoStopMinutes > 0 && t0 - burstStart > s.autoStopMinutes * 60_000L) { paused = true; return err("Agent control reached its ${s.autoStopMinutes}-minute limit and was paused. The user can resume it.") }
             withContext(Dispatchers.Main) { activity = AgentActivity(caller.name, name) }
-            vm.viewModelScope.launch { delay(20.seconds); if (now() - lastTouch >= 19_000) activity = null }
+            val linger = s.bannerLingerSeconds.coerceIn(5, 120); vm.viewModelScope.launch { delay(linger.seconds); if (now() - lastTouch >= (linger - 1) * 1000L) activity = null }
             val def = AgentDef(caller.id, caller.name, "", "", AgentCatalog.toolsFor(caller.scopes).map { it.name },
                 caller.profile?.let { p -> p.copy(scopes = caller.scopes.toList(), blockedDomains = (p.blockedDomains + s.blockedDomains).distinct(), allowPurchases = p.allowPurchases && s.allowPurchases) }
                     ?: PermissionProfile(scopes = caller.scopes.toList(), approvalMode = s.mode, allowPurchases = s.allowPurchases, blockedDomains = s.blockedDomains))
-            suspend fun gate(risk: ToolRisk, desc: String): String? = when (val d = PolicyEngine.check(name, def, risk, emptyList())) {
+            suspend fun gate(risk: ToolRisk, desc: String): String? = (risk.host?.takeIf { h -> s.allowedDomains.isNotEmpty() && s.allowedDomains.none { com.thebrowser.core.atc.AirTrafficControl.matches(it, h) } }
+                ?.let { h -> "Blocked by Hydrogen: $h is outside the sites you allow for agents (Settings → Agents)." }) ?: when (val d = PolicyEngine.check(name, def, risk, emptyList())) {
                 PolicyDecision.Allow -> null
                 is PolicyDecision.Deny -> "Blocked by Hydrogen: ${d.reason}"
                 is PolicyDecision.Approve -> if (requestApproval(caller.name, name, "${d.reason} $desc".trim(), risk.host)) null else "The user declined this action."

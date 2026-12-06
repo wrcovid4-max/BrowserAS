@@ -229,7 +229,7 @@ private fun ServicesTab(vm: BrowserViewModel) {
         }
         item {
             Text("Sign-in connectors", fontSize = 12.sp)
-            listOf("Google (Gmail, Calendar, Drive)", "Microsoft (Outlook, OneDrive, Teams)", "GitHub", "Notion", "Slack").forEach { Text("• $it — not available: needs an OAuth client ID registered by you or the publisher. Connect a service through MCP instead.", fontSize = 11.sp) }
+            listOf("Google (Gmail, Calendar, Drive)", "Microsoft (Outlook, OneDrive, Teams)", "GitHub", "Notion", "Slack").forEach { Text("• $it — not available: needs an OAuth client ID registered by you or the publisher. Connect a service through MCP instead.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) }
         }
     }
     tools?.let { (id, names) ->
