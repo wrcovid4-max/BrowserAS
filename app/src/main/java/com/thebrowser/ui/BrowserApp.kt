@@ -35,17 +35,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebrowser.BrowserViewModel
 import com.thebrowser.core.model.Tab
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrowserApp(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackBarState = remember { SnackbarHostState() }
     val rootView = androidx.compose.ui.platform.LocalView.current
     val keepAwake = state.settings.agent.keepScreenOn && vm.agents.activity != null
     DisposableEffect(keepAwake) { rootView.keepScreenOn = keepAwake; onDispose { rootView.keepScreenOn = false } }
     LaunchedEffect(vm.message) {
-        vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
+        vm.message?.let { snackBarState.showSnackbar(it); vm.message = null }
     }
 
     BackHandler(enabled = vm.siteInfoOpen || vm.reader != null || vm.manage != null || vm.commandBarOpen || vm.findOpen || vm.geminiOpen) {
@@ -112,7 +114,7 @@ fun BrowserApp(vm: BrowserViewModel) {
         }
 
         if (vm.hideMode) HideItemsBar(vm, Modifier.align(Alignment.BottomCenter))
-        else SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        else SnackbarHost(snackBarState, Modifier.align(Alignment.BottomCenter).padding(16.dp))
 
         vm.pdfFile?.let { com.thebrowser.pdf.PdfViewerDialog(vm, it) }
         AgentDock(vm)
@@ -220,7 +222,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     }),
                     decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or type address", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
                 )
-                // Voice search: the recognised words are put in the address box so they can be corrected before searching.
+                // Voice search: the recognized words are put in the address box so they can be corrected before searching.
                 val speech = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
                     val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
                     if (!said.isNullOrBlank()) { address = androidx.compose.ui.text.input.TextFieldValue(said, selection = androidx.compose.ui.text.TextRange(said.length)); runCatching { focus.requestFocus() } }
@@ -301,19 +303,21 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
                 prev = showStart to tabKey
             }
             val prog = tabKey?.let { vm.progress[it] } ?: 0
-            LaunchedEffect(cover) { if (cover) { kotlinx.coroutines.delay(6000); cover = false } } // safety net
-            LaunchedEffect(cover, prog >= 45) { if (cover && prog >= 45) { kotlinx.coroutines.delay(350); cover = false } }
+            LaunchedEffect(cover) { if (cover) { kotlinx.coroutines.delay(6.seconds); cover = false } } // safety net
+            LaunchedEffect(cover, prog >= 45) { if (cover && prog >= 45) { kotlinx.coroutines.delay(350.milliseconds); cover = false } }
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = showStart,
                 enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(180), targetScale = 0.98f),
             ) { StartPage(vm) }
-            if (!showStart && tab != null) {
-                if (tab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
-                else {
-                    WebHost(vm, tab)
-                    vm.securityBlocks[tab.id]?.let { SecurityInterstitial(vm, tab.id, it) } // covers the page; the engine call stays pending until you choose
+            if (!showStart) {
+                tab?.let { activeTab ->
+                    if (activeTab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
+                    else {
+                        WebHost(vm, activeTab)
+                        vm.securityBlocks[activeTab.id]?.let { SecurityInterstitial(vm, activeTab.id, it) } // covers the page; the engine call stays pending until you choose
+                    }
                 }
             }
             LoadingCover(vm, cover)
@@ -399,7 +403,7 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
 private fun StartPage(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
-    val favs = state.bookmarks.filter { it.profileId == pid && it.favourite }
+    val favourites = state.bookmarks.filter { it.profileId == pid && it.favourite }
     val recent = state.history.filter { it.profileId == pid }.take(6)
     val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -444,10 +448,10 @@ private fun StartPage(vm: BrowserViewModel) {
             }
         }
         LaunchedEffect(Unit) { /* Keep the Home Page field ready for direct tapping. */ }
-        if (favs.isNotEmpty()) {
+        if (favourites.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                favs.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
+                favourites.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
             }
         }
         if (recent.isNotEmpty()) {
