@@ -8,4 +8,5 @@
     <string name="shortcut_history">History</string>
     <string name="shortcut_downloads">Downloads</string>
     <string name="shortcut_reading">Reading list</string>
+    <string name="shortcut_package" translatable="false">com.thebrowser</string>
 </resources>

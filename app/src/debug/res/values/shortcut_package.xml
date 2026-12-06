@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug build installs as com.thebrowser.debug; launcher shortcuts must target that package or Android drops them. -->
+    <string name="shortcut_package" translatable="false">com.thebrowser.debug</string>
+</resources>
