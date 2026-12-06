@@ -374,9 +374,9 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 // around the entire website competes with page scrolling and causes jank.
                 var maxFingers = 0; var gestureStart = 0L; var startX = 0f; var startY = 0f; var moved = false
                 session.view.setOnTouchListener { _, event ->
-                    when (event.actionMasked) {
+                    when (event.action and android.view.MotionEvent.ACTION_MASK) {
                         android.view.MotionEvent.ACTION_DOWN -> { vm.hub.onHumanInteraction(); maxFingers = 1; gestureStart = event.eventTime; startX = event.x; startY = event.y; moved = false }
-                        android.view.MotionEvent.ACTION_POINTER_DOWN -> maxFingers = maxOf(maxFingers, event.pointerCount)
+                        android.view.MotionEvent.ACTION_POINTER_DOWN -> maxFingers = maxOf(maxFingers, if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.ECLAIR) event.pointerCount else 1)
                         android.view.MotionEvent.ACTION_MOVE -> if (Math.abs(event.x - startX) > 40f || Math.abs(event.y - startY) > 40f) moved = true
                         android.view.MotionEvent.ACTION_UP -> {
                             val held = event.eventTime - gestureStart
