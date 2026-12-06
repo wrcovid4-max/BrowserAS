@@ -387,6 +387,9 @@ data class Settings(
     val toolbarHidden: List<String> = emptyList(), // toolbar buttons the user turned off: home, back_forward, engine, ai, bookmark, speed
     val immersiveScroll: Boolean = false, // hide the toolbar, tabs and status bar while scrolling down; they return when scrolling up
     val allowScreenshots: Boolean = true,  // off = Android blocks screenshots and screen recording of the browser
+    val spellMode: String = "default",   // default | on | off: spelling help in website text boxes
+    val spellLang: String = "",          // language tag for spelling, e.g. en-GB (empty = the page's own)
+    val syncFileUri: String? = null,     // file in a folder you already sync, used by "Sync now"
     val searchToPage: Boolean = true,   // a well-known site name (e.g. "youtube") opens that site directly
     val autoArchiveDays: Int = 0,       // move tabs unused for this many days into the Archive; 0 = off
     val defaultApps: Map<String, String> = emptyMap(),
@@ -403,6 +406,8 @@ data class BrowserState(
     val bookmarks: List<Bookmark> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val closed: List<ClosedTab> = emptyList(),
+    val feeds: List<FeedCollection> = emptyList(),   // collections that update themselves from a feed
+    val remoteTabs: List<RemoteTab> = emptyList(),   // open tabs from your other devices (via sync)
     val archived: List<ClosedTab> = emptyList(), // tabs moved out of the way after a period of not being used; searchable and restorable
     val notes: List<Note> = emptyList(),
     val articles: List<SavedArticle> = emptyList(),
@@ -467,3 +472,15 @@ object PermissionKinds {
     fun of(id: String) = all.firstOrNull { it.id == id }
     fun defaultMode(id: String, overrides: Map<String, String>) = overrides[id] ?: of(id)?.defaultMode ?: "ask"
 }
+
+
+/** A page that is open on another device, received through sync. */
+@Serializable
+data class RemoteTab(val device: String, val title: String, val url: String, val time: Long = 0L)
+
+@Serializable
+data class FeedItem(val id: String, val title: String, val link: String, val time: Long = 0L, val isNew: Boolean = false)
+
+/** A collection that refreshes itself from an RSS or Atom feed. */
+@Serializable
+data class FeedCollection(val id: String, val name: String, val url: String, val items: List<FeedItem> = emptyList(), val lastChecked: Long = 0L, val error: String? = null)

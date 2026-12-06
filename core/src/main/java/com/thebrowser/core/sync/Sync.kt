@@ -22,6 +22,7 @@ data class SyncScope(
     val notes: Boolean = false,
     val settings: Boolean = true,
     val history: Boolean = false,
+    val openTabs: Boolean = false,
 )
 
 @Serializable
@@ -36,6 +37,8 @@ data class SyncPayload(
     val notes: List<Note> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val settings: Settings? = null,
+    val device: String = "",
+    val openTabs: List<RemoteTab> = emptyList(),
 )
 
 /**
@@ -53,7 +56,9 @@ object Sync {
         articles = if (scope.readingList) s.articles else emptyList(),
         notes = if (scope.notes) s.notes else emptyList(),
         history = if (scope.history) s.history else emptyList(),
-        settings = if (scope.settings) s.settings.copy(downloadTreeUri = null) else null,
+        settings = if (scope.settings) s.settings.copy(downloadTreeUri = null, syncFileUri = null) else null,
+        device = android.os.Build.MODEL ?: "Android device",
+        openTabs = if (scope.openTabs) s.tabs.filter { !it.isPrivate && it.url.startsWith("http") }.map { RemoteTab(android.os.Build.MODEL ?: "Android device", it.displayTitle, it.url, it.lastActive) } else emptyList(),
     )
 
     fun merge(local: BrowserState, remote: SyncPayload): BrowserState {
@@ -69,7 +74,8 @@ object Sync {
             articles = union(local.articles, remote.articles) { it.id },
             notes = union(local.notes, remote.notes) { it.id },
             history = union(local.history, remote.history) { it.id }.sortedByDescending { it.time }.take(2000),
-            settings = remote.settings ?: local.settings,
+            settings = remote.settings?.copy(syncFileUri = local.settings.syncFileUri) ?: local.settings,
+            remoteTabs = if (remote.openTabs.isEmpty()) local.remoteTabs else local.remoteTabs.filter { it.device != remote.device } + remote.openTabs.filter { it.device != (android.os.Build.MODEL ?: "") },
         )
     }
 

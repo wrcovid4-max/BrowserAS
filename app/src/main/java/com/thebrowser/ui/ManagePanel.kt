@@ -95,6 +95,8 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Notes -> NotesSection(vm)
                         ManageSection.Reading -> ReadingSection(vm)
                         ManageSection.Archive -> ArchiveSection(vm)
+                        ManageSection.Collections -> FeedsSection(vm)
+                        ManageSection.Library -> LibrarySection(vm)
                         ManageSection.Extensions -> ExtensionsSection(vm)
                         ManageSection.Sync -> SyncSection(vm)
                         ManageSection.Privacy -> PrivacySection(vm)
@@ -190,6 +192,20 @@ private fun PrivacySection(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { TitleWithInfo("Privacy settings", "Blocking trackers, protecting websites and block lists are in the Security section. Website permissions, like camera and location, have their own section.") }
         item { SettingSwitch("Allow screenshots", "When this is off, Android blocks screenshots and screen recordings of the browser, and the browser looks blank in your recent apps. Turn it off to keep what you are reading private.", s.allowScreenshots, { v -> vm.updateSettings { it.copy(allowScreenshots = v) } }) }
+        item { Label("Spelling help in text boxes") }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("default" to "Phone default", "on" to "On", "off" to "Off").forEach { (id, l) -> FilterChip(s.spellMode == id, { vm.updateSettings { it.copy(spellMode = id) } }, { Text(l) }) }
+            }
+        }
+        item {
+            val ctx = LocalContext.current
+            Column {
+                OutlinedTextField(s.spellLang, { v -> vm.updateSettings { it.copy(spellLang = v.trim().take(12)) } }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Language (for example en-GB, ur, fr)") }, enabled = s.spellMode == "on")
+                InfoNote(title = "Spelling help", body = "Turns the spell-check underline on or off in website text boxes, and can set the language it checks. The suggestions themselves come from your phone's spell checker, so it must be switched on in Android: Settings → System → Languages & input → Spell checker.")
+                OutlinedButton({ runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open keyboard settings") }
+            }
+        }
         item { Label("Search engine") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -461,12 +477,39 @@ private fun SyncSection(vm: BrowserViewModel) {
     toggle("Preferences", scope.settings) { scope = scope.copy(settings = it) }
     toggle("Notes (sensitive)", scope.notes) { scope = scope.copy(notes = it) }
     toggle("Browsing history (sensitive)", scope.history) { scope = scope.copy(history = it) }
+    toggle("Open tabs (so your other devices can open them)", scope.openTabs) { scope = scope.copy(openTabs = it) }
     InfoNote(title = "What is not included", body = "Passwords, cookies, logins and your Gemini key are never included.")
     OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Password for the file (optional, locks the file)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         Button({ exporter.launch("thebrowser-sync.json") }) { Text("Export sync file") }
         OutlinedButton({ importer.launch(arrayOf("application/json", "*/*")) }) { Text("Import & merge") }
     }
+    // One-tap sync: pick a file inside a folder you already sync, then press Sync now on each device.
+    val st by vm.state.collectAsStateWithLifecycle()
+    val pickNew = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; vm.updateSettings { s -> s.copy(syncFileUri = it.toString()) }; status = "Sync file chosen. Press Sync now." }
+    }
+    val pickOld = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; vm.updateSettings { s -> s.copy(syncFileUri = it.toString()) }; status = "Sync file chosen. Press Sync now." }
+    }
+    Label("Sync now")
+    InfoNote(title = "Sync now", body = "Choose one file inside a folder that your other devices already share (Google Drive, Dropbox, Syncthing). Sync now reads that file, merges it into this browser, and writes the result back. Press it on each device whenever you want them to match. This is not live syncing and there is no Hydrogen server or account.")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        OutlinedButton({ pickNew.launch("thebrowser-sync.json") }) { Text("Create sync file") }
+        OutlinedButton({ pickOld.launch(arrayOf("application/json", "*/*")) }) { Text("Use existing file") }
+        Button({ status = vm.syncNow(scope, pass) }, enabled = st.settings.syncFileUri != null) { Text("Sync now") }
+    }
+    if (st.remoteTabs.isNotEmpty()) {
+        Label("Tabs on your other devices")
+        st.remoteTabs.groupBy { it.device }.forEach { (device, tabs) ->
+            Text(device, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+            tabs.forEach { t -> Text(t.title.ifBlank { t.url }, Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(t.url, inNewTab = true) }.padding(vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+    Label("Shared tab group")
+    var pasted by remember { mutableStateOf("") }
+    OutlinedTextField(pasted, { pasted = it }, Modifier.fillMaxWidth(), label = { Text("Paste a tab group someone sent you") }, maxLines = 3)
+    Button({ if (pasted.isNotBlank()) { vm.groupImport = pasted.trim(); pasted = "" } }, enabled = pasted.isNotBlank()) { Text("Add group") }
     status?.let { Text(it, Modifier.padding(top = 8.dp), fontSize = 13.sp) }
 }
 

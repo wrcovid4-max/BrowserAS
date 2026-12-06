@@ -351,6 +351,8 @@ internal class ChromiumSession(
             val u = r.extra
             if ((r.type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE || r.type == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) && !u.isNullOrBlank() && u.startsWith("http")) {
                 listener.onLinkLongPress(u); true
+            } else if (r.type == android.webkit.WebView.HitTestResult.IMAGE_TYPE && !u.isNullOrBlank() && u.startsWith("http")) {
+                listener.onImageLongPress(u); true
             } else false
         }
         webView.webChromeClient = chrome

@@ -134,3 +134,14 @@ Not compiled or device-tested here.
 ## Android — feature list batch 2 (Dec 2026)
 Added: #4 link previews (long-press a link → Preview here / Open in new tab / Copy; in-page overlay with "Open as tab"; not offered in private tabs), #11 summarise gesture (three-finger tap or two-finger hold; Settings), #16 natural-language history search ("Describe it to the AI instead" in History; shows the usual what-will-be-sent confirmation), #31 toolbar buttons can be hidden (Settings → Appearance → Toolbar buttons; reordering not built). #13 already existed as "Compare tabs…" in the assistant.
 Not compiled or device-tested here.
+
+## Android — requests of 6 Dec 2026 (evening)
+- **Full screen while scrolling** (Appearance): toolbar, tabs and status/navigation bars hide on scroll down, return on scroll up, at the top, when editing the address, opening settings or switching tab. One layout change per toggle (no per-frame resize).
+- **Address bar:** the site name now keeps the full width (ellipsis); the Wi-Fi speed sits under it in small type.
+- **(i) buttons:** every menu item always explains what it does, with or without a website open.
+- **Screenshots:** Settings → Privacy → Allow screenshots (FLAG_SECURE; also blanks the Recents preview).
+- **Sidebar:** drawer swipe-to-open removed. Opens with the menu button or a firm swipe right from an 18 dp handle on the left edge; swipe closes it.
+- **Launcher shortcuts:** Search, New tab, Private window, Ask AI, History, Downloads, Reading list (+ one per Space).
+- **Scroll lag (second pass):** removed the drawer gesture detector that sat over the web view, turned off overscroll stretch. Not measured on a device. If it still lags: capture a trace (chrome://inspect → Performance while scrolling) or `adb logcat` during the lag.
+- **Feature list batch 3:** #6 collections from RSS/Atom (Settings → Collections), #8 Library, #15 Write with AI (page menu), #18 picture search on long-press, #21 spelling help setting, #26 share/import tab groups as copies, #27 open tabs via sync + Sync now to a file, #28 send page via share sheet. No server or account exists for #26–#28.
+- Not compiled or device-tested here.

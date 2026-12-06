@@ -48,6 +48,9 @@ interface EngineListener {
 
     /** The user long-pressed a link (engines that can tell). */
     fun onLinkLongPress(url: String) {}
+
+    /** The user long-pressed a picture that is not a link. */
+    fun onImageLongPress(url: String) {}
 }
 
 data class EngineSettings(

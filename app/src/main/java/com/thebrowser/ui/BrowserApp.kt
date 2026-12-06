@@ -167,6 +167,10 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.manage?.let { ManagePanel(vm, it) }
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
+        vm.imageMenu?.let { ImageMenuDialog(vm, it) }
+        vm.groupShare?.let { GroupShareDialog(vm, it) }
+        vm.groupImport?.let { GroupImportDialog(vm, it) }
+        vm.writing?.let { WritingDialog(vm, it) }
         vm.linkPreview?.let { LinkPreviewOverlay(vm, it) }
         vm.routePrompt?.let { RoutePromptDialog(vm, it) }
         vm.pendingSend?.let { ConsentDialog(vm, it) }

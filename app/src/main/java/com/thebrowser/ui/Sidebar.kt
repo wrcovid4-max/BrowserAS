@@ -189,6 +189,7 @@ private fun GroupHeader(vm: BrowserViewModel, g: TabGroup, compact: Boolean) {
             state.spaces.filter { it.id != g.spaceId }.forEach { sp ->
                 DropdownMenuItem({ Text("Move group to ${sp.emoji} ${sp.name}") }, { menu = false; vm.moveGroupToSpace(g.id, sp.id) })
             }
+            DropdownMenuItem({ Text("Share group…") }, { menu = false; vm.groupShare = g.id })
             DropdownMenuItem({ Text("Ungroup tabs") }, { menu = false; vm.deleteGroup(g.id) })
         }
     }

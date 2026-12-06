@@ -63,7 +63,7 @@ import kotlin.coroutines.resume
 enum class ManageSection(val label: String) {
     Appearance("Appearance"), Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
     Passwords("Passwords"), Bookmarks("Bookmarks"), Favourites("Favourites"), DefaultApps("Default apps"), History("History"), Downloads("Downloads"), Notes("Notes"),
-    Reading("Reading list"), Archive("Archive"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
+    Reading("Reading list"), Archive("Archive"), Collections("Collections"), Library("Library"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)
@@ -90,6 +90,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var geminiPrefill by mutableStateOf<String?>(null)
     var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
     var chromeToggledAt = 0L
+    var imageMenu by mutableStateOf<String?>(null)     // a long-pressed picture, waiting for a choice
+    var groupShare by mutableStateOf<String?>(null)    // id of a tab group being shared
+    var groupImport by mutableStateOf<String?>(null)   // shared-group text waiting to be added
+    var writing by mutableStateOf<WritingState?>(null) // writing help for a website text box
     var linkMenu by mutableStateOf<String?>(null)      // a long-pressed link, waiting for a choice
     var linkPreview by mutableStateOf<String?>(null)   // a link shown in the preview overlay
     var findOpen by mutableStateOf(false)
@@ -252,6 +256,119 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { filterManager.rebuild(_state.value.settings.shield.lists) }
         autoUpdateLists()
         archiveStaleTabs()
+        viewModelScope.launch { while (true) { if (state.value.feeds.isNotEmpty()) refreshAllFeedsNow(); delay(30 * 60_000L) } }
+    }
+
+    // ---- Spelling help in website text boxes ----
+    private fun applySpell(tabId: String) {
+        val st = state.value.settings
+        if (st.spellMode == "default") return
+        val on = st.spellMode == "on"
+        val lang = org.json.JSONObject.quote(st.spellLang.trim())
+        sessions[tabId]?.evaluate("(function(on,lang){var first=!window.__tbSpell;window.__tbSpell=[on,lang];function ap(e){try{if(e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'||e.isContentEditable)){e.spellcheck=window.__tbSpell[0];if(window.__tbSpell[1])e.lang=window.__tbSpell[1];}}catch(_){}}document.querySelectorAll('textarea,input,[contenteditable]').forEach(ap);if(first)document.addEventListener('focusin',function(ev){ap(ev.target)},true);})($on,$lang)") { }
+    }
+
+    // ---- Send this page to another device (through Android's share sheet: Nearby Share, Messages, your other apps) ----
+    fun sendPageToDevice() {
+        val t = state.value.activeTab ?: return
+        if (t.url.isBlank()) { message = "Open a page first."; return }
+        app.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t.url).putExtra(Intent.EXTRA_SUBJECT, t.displayTitle), "Send to another device").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // ---- Sync now: one tap against a file in a folder you already sync (Drive, Dropbox, Syncthing...) ----
+    fun syncNow(scope: SyncScope, pass: String): String {
+        val u = state.value.settings.syncFileUri?.let { android.net.Uri.parse(it) } ?: return "Choose a sync file first."
+        return runCatching {
+            val cr = app.contentResolver
+            val existing = cr.openInputStream(u)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val status = if (existing.isNotBlank()) importSync(existing, pass) else "New file."
+            if (status.startsWith("This file is locked") || status.startsWith("Couldn't read")) return status
+            cr.openOutputStream(u, "wt")?.use { it.write(exportSync(scope, pass).toByteArray()) } ?: return "Couldn't write to the sync file."
+            "Synced. $status"
+        }.getOrElse { "Sync failed: ${it.message}" }
+    }
+
+    // ---- Shared tab groups: a copy you send; whoever opens it gets their own copy ----
+    fun shareGroup(groupId: String, canEdit: Boolean, pass: String) {
+        val s = state.value; val g = s.groups.firstOrNull { it.id == groupId } ?: return
+        val tabs = s.tabs.filter { it.groupId == groupId && !it.isPrivate && it.url.startsWith("http") }
+        val arr = org.json.JSONArray().also { a -> tabs.forEach { a.put(org.json.JSONObject().put("t", it.displayTitle).put("u", it.url)) } }
+        val json = org.json.JSONObject().put("hydrogenGroup", 1).put("name", g.name).put("canEdit", canEdit).put("tabs", arr).toString()
+        val body = if (pass.isNotBlank()) Sync.encrypt(json, pass) else json
+        app.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Tab group: ${g.name}").putExtra(Intent.EXTRA_TEXT, "HYDROGEN-GROUP:" + body), "Share tab group").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun importGroup(text: String, pass: String): String = runCatching {
+        var b = text.trim().removePrefix("HYDROGEN-GROUP:")
+        if (Sync.isEncrypted(b)) { if (pass.isBlank()) return "This group is locked. Enter its password."; b = Sync.decrypt(b, pass) }
+        val o = org.json.JSONObject(b)
+        if (o.optInt("hydrogenGroup") != 1) return "That isn't a shared tab group."
+        val arr = o.getJSONArray("tabs"); val space = state.value.activeSpaceId; val gid = newId()
+        val name = o.optString("name", "Shared group") + if (o.optBoolean("canEdit", true)) "" else " (view only)"
+        val tabs = (0 until arr.length()).map { i -> val t = arr.getJSONObject(i); Tab(newId(), space, t.getString("u"), t.optString("t"), groupId = gid, lastActive = now()) }.filter { it.url.startsWith("http") }
+        update { it.copy(groups = it.groups + TabGroup(gid, space, name, 0xFF4285F4), tabs = it.tabs + tabs) }
+        "Added \"$name\" with ${tabs.size} tab(s)."
+    }.getOrElse { "Couldn't read that shared group." }
+
+    // ---- Collections that refresh themselves from RSS / Atom feeds ----
+    fun addFeed(name: String, url: String) {
+        val u = url.trim()
+        if (!u.startsWith("http")) { message = "Enter the feed address, starting with https://"; return }
+        val f = FeedCollection(newId(), name.trim().ifBlank { AirTrafficControl.hostOf(u) ?: u }, u)
+        update { it.copy(feeds = it.feeds + f) }
+        viewModelScope.launch { refreshFeed(f.id) }
+    }
+    fun removeFeed(id: String) = update { it.copy(feeds = it.feeds.filter { f -> f.id != id }) }
+    fun markFeedRead(id: String) = update { s -> s.copy(feeds = s.feeds.map { f -> if (f.id == id) f.copy(items = f.items.map { it.copy(isNew = false) }) else f }) }
+    fun refreshAllFeeds() { viewModelScope.launch { refreshAllFeedsNow() } }
+    private suspend fun refreshAllFeedsNow() { state.value.feeds.forEach { refreshFeed(it.id) } }
+    suspend fun refreshFeed(id: String) {
+        val f = state.value.feeds.firstOrNull { it.id == id } ?: return
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL(f.url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15_000; c.readTimeout = 15_000; c.setRequestProperty("User-Agent", "Hydrogen feed reader")
+                c.inputStream.use { com.thebrowser.core.feeds.FeedParser.parse(it) }
+            }
+        }
+        update { s -> s.copy(feeds = s.feeds.map { cur ->
+            if (cur.id != id) cur else result.fold(
+                { fresh ->
+                    val old = cur.items.associateBy { it.id }
+                    val merged = (fresh.map { old[it.id] ?: it.copy(isNew = cur.lastChecked > 0) } + cur.items.filter { o -> fresh.none { it.id == o.id } }).take(100)
+                    cur.copy(items = merged, lastChecked = now(), error = if (fresh.isEmpty()) "No items found. Is this an RSS or Atom feed?" else null)
+                },
+                { e -> cur.copy(lastChecked = now(), error = "Couldn't update: ${e.message}") },
+            )
+        }) }
+    }
+
+    // ---- Writing help for website text boxes: you review the result before anything is inserted; nothing is ever submitted ----
+    data class WritingState(val original: String, val result: String = "", val busy: Boolean = false, val error: String? = null, val tabId: String = "")
+
+    fun openWriting() {
+        val t = state.value.activeTab ?: return
+        if (t.isPrivate) { message = "Writing help isn't available in private tabs."; return }
+        viewModelScope.launch { writing = WritingState(evalString(t.id, WRITE_FIELD_JS).orEmpty(), tabId = t.id) }
+    }
+    fun generateWriting(instruction: String, original: String) {
+        val w = writing ?: return
+        writing = w.copy(original = original, busy = true, error = null)
+        viewModelScope.launch {
+            try {
+                val sys = "You help the user write text for a website text box. Reply with ONLY the text to put in the box: no quotes, no explanations, no preamble."
+                val prompt = (if (original.isBlank()) "Write this: " else "Text:\n$original\n\nTask: ") + instruction
+                val r = gateway.complete(null, sys, listOf(com.thebrowser.core.ai.Turn.User(prompt)), emptyList())
+                writing = writing?.copy(result = r.text.trim(), busy = false)
+            } catch (e: Exception) { writing = writing?.copy(busy = false, error = e.message ?: "The AI could not answer.") }
+        }
+    }
+    fun insertWriting(text: String) {
+        val w = writing ?: return
+        writing = null
+        sessions[w.tabId]?.evaluate("(function(t){var e=document.activeElement;if(!e||e.type==='password')return 'no';if(e.value!==undefined){var s=e.selectionStart,n=e.selectionEnd;if(s!=null&&n!=null&&s!==n){e.setRangeText(t,s,n,'end');}else{e.value=t;}e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok';}else if(e.isContentEditable){document.execCommand('insertText',false,t);return 'ok';}return 'no';})(${org.json.JSONObject.quote(text)})") { r ->
+            message = if (Reader.pageText(r) == "ok") "Inserted. Read it through before you send." else "Couldn't find the text box. Tap inside it first, then try again."
+        }
     }
 
     /** Moves tabs that have not been used for the chosen number of days into the Archive (never pinned, favourite, private or the open tab). */
@@ -373,6 +490,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onPageFinished(url: String, title: String) {
             addHistory(tabId, url, title)
             applyHidden(tabId, url)
+            applySpell(tabId)
             // Capture thumbnails on demand (tab switcher / hover), not during page-finish.
             // Drawing a complex WebView synchronously here can stall the UI just as scrolling begins.
         }
@@ -389,6 +507,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
 
         override fun onLinkLongPress(url: String) { linkMenu = url }
+        override fun onImageLongPress(url: String) { imageMenu = url }
 
         override fun onShieldEvents(events: List<Pair<ShieldEventKind, String>>) {
             if (events.isEmpty()) return
@@ -829,6 +948,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
 
     fun handleSharedText(text: String) {
         val t = text.trim()
+        if (t.startsWith("HYDROGEN-GROUP:")) { groupImport = t; return }
         if (t.isNotEmpty()) navigate(t, inNewTab = true)
     }
 
@@ -1402,3 +1522,6 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         private const val SELECTION_JS = "(function(){return window.getSelection?window.getSelection().toString():''})()"
     }
 }
+
+
+private const val WRITE_FIELD_JS = "(function(){var e=document.activeElement;if(!e||e.type==='password')return '';var t='';if(e.value!==undefined){var s=e.selectionStart,n=e.selectionEnd;t=(s!=null&&n!=null&&s!==n)?e.value.substring(s,n):e.value;}else if(e.isContentEditable){var g=window.getSelection();t=(g&&g.toString())||e.innerText;}return t||'';})()"

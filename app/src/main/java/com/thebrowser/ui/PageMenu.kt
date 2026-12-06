@@ -54,6 +54,8 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
         if (wide) add(MenuItemSpec("Share link") { share() })
         add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
+        add(MenuItemSpec("Write with AI…", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
+        add(MenuItemSpec("Send page to another device", hasPage, if (hasPage) null else "Open a website first.") { vm.sendPageToDevice() })
         add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
         add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
@@ -162,6 +164,8 @@ private fun menuInfo(label: String): String = when {
     label == "Print page" -> "Prints the page or saves it as a PDF using your phone's print options."
     label == "Share link" -> "Sends the address of this page to another app or person, with tracking parts removed."
     label == "Open in Little window" -> "Opens this page in a small floating window next to your other apps, so you can keep reading while you do something else."
+    label.startsWith("Write with AI") -> "Click into a text box on the page first. The AI can rewrite, shorten, improve or draft the text. You read the result and choose whether to put it in the box. It is never sent or submitted for you."
+    label == "Send page to another device" -> "Sends this page's address through your phone's share sheet, for example Nearby Share, a message or email, so you choose exactly which device or person gets it."
     label == "View archived copy" -> "Opens the saved copy of this page from the Internet Archive (Wayback Machine). Useful if the page changed or disappeared."
     label.startsWith("Add to home screen") -> "Adds this website to your phone's home screen like an app. It opens in its own window."
     label == "Split view" -> "Shows two pages side by side on a wide screen."
