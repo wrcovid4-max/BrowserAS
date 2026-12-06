@@ -130,3 +130,7 @@ Added: #5 search-to-page (KnownSites, Settings → search toggle), #7 animated h
 Appear to exist already (found by code search, not re-tested): #1/#23 per-site changes and hiding elements, #3 Little windows / temporary tabs, #10/#13?/#14 AI and agents, #19 translate, #20 reader, #22 page capture, #24 add to home screen, #29 reading list, #30 shortcuts, #32–#34/#36–#38/#42/#43 protection and security check, #49/#50 autofill.
 Not built yet: #4, #6, #8, #11, #13, #15, #16, #18, #21, #26–#28, #31, #40, #41, #44–#46, #48, #51, #52.
 Not compiled or device-tested here.
+
+## Android — feature list batch 2 (Dec 2026)
+Added: #4 link previews (long-press a link → Preview here / Open in new tab / Copy; in-page overlay with "Open as tab"; not offered in private tabs), #11 summarise gesture (three-finger tap or two-finger hold; Settings), #16 natural-language history search ("Describe it to the AI instead" in History; shows the usual what-will-be-sent confirmation), #31 toolbar buttons can be hidden (Settings → Appearance → Toolbar buttons; reordering not built). #13 already existed as "Compare tabs…" in the assistant.
+Not compiled or device-tested here.

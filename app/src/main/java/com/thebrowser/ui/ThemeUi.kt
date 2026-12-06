@@ -89,6 +89,12 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 listOf("system", "light", "dark").forEach { mode -> FilterChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
         } }
+        item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, the engine name, AI and the star only show on wide screens.") {
+            val hidden = state.settings.toolbarHidden
+            listOf("home" to "Home", "back_forward" to "Back and forward", "engine" to "Engine name", "ai" to "AI button", "bookmark" to "Bookmark star", "speed" to "Wi-Fi speed").forEach { (id, label) ->
+                SettingSwitch(label, "Show or hide the $label button in the toolbar.", id !in hidden, { on -> vm.updateSettings { it.copy(toolbarHidden = if (on) it.toolbarHidden - id else (it.toolbarHidden + id).distinct()) } })
+            }
+        } }
         item { SettingCard("Font", "Choose the font Hydrogen uses for its own menus, settings and tabs. It does not change the fonts on websites. Some fonts are downloaded by Google Play services the first time you pick them; until then the default font is shown.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 HydrogenFonts.forEach { (id, label, family) -> FilterChip(t.fontFamily == id, { set { v -> v.copy(fontFamily = id) } }, { Text(label, fontFamily = family) }) }

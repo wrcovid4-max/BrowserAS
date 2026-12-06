@@ -346,6 +346,13 @@ internal class ChromiumSession(
         }
         if (shield.isPrivate) webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         webView.webViewClient = client
+        webView.setOnLongClickListener {
+            val r = webView.hitTestResult
+            val u = r.extra
+            if ((r.type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE || r.type == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) && !u.isNullOrBlank() && u.startsWith("http")) {
+                listener.onLinkLongPress(u); true
+            } else false
+        }
         webView.webChromeClient = chrome
         webView.setDownloadListener { url, ua, cd, mime, _ -> listener.onDownload(url, ua, cd, mime) }
         applySitePolicy(null)

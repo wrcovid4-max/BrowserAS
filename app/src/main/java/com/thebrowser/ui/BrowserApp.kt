@@ -129,6 +129,8 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.extensionToApprove?.let { ExtensionApprovalDialog(vm, it) }
         vm.manage?.let { ManagePanel(vm, it) }
         vm.reader?.let { ReaderDialog(vm, it) }
+        vm.linkMenu?.let { LinkMenuDialog(vm, it) }
+        vm.linkPreview?.let { LinkPreviewOverlay(vm, it) }
         vm.routePrompt?.let { RoutePromptDialog(vm, it) }
         vm.pendingSend?.let { ConsentDialog(vm, it) }
     }
@@ -147,20 +149,21 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
     val tabCount = state.tabs.count { it.spaceId == state.activeSpaceId }
 
     Surface(color = MaterialTheme.colorScheme.background) {
+        val hide = state.settings.toolbarHidden
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
-                IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
-                if (wide) {
+                if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
+                if (wide && "back_forward" !in hide) {
                     IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.Default.ArrowBack, "Back") }
                     IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.Default.ArrowForward, "Forward") }
                 }
                 AddressField(vm, tab, hasPage, loading, wide, Modifier.weight(1f).widthIn(min = 112.dp))
                 if (wide) {
-                    Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
+                    if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-                    IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
+                    if ("ai" !in hide) IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+                    if ("bookmark" !in hide) IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
                         Icon(Icons.Default.Star, "Bookmark", tint = if (vm.isBookmarked(tab)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                     }
                 }
@@ -248,7 +251,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     color = cs.onSurfaceVariant,
                 )
             }
-            if (!editing) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
+            if (!editing && "speed" !in vm.state.value.settings.toolbarHidden) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
             if (!editing) IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
                 Icon(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", Modifier.size(HSize.icon))
@@ -369,9 +372,20 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 (session.view.parent as? android.view.ViewGroup)?.removeView(session.view)
                 // Keep touch handling inside WebView. A Compose pointer-gesture detector
                 // around the entire website competes with page scrolling and causes jank.
+                var maxFingers = 0; var gestureStart = 0L; var startX = 0f; var startY = 0f; var moved = false
                 session.view.setOnTouchListener { _, event ->
-                    if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                        vm.hub.onHumanInteraction()
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> { vm.hub.onHumanInteraction(); maxFingers = 1; gestureStart = event.eventTime; startX = event.x; startY = event.y; moved = false }
+                        android.view.MotionEvent.ACTION_POINTER_DOWN -> maxFingers = maxOf(maxFingers, event.pointerCount)
+                        android.view.MotionEvent.ACTION_MOVE -> if (Math.abs(event.x - startX) > 40f || Math.abs(event.y - startY) > 40f) moved = true
+                        android.view.MotionEvent.ACTION_UP -> {
+                            val held = event.eventTime - gestureStart
+                            when (vm.state.value.settings.summaryGesture) {
+                                "three_tap" -> if (maxFingers == 3 && !moved && held < 400) vm.summarisePageNow()
+                                "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
+                            }
+                            maxFingers = 0
+                        }
                     }
                     false // Never consume: WebView must receive the full gesture stream.
                 }

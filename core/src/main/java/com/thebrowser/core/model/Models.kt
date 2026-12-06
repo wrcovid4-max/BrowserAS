@@ -382,6 +382,9 @@ data class Settings(
     val neverSavePasswords: List<String> = emptyList(),
     val downloadTreeUri: String? = null,
     val littleWindowForExternal: Boolean = false,
+    val linkPreviews: Boolean = true,     // long-press a link: preview it in a small overlay
+    val summaryGesture: String = "off",   // off | three_tap | two_long: a touch gesture that summarises the page
+    val toolbarHidden: List<String> = emptyList(), // toolbar buttons the user turned off: home, back_forward, engine, ai, bookmark, speed
     val searchToPage: Boolean = true,   // a well-known site name (e.g. "youtube") opens that site directly
     val autoArchiveDays: Int = 0,       // move tabs unused for this many days into the Archive; 0 = off
     val defaultApps: Map<String, String> = emptyMap(),

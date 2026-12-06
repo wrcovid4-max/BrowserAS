@@ -178,6 +178,7 @@ private fun HistorySection(vm: BrowserViewModel) {
         AssistChip({ vm.clearHistory(pid, null) }, { Text("Clear all") })
     }
     val list = state.history.filter { it.profileId == pid && (q.isBlank() || it.title.contains(q, true) || it.url.contains(q, true)) }.sortedByDescending { it.time }.take(300)
+    if (q.isNotBlank()) OutlinedButton({ vm.findInHistoryWithAi(q, state.history.filter { it.profileId == pid }.sortedByDescending { it.time }) }) { Text("Describe it to the AI instead") }
     HistoryTimeline(vm, list)
 }
 
@@ -194,6 +195,14 @@ private fun PrivacySection(vm: BrowserViewModel) {
                 SearchEngines.all.forEach { (id, v) -> FilterChip(s.searchEngine == id, { vm.updateSettings { it.copy(searchEngine = id) } }, { Text(v.first) }) }
             }
         }
+        item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
+        item { Label("Summarise with a gesture") }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold").forEach { (id, l) -> FilterChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
+            }
+        }
+        item { InfoNote(title = "Summarise with a gesture", body = "Touch the page with three fingers at once, or hold two fingers still for a moment, to get a short summary from the AI assistant. It sends the page text to your chosen AI company, and you will see what is sent first. It does not work in private tabs.") }
         item { SettingSwitch("Open well-known sites directly", "Typing just a site name, like youtube or gmail, opens that site instead of showing search results. Anything it does not recognise is searched as usual.", s.searchToPage, { v -> vm.updateSettings { it.copy(searchToPage = v) } }) }
         item { SettingSwitch("Search suggestions", "Shows ideas as you type. What you type is sent to your search engine so it can suggest things.", s.searchSuggestions, { v -> vm.updateSettings { it.copy(searchSuggestions = v) } }) }
         item { SettingSwitch("Open links from other apps in a small window", "Links you tap in other apps open in a small pop-up window instead of a full tab.", s.littleWindowForExternal, { v -> vm.updateSettings { it.copy(littleWindowForExternal = v) } }) }

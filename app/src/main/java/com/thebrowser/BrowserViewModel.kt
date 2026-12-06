@@ -88,6 +88,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var commandBarOpen by mutableStateOf(false)
     var geminiOpen by mutableStateOf(false)
     var geminiPrefill by mutableStateOf<String?>(null)
+    var linkMenu by mutableStateOf<String?>(null)      // a long-pressed link, waiting for a choice
+    var linkPreview by mutableStateOf<String?>(null)   // a link shown in the preview overlay
     var findOpen by mutableStateOf(false)
     var tabSwitcherOpen by mutableStateOf(false)
     var manage by mutableStateOf<ManageSection?>(null)
@@ -383,6 +385,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onPageCommitted(url: String) { pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
 
         override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
+
+        override fun onLinkLongPress(url: String) { linkMenu = url }
 
         override fun onShieldEvents(events: List<Pair<ShieldEventKind, String>>) {
             if (events.isEmpty()) return
@@ -824,6 +828,23 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun handleSharedText(text: String) {
         val t = text.trim()
         if (t.isNotEmpty()) navigate(t, inNewTab = true)
+    }
+
+    /** Gesture: summarise the open page with the AI assistant (same as the "Summarise page" button). */
+    fun summarisePageNow() {
+        val t = state.value.activeTab ?: return
+        if (t.url.isBlank() || t.isPrivate) { message = "Open a normal page first."; return }
+        geminiOpen = true
+        requestSend(com.thebrowser.core.ai.GeminiClient.SUMMARISE_PROMPT, true, false, emptyList())
+    }
+
+    /** Natural-language history search: asks the AI to pick matching pages. The usual "what will be sent" confirmation is shown first. */
+    fun findInHistoryWithAi(description: String, entries: List<com.thebrowser.core.model.HistoryEntry>) {
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        val zone = java.time.ZoneId.systemDefault()
+        val lines = entries.take(250).joinToString("\n") { "- ${it.title.ifBlank { "(no title)" }.take(90)} | ${it.url.take(140)} | ${java.time.Instant.ofEpochMilli(it.time).atZone(zone).format(fmt)}" }
+        manage = null; geminiOpen = true
+        requestSend("From my browsing history below, find the pages that best match this description: \"$description\". List the best matches (up to 8) with title, address and date, most likely first. Use only pages from the list; if nothing fits, say so.\n\nHistory:\n$lines", false, false, emptyList())
     }
 
     fun askGeminiAbout(text: String) { geminiOpen = true; geminiPrefill = text }

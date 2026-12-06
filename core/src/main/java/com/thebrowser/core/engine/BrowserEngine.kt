@@ -45,6 +45,9 @@ interface EngineListener {
 
     /** A login form was submitted (main frame only). Never log the arguments. */
     fun onCredentialSubmitted(origin: String, username: String, password: String)
+
+    /** The user long-pressed a link (engines that can tell). */
+    fun onLinkLongPress(url: String) {}
 }
 
 data class EngineSettings(
