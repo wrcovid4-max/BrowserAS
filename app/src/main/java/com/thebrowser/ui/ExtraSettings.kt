@@ -29,7 +29,7 @@ fun FavouritesSection(vm: BrowserViewModel) {
     val profileId = state.activeSpace.profileId
     val items = state.bookmarks.filter { it.profileId == profileId && it.favourite }
     Column {
-        Column(Modifier.fillMaxWidth()) { Text("Favourites", style = MaterialTheme.typography.titleSmall); InfoNote("Favourites are saved in your current Profile. They stay even after you close the tab.") }
+        TitleWithInfo("Favourites", "Favourites are saved in your current Profile. They stay even after you close the tab.")
         LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2), modifier = Modifier.padding(top = HSpace.x3)) {
             if (items.isEmpty()) item { Text("No favourites in this Profile yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(items, key = { it.id }) { favourite ->
@@ -60,7 +60,7 @@ fun DefaultAppsSection(vm: BrowserViewModel) {
     val context = LocalContext.current
     val autofill = context.getSystemService(AutofillManager::class.java)
     Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-        Column(Modifier.fillMaxWidth()) { Text("Default apps", style = MaterialTheme.typography.titleSmall); InfoNote("Choose which app opens music, maps and documents. For other kinds of files, Android picks an app.") }
+        TitleWithInfo("Default apps", "Choose which app opens music, maps and documents. For other kinds of files, Android picks an app.")
         AppChoiceCard(vm, "music", "Music", "Preferred app for audio and music files.",
             Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://example/audio"), "audio/*"))
         AppChoiceCard(vm, "navigation", "Navigation", "Preferred app for map and navigation links.",

@@ -80,7 +80,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { Column { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)); if (m.reason != null) InfoNote(m.reason) } }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
+                g.forEach { m -> DropdownMenuItem(text = { Column { Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f)); if (m.reason != null) InfoNote(title = m.label, body = m.reason) } }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
             }
         }
     } else {
@@ -132,7 +132,7 @@ private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f).padding(vertical = HSpace.x2)) {
             Text(m.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f))
-            if (m.reason != null) InfoNote(m.reason)
+            if (m.reason != null) InfoNote(title = m.label, body = m.reason)
         }
     }
 }

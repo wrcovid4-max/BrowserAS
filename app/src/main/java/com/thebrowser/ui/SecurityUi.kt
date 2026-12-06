@@ -49,7 +49,7 @@ private fun StatusDot(status: CheckStatus) {
     Box(Modifier.size(12.dp).background(c, RoundedCornerShape(6.dp)))
 }
 
-@Composable private fun H(text: String, info: String? = null) = Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) { Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); if (info != null) InfoNote(info) }
+@Composable private fun H(text: String, info: String? = null) = Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(text, Modifier.weight(1f), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); if (info != null) InfoIcon(text, info) }
 
 // ───────────────────────── Security & Privacy Centre ─────────────────────────
 
@@ -70,7 +70,7 @@ fun SecuritySection(vm: BrowserViewModel) {
                         Column(Modifier.weight(1f)) {
                             Text(if (sh.enabled) "Protection is ON" else "Protection is OFF", fontSize = 18.sp, color = if (sh.enabled) GOOD else WARN)
                             Text("Level: ${sh.level.replaceFirstChar { it.uppercase() }} · Secure links: ${sh.httpsMode} · Dangerous-site warnings: handled by Android", fontSize = 12.sp)
-                            InfoNote(when (sh.level) { "aggressive" -> "Blocks more trackers and ads, hides cookie banners and empty ad spaces, and hides more details about your phone. Some websites may not work properly."; "custom" -> "You choose each protection below."; else -> "Everyday protection: blocks trackers, ads, social media trackers and cookies from other companies, tracking codes in links, disguised trackers, and some ways sites recognise your phone." })
+                            InfoNote(title = "Protection level", body = when (sh.level) { "aggressive" -> "Blocks more trackers and ads, hides cookie banners and empty ad spaces, and hides more details about your phone. Some websites may not work properly."; "custom" -> "You choose each protection below."; else -> "Everyday protection: blocks trackers, ads, social media trackers and cookies from other companies, tracking codes in links, disguised trackers, and some ways sites recognise your phone." })
                         }
                         Switch(sh.enabled, { v -> vm.updateShield { it.copy(enabled = v) } })
                     }
@@ -177,7 +177,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("Sites with protection turned off", "You turned tracking protection off for these sites. Warnings about dangerous sites and bad certificates still work.") }
         item {
-            if (sh.siteOff.isEmpty()) Column(Modifier.fillMaxWidth()) { Text("No websites have protection turned off.", fontSize = 12.sp); InfoNote("Open a website and tap the lock beside its address to change protection for just that website.") }
+            if (sh.siteOff.isEmpty()) TitleWithInfo("No websites have protection turned off.", "Open a website and tap the lock beside its address to change protection for just that website.") }
             sh.siteOff.forEach { h -> Row(verticalAlignment = Alignment.CenterVertically) { Text(h, Modifier.weight(1f)); TextButton({ vm.toggleSiteShield(h) }) { Text("Turn on") } } }
         }
 
@@ -199,7 +199,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("How your data is handled") }
         item {
-            InfoNote("Your browsing history stays on this phone. Google's Safe Browsing checks websites for known dangers. Other features only send information when you use them: search suggestions send what you type to your search engine, Gemini gets only what you choose to send, and block-list updates contact the website that provides the list. Private tabs don't hide what you do from websites, your network or your internet provider. Some privacy controls depend on Android and may not be available.")
+            InfoNote(title = "What leaves your phone", body = "Your browsing history stays on this phone. Google's Safe Browsing checks websites for known dangers. Other features only send information when you use them: search suggestions send what you type to your search engine, Gemini gets only what you choose to send, and block-list updates contact the website that provides the list. Private tabs don't hide what you do from websites, your network or your internet provider. Some privacy controls depend on Android and may not be available.")
         }
     }
 
@@ -341,7 +341,7 @@ fun SiteInfoSheet(vm: BrowserViewModel) {
                     Text("Protection for this site", Modifier.weight(1f))
                     Switch(vm.siteShieldOn(host), { host?.let(vm::toggleSiteShield) }, enabled = host != null)
                 }
-                if (!vm.siteShieldOn(host)) Text("Protection is off for this site: no tracker blocking, no hiding of your phone's details, and no cleaning of links. Warnings about dangerous sites and bad certificates still work.", fontSize = 11.sp, color = WARN)
+                if (!vm.siteShieldOn(host)) InfoNote(title = "Protection is off for this site", body = "Protection is off for this site: no tracker blocking, no hiding of your phone's details, and no cleaning of links. Warnings about dangerous sites and bad certificates still work.")
             }
             item { H("Blocked on this page") }
             val kinds = ShieldEventKind.values().filter { (ps?.of(it) ?: 0) > 0 }
@@ -419,7 +419,7 @@ private fun CertificateDetails(report: CertificateReport) {
             "Trust-chain status" to field("trust", "status")
         ))
         TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.rfc-editor.org/rfc/rfc5280"))) } }) { Text("Learn more about certificates") }
-        Text("Android doesn't share some certificate details with apps, so a few fields may be missing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InfoNote(title = "Missing details", body = "Android doesn't share some certificate details with apps, so a few fields may be missing.")
     }
 }
 
@@ -520,7 +520,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
     }
     when (tab) {
         0 -> LazyColumn {
-            item { Text("What a site gets when you haven't decided yet. Camera, microphone and location are never granted silently.", fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
+            item { InfoNote(title = "Default permissions", body = "What a site gets when you haven't decided yet. Camera, microphone and location are never granted silently.") }
             items(PermissionKinds.all) { k ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -538,7 +538,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
             }
             item {
                 H("How long permissions last")
-                InfoNote("Temporary permissions last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and music-device permissions are taken back if you don't use them for ${state.settings.inactivityRevokeDays} days.")
+                InfoNote(title = "Permission time limits", body = "Temporary permissions last ${state.settings.permissionExpiryHours} hours. Camera, microphone, location and music-device permissions are taken back if you don't use them for ${state.settings.inactivityRevokeDays} days.")
                 OutlinedButton({ vm.resetAllPermissions() }, Modifier.padding(top = 8.dp)) { Text("Reset all site permissions") }
             }
         }
@@ -589,7 +589,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
         uri?.let { u -> vm.importPasswords(context.contentResolver.openInputStream(u)?.bufferedReader()?.readText().orEmpty(), pass) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) { Text("Offer to save passwords", Modifier.weight(1f)); Switch(state.settings.passwordManager, { v -> vm.updateSettings { it.copy(passwordManager = v) }; vm.refreshShield() }) }
-    InfoNote("Saved passwords are kept locked by your phone's security. You may need your fingerprint, face or PIN to open them. Passwords are never sent to Gemini.")
+    InfoNote(title = "Saved passwords", body = "Saved passwords are kept locked by your phone's security. You may need your fingerprint, face or PIN to open them. Passwords are never sent to Gemini.")
     vm.vaultError?.let { Text(it, color = WARN, fontSize = 12.sp) }
     if (list == null) {
         Button({ vm.unlockVault() }, Modifier.padding(top = 8.dp)) { Text(if (vm.vault.exists()) "Unlock passwords" else "Set up password manager") }
@@ -623,7 +623,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
         OutlinedButton({ importer.launch(arrayOf("text/csv", "text/comma-separated-values", "*/*")) }) { Text("Import") }
         OutlinedButton({ exporter.launch("thebrowser-passwords.csv") }) { Text("Export") }
     }
-    Text("Without a passphrase an export is plain text. Passkeys can't be exported by an app.", fontSize = 11.sp)
+    InfoNote(title = "Export safety", body = "Without a passphrase an export is plain text. Passkeys can't be exported by an app.")
 
     edit?.let { c0 ->
         var origin by remember(c0.id) { mutableStateOf(c0.origin) }; var user by remember(c0.id) { mutableStateOf(c0.username) }; var pw by remember(c0.id) { mutableStateOf(c0.password) }

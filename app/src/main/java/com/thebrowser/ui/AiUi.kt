@@ -31,8 +31,8 @@ fun AiSection(vm: BrowserViewModel) {
     var add by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("Every AI feature (assistant, agents, research) goes through one gateway. Pick a default provider and optional fallbacks that are tried in order if the default fails. " +
-                "Your keys are stored safely on this phone, never shown again, never recorded, and websites can't reach them. Anything you send goes to the AI company you choose.", fontSize = 12.sp)
+            InfoNote(title = "AI providers", body = "Every AI feature (assistant, agents, research) goes through one gateway. Pick a default provider and optional fallbacks that are tried in order if the default fails. " +
+                "Your keys are stored safely on this phone, never shown again, never recorded, and websites can't reach them. Anything you send goes to the AI company you choose.")
         }
         items(state.providers, key = { it.id }) { p -> ProviderCard(vm, p, isDefault = p.id == ai.defaultProviderId, isFallback = p.id in ai.fallbackProviderIds) }
         item { Button({ add = true }) { Text("Add provider") } }
@@ -52,7 +52,7 @@ fun AiSection(vm: BrowserViewModel) {
                 Row { Text(state.providers.firstOrNull { it.id == id }?.label ?: id, Modifier.weight(1f), fontSize = 13.sp); Text("${t.first} calls · ${t.second} in · ${t.third} out", fontSize = 12.sp) }
             }
             val days = state.usage.map { it.day }.distinct().size
-            if (days > 0) Text("Last $days day(s). “Tokens” are the units AI companies count (about three-quarters of a word each). Cost isn't shown because prices change.", fontSize = 11.sp)
+            if (days > 0) InfoNote(title = "Usage", body = "Last $days day(s). “Tokens” are the units AI companies count (about three-quarters of a word each). Cost isn't shown because prices change.")
             TextButton({ vm.resetUsage() }) { Text("Reset usage") }
         }
     }
@@ -123,7 +123,7 @@ private fun AddProviderDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
                 OutlinedTextField(label, { label = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true)
                 OutlinedTextField(model, { model = it }, label = { Text("Model (you can list models after saving)") }, singleLine = true)
-                Text("“OpenAI-compatible” also covers OpenRouter, Ollama (http://localhost:11434/v1), LM Studio and vLLM.", fontSize = 11.sp)
+                InfoNote(title = "OpenAI-compatible", body = "“OpenAI-compatible” also covers OpenRouter, Ollama (http://localhost:11434/v1), LM Studio and vLLM.")
             }
         },
         confirmButton = { TextButton({ vm.addProvider(kind, label, url, model); onDismiss() }, enabled = url.startsWith("http")) { Text("Add") } },

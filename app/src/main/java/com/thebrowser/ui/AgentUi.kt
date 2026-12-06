@@ -61,7 +61,7 @@ fun AgentsSection(vm: BrowserViewModel) {
     fun copy(t: String) { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Hydrogen", t)); vm.message = "Copied." }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Let an outside AI app (Claude, ChatGPT, Muse or another compatible app) use this browser for you. It is off until you turn it on. It needs a code (called a token) that you create, it only works on this phone unless you allow your Wi-Fi, and every action is recorded below. These apps never see your passwords, can't use private tabs, and buying is blocked by default.", fontSize = 12.sp)
+            InfoNote(title = "Outside AI apps", body = "Let an outside AI app (Claude, ChatGPT, Muse or another compatible app) use this browser for you. It is off until you turn it on. It needs a code (called a token) that you create, it only works on this phone unless you allow your Wi-Fi, and every action is recorded below. These apps never see your passwords, can't use private tabs, and buying is blocked by default.")
             Row(verticalAlignment = Alignment.CenterVertically) { Text(if (ctrl.serverRunning) "On · http://127.0.0.1:${a.port}/mcp" else if (a.enabled) "On, but the port is busy" else "Off", Modifier.weight(1f), fontSize = 14.sp); Switch(a.enabled, { v -> ctrl.updateSettings { it.copy(enabled = v) } }) }
             if (ctrl.paused) Row(verticalAlignment = Alignment.CenterVertically) { Text("Agent control is PAUSED", Modifier.weight(1f), color = Color(0xFFB3261E)); TextButton({ ctrl.resume() }) { Text("Resume") } }
             Button({ ctrl.stopAll() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))) { Text("Stop all agents now") }
@@ -88,7 +88,7 @@ fun AgentsSection(vm: BrowserViewModel) {
         item { Button({ pair = true }) { Text("Pair a new agent") } }
         item {
             Text("Connect", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("For advanced users:\n• Apps that support MCP (a standard way for AI apps to use tools) over the web: use the address above and send the code in the header “Authorization: Bearer <token>”.\n• Claude Desktop (stdio): use agent/hydrogen_mcp_bridge.py with HYDROGEN_URL and HYDROGEN_TOKEN.\n• Phone to phone, or phone to computer, needs the Wi-Fi option above or your own secure tunnel. There is no cloud relay.", fontSize = 12.sp)
+            InfoNote(title = "For advanced users", body = "For advanced users:\n• Apps that support MCP (a standard way for AI apps to use tools) over the web: use the address above and send the code in the header “Authorization: Bearer <token>”.\n• Claude Desktop (stdio): use agent/hydrogen_mcp_bridge.py with HYDROGEN_URL and HYDROGEN_TOKEN.\n• Phone to phone, or phone to computer, needs the Wi-Fi option above or your own secure tunnel. There is no cloud relay.")
         }
         item { Text("Activity log", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
         if (state.agentLog.isEmpty()) item { Text("No agent activity yet.", fontSize = 12.sp) }

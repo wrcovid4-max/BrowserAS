@@ -108,14 +108,14 @@ private fun RunTab(vm: BrowserViewModel) {
     val agent = all.firstOrNull { it.id == sel } ?: all.first()
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("Hydrogen stays a normal browser. Tasks run in the background; nothing opens over your browsing unless you ask or it needs you.", fontSize = 12.sp)
+            InfoNote(title = "How tasks run", body = "Hydrogen stays a normal browser. Tasks run in the background; nothing opens over your browsing unless you ask or it needs you.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { all.forEach { a -> FilterChip(sel == a.id, { sel = a.id }, { Text(a.name) }) } }
             Text(agent.purpose, fontSize = 13.sp); Text("Tools: ${agent.tools.size} · ${if (agent.profile.readOnly) "read-only" else "can interact"} · approvals: ${agent.profile.approvalMode}", fontSize = 11.sp)
             Text(agent.instructions.substringAfter("Known limits:", "").trim().takeIf { it.isNotBlank() }?.let { "Limits: $it" } ?: "", fontSize = 11.sp, color = Color(0xFFE17055))
             OutlinedTextField(goal, { goal = it }, Modifier.fillMaxWidth(), label = { Text("What should it do?") }, minLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(team, { team = it }); Text("Use a team: several helpers each take part of the job and check each other's work", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(withPage, { withPage = it }); Text("Let it read the page I'm on (never in private tabs)", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
-            Text("Sends your goal and what it reads to your chosen AI provider (Settings → AI). Page content is fenced as untrusted; passwords and card numbers are never given to it.", fontSize = 11.sp)
+            InfoNote(title = "What is sent", body = "Sends your goal and what it reads to your chosen AI provider (Settings → AI). Page content is fenced as untrusted; passwords and card numbers are never given to it.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({
                     val tab = state.activeTab
@@ -176,7 +176,7 @@ private fun StudioEditor(vm: BrowserViewModel, d0: AgentDef, close: () -> Unit) 
         item {
             Text("Max steps: ${d.maxSteps}", fontSize = 12.sp); Slider(d.maxSteps.toFloat(), { d = d.copy(maxSteps = it.toInt()) }, valueRange = 3f..40f)
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.verify, { d = d.copy(verify = it) }); Text("Double-check the result before showing it to me", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
-            Text("Purchases are never allowed for custom agents here; payments always need you.", fontSize = 11.sp)
+            InfoNote(title = "Purchases", body = "Purchases are never allowed for custom agents here; payments always need you.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button({ vm.hub.saveAgent(d.copy(profile = d.profile.copy(allowPurchases = false))); close() }) { Text("Save") }; OutlinedButton({ vm.hub.saveAgent(d); vm.hub.start(d, "Test: introduce yourself and list the tools you can use. Do not use any tool.", "single"); close() }) { Text("Save & test") }; TextButton(close) { Text("Cancel") } }
         }
     }
@@ -188,7 +188,7 @@ private fun MemoryTab(vm: BrowserViewModel) {
     var text by remember { mutableStateOf("") }; var scope by remember { mutableStateOf("long") }; var project by remember { mutableStateOf("") }; var err by remember { mutableStateOf<String?>(null) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Only what you approve is remembered. Agents can search it and can ask to add to it (you approve). Secrets, card numbers and passwords are refused. Private tabs never write to memory.", fontSize = 12.sp)
+            InfoNote(title = "Memory", body = "Only what you approve is remembered. Agents can search it and can ask to add to it (you approve). Secrets, card numbers and passwords are refused. Private tabs never write to memory.")
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Add a fact or preference") })
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("long" to "Long-term", "project" to "Project", "session" to "Session").forEach { (s, l) -> FilterChip(scope == s, { scope = s }, { Text(l) }) } }
             if (scope == "project") OutlinedTextField(project, { project = it }, Modifier.fillMaxWidth(), label = { Text("Project name") }, singleLine = true)
@@ -212,7 +212,7 @@ private fun ServicesTab(vm: BrowserViewModel) {
     var tools by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Connect extra tools for your AI helpers, or get a message sent to a web address when a task finishes. Helpers can only use tools you approve, each use asks you first, and anything a tool returns is treated as untrusted. Passwords and keys are stored securely on this phone.", fontSize = 12.sp)
+            InfoNote(title = "Integrations", body = "Connect extra tools for your AI helpers, or get a message sent to a web address when a task finishes. Helpers can only use tools you approve, each use asks you first, and anything a tool returns is treated as untrusted. Passwords and keys are stored securely on this phone.")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(kind == "mcp", { kind = "mcp" }, { Text("MCP server") }); FilterChip(kind == "webhook", { kind = "webhook" }, { Text("Webhook") }) }
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
             OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("HTTPS URL") }, singleLine = true)

@@ -195,7 +195,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
     val s = state.settings
     val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { Column(Modifier.fillMaxWidth()) { Text("Privacy settings", style = MaterialTheme.typography.titleSmall); InfoNote("Blocking trackers, protecting websites and block lists are in the Security section. Website permissions, like camera and location, have their own section.") } }
+        item { TitleWithInfo("Privacy settings", "Blocking trackers, protecting websites and block lists are in the Security section. Website permissions, like camera and location, have their own section.") }
         item { Label("Search engine") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -212,7 +212,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
                 OutlinedButton({ vm.lockPrivate() }) { Text("Lock now") }
                 OutlinedButton({ vm.clearAllPrivate() }) { Text("Clear all private sessions") }
             }
-            InfoNote("Private tabs are erased when you close the last one. They don't save history, cookies, site data or passwords. They don't hide what you do from websites, your Wi-Fi or your internet provider.")
+            InfoNote(title = "Private tabs", body = "Private tabs are erased when you close the last one. They don't save history, cookies, site data or passwords. They don't hide what you do from websites, your Wi-Fi or your internet provider.")
         }
         item { Label("Network speed in the toolbar") }
         item {
@@ -220,20 +220,20 @@ private fun PrivacySection(vm: BrowserViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("off" to "Off", "link" to "Wi-Fi link rate", "measured" to "Measured speed").forEach { (id, l) -> FilterChip(n.mode == id, { vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(mode = id)) } }, { Text(l) }) }
             }
-            InfoNote(when (n.mode) { "link" -> "Shows how fast your phone is connected to your Wi-Fi router. This is not your real internet speed, and nothing is downloaded."; "measured" -> "Downloads a small test file every ${n.intervalSeconds} seconds to measure your real internet speed. The test website can see your IP address, and it uses some data."; else -> "The speed display is off." })
+            InfoNote(title = "Wi-Fi speed", body = when (n.mode) { "link" -> "Shows how fast your phone is connected to your Wi-Fi router. This is not your real internet speed, and nothing is downloaded."; "measured" -> "Downloads a small test file every ${n.intervalSeconds} seconds to measure your real internet speed. The test website can see your IP address, and it uses some data."; else -> "The speed display is off." })
             if (n.mode != "off") SettingSwitch("Only check on Wi-Fi", "Skips the speed check on mobile data so it doesn't use your data plan.", n.wifiOnly, { v -> vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(wifiOnly = v)) } })
             if (n.mode == "measured") OutlinedTextField(n.testUrl, { v -> vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(testUrl = v.trim())) } }, Modifier.fillMaxWidth(), label = { Text("HTTPS test file URL") }, singleLine = true)
             if (vm.netSpeed.detail.isNotBlank() && n.mode != "off") Text(vm.netSpeed.detail, fontSize = 11.sp)
         }
         item { Label("Secure DNS") }
         item {
-            InfoNote("Private DNS hides which websites you look up from other people on the network. Hydrogen follows the Private DNS setting of your phone. You can change it in your phone's network settings, and the Security Check tells you if it is on.")
+            InfoNote(title = "Private DNS", body = "Private DNS hides which websites you look up from other people on the network. Hydrogen follows the Private DNS setting of your phone. You can change it in your phone's network settings, and the Security Check tells you if it is on.")
             OutlinedButton({ runCatching { context.startActivity(AndroidIntent(AndroidSettings.ACTION_WIRELESS_SETTINGS)) } }) { Text("Open network settings") }
         }
         item { Label("Cookies (current Profile)") }
         item { OutlinedButton({ vm.clearCookies(state.activeSpace.profileId) }) { Text("Clear cookies") } }
         item { Label("Always on") }
-        item { InfoNote("Hydrogen always checks for dangerous websites, blocks unsafe content and pop-ups, and asks you before a website uses your camera, microphone or location.") }
+        item { InfoNote(title = "Always on", body = "Hydrogen always checks for dangerous websites, blocks unsafe content and pop-ups, and asks you before a website uses your camera, microphone or location.") }
     }
 }
 
@@ -246,7 +246,7 @@ internal fun GeminiSection(vm: BrowserViewModel) {
     var models by remember { mutableStateOf(emptyList<String>()) }
     var loading by remember { mutableStateOf(false) }
     var modelText by remember(s.geminiModel) { mutableStateOf(s.geminiModel) }
-    InfoNote("Your key is stored safely on this phone. It is never shown again and it is not part of the app.")
+    InfoNote(title = "Your key", body = "Your key is stored safely on this phone. It is never shown again and it is not part of the app.")
     OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true,
         label = { Text(if (hasKey) "Key saved. Paste a new one to replace it" else "Gemini key") }, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +265,7 @@ internal fun GeminiSection(vm: BrowserViewModel) {
             }
         }, enabled = !loading) { Text(if (loading) "Loading…" else "Refresh models") }
     }
-    InfoNote("Hydrogen uses this AI model unless you pick a different one.")
+    InfoNote(title = "Default AI model", body = "Hydrogen uses this AI model unless you pick a different one.")
     LazyColumn(Modifier.heightIn(max = 220.dp)) {
         items(models) { m -> Text(m, Modifier.fillMaxWidth().clickable { modelText = m; vm.updateSettings { it.copy(geminiModel = m) } }.padding(vertical = 8.dp), fontSize = 14.sp) }
     }
@@ -280,7 +280,7 @@ private fun AboutSection(vm: BrowserViewModel) {
     EngineSwitch(vm)
     Text(if (vm.engine.supportsIsolatedProfiles) "Separate profiles: supported" else "Separate Profiles: not available with this browser engine", fontSize = 13.sp)
     Label("Not built yet")
-    InfoNote("Not available yet: some advanced Chrome add-ons, signing in to sync across devices, changing Private DNS inside Hydrogen, and saving article pictures for offline reading.")
+    InfoNote(title = "Not available yet", body = "Not available yet: some advanced Chrome add-ons, signing in to sync across devices, changing Private DNS inside Hydrogen, and saving article pictures for offline reading.")
 }
 
 
@@ -378,7 +378,7 @@ private fun NotesSection(vm: BrowserViewModel) {
 private fun ReadingSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
-    Column(Modifier.fillMaxWidth()) { Text("Saved articles", style = MaterialTheme.typography.titleSmall); InfoNote("You can read saved articles without internet. Pictures in them still need internet.") }
+    TitleWithInfo("Saved articles", "You can read saved articles without internet. Pictures in them still need internet.")
     LazyColumn(Modifier.padding(top = 8.dp)) {
         val list = state.articles.filter { it.profileId == pid }
         if (list.isEmpty()) item { Text("Nothing saved yet.") }
@@ -402,8 +402,8 @@ private fun ExtensionsSection(vm: BrowserViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::installExtension) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
-            Column(Modifier.fillMaxWidth()) { Text("Browser add-ons", style = MaterialTheme.typography.titleSmall); InfoNote("Add-ons are installed from ZIP files. They only run on websites you allow, and never in private tabs. Some advanced Chrome add-on features don't work in Hydrogen.") }
-            if (!vm.engine.supportsContentScripts) InfoNote("Your browser engine can't run add-ons right now. Update \"Android System WebView\" in the Play Store and try again.")
+            TitleWithInfo("Browser add-ons", "Add-ons are installed from ZIP files. They only run on websites you allow, and never in private tabs. Some advanced Chrome add-on features don't work in Hydrogen.")
+            if (!vm.engine.supportsContentScripts) InfoNote(title = "Add-ons unavailable", body = "Your browser engine can't run add-ons right now. Update \"Android System WebView\" in the Play Store and try again.")
             Button({ picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) }, Modifier.padding(vertical = 8.dp), enabled = vm.engine.supportsContentScripts) { Text("Add / update extension (.zip)") }
         }
         items(state.extensions, key = { it.id }) { e ->
@@ -449,7 +449,7 @@ private fun SyncSection(vm: BrowserViewModel) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { status = vm.importSync(context.contentResolver.openInputStream(it)?.bufferedReader()?.readText().orEmpty(), pass) }
     }
-    Text("Local-first, no account. Save a sync file into a folder you already sync (Google Drive, Dropbox, iCloud Drive via Files) and import it on another device. Merging adds missing items; existing items are kept.", fontSize = 12.sp)
+    InfoNote(title = "Sync between devices", body = "Local-first, no account. Save a sync file into a folder you already sync (Google Drive, Dropbox, iCloud Drive via Files) and import it on another device. Merging adds missing items; existing items are kept.")
     Label("What to include")
     @Composable fun toggle(label: String, v: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Switch(v, set); Text(label, Modifier.padding(start = 8.dp), fontSize = 13.sp) }
     toggle("Bookmarks", scope.bookmarks) { scope = scope.copy(bookmarks = it) }
@@ -460,7 +460,7 @@ private fun SyncSection(vm: BrowserViewModel) {
     toggle("Preferences", scope.settings) { scope = scope.copy(settings = it) }
     toggle("Notes (sensitive)", scope.notes) { scope = scope.copy(notes = it) }
     toggle("Browsing history (sensitive)", scope.history) { scope = scope.copy(history = it) }
-    Text("Passwords, cookies, logins and your Gemini key are never included.", fontSize = 11.sp)
+    InfoNote(title = "What is not included", body = "Passwords, cookies, logins and your Gemini key are never included.")
     OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Password for the file (optional, locks the file)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         Button({ exporter.launch("thebrowser-sync.json") }) { Text("Export sync file") }

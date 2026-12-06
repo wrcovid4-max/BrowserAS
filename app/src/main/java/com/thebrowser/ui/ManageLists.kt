@@ -114,10 +114,10 @@ fun ProfilesList(vm: BrowserViewModel) {
     var add by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
-    Text(
-        if (vm.engine.supportsIsolatedProfiles) "Each Profile has its own cookies, storage and logins."
+    InfoNote(
+        title = "Profiles",
+        body = if (vm.engine.supportsIsolatedProfiles) "Each Profile has its own cookies, storage and logins."
         else "Your browser engine can't keep Profiles separate. Update \"Android System WebView\" in the Play Store to add more.",
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     LazyColumn(Modifier.padding(top = HSpace.x3), verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
         items(state.profiles, key = { it.id }) { p ->
@@ -170,7 +170,7 @@ fun RulesList(vm: BrowserViewModel) {
         item {
             HCard {
                 Text("Add routing rule", style = MaterialTheme.typography.titleMedium)
-                InfoNote("Send matching links from other apps, pop-ups and new tabs to a Space. Type example.com for one site, *.example.com for its sub-sites, or *example.com for both. Exceptions always win.")
+                InfoNote(title = "Link rules", body = "Send matching links from other apps, pop-ups and new tabs to a Space. Type example.com for one site, *.example.com for its sub-sites, or *example.com for both. Exceptions always win.")
             OutlinedTextField(
                 pattern, { pattern = it }, Modifier.fillMaxWidth().padding(top = HSpace.x3), label = { Text("Domain pattern") }, singleLine = true,
                 supportingText = { Text("example.com (also www.) · *.example.com (subdomains) · *example.com (both)") },

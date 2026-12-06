@@ -94,24 +94,43 @@ fun HTitleSubtitle(title: String, subtitle: String, modifier: Modifier = Modifie
 }
 
 
-/** A short plain-language description, always visible directly under the setting it explains. */
+/** The (i) button. Every description lives behind it: tap to read, nothing is printed under the setting. */
 @Composable
-fun InfoNote(body: String, modifier: Modifier = Modifier) {
-    Text(body, modifier.padding(top = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = modifier.size(32.dp)) {
+        Icon(Icons.Default.Info, contentDescription = "Information about $title", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(title) },
+        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+    )
 }
 
-/** Descriptions are no longer hidden behind an "i" button; this keeps older call sites showing them as text. */
+/** A standalone description: shown as a small (i) button instead of a line of text. */
 @Composable
-fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) = InfoNote(body, modifier)
+fun InfoNote(body: String, modifier: Modifier = Modifier, title: String = "About this") {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) { InfoIcon(title, body) }
+}
 
-/** A switch with its name and a plain description underneath. */
+/** A heading with its (i) button on the same line. */
+@Composable
+fun TitleWithInfo(title: String, info: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = style)
+        InfoIcon(title, info)
+    }
+}
+
+/** A switch with its name and an (i) button; the description is inside the (i). */
 @Composable
 fun SettingSwitch(title: String, hint: String, checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
     Row(Modifier.fillMaxWidth().padding(vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = HSpace.x3)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            InfoNote(hint)
-        }
+        Text(title, Modifier.weight(1f).padding(end = HSpace.x1), style = MaterialTheme.typography.bodyLarge)
+        InfoIcon(title, hint)
+        Spacer(Modifier.width(HSpace.x1))
         androidx.compose.material3.Switch(checked, onCheckedChange, enabled = enabled)
     }
 }
@@ -119,8 +138,7 @@ fun SettingSwitch(title: String, hint: String, checked: Boolean, onCheckedChange
 @Composable
 fun SettingCard(title: String, info: String, content: @Composable ColumnScope.() -> Unit) {
     HCard {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        InfoNote(info)
+        TitleWithInfo(title, info, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(HSpace.x2))
         content()
     }
