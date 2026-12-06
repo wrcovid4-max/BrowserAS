@@ -374,25 +374,40 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
             modifier = Modifier.fillMaxSize(),
             factory = {
                 (session.view.parent as? android.view.ViewGroup)?.removeView(session.view)
-                // Keep touch handling inside WebView. A Compose pointer-gesture detector
-                // around the entire website competes with page scrolling and causes jank.
-                var maxFingers = 0; var gestureStart = 0L; var startX = 0f; var startY = 0f; var moved = false
+                // Keep gesture tracking lightweight; page scrolling stays entirely in the rendering engine.
+                var maxFingers = 0
+                var gestureStart = 0L
+                var startX = 0f
+                var startY = 0f
+                var moved = false
+                var gestureMode = "off"
                 session.view.setOnTouchListener { view, event ->
-                    when (event.action and android.view.MotionEvent.ACTION_MASK) {
-                        android.view.MotionEvent.ACTION_DOWN -> { vm.hub.onHumanInteraction(); maxFingers = 1; gestureStart = event.eventTime; startX = event.x; startY = event.y; moved = false }
-                        android.view.MotionEvent.ACTION_POINTER_DOWN -> maxFingers = maxOf(maxFingers, if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.ECLAIR) event.pointerCount else 1)
-                        android.view.MotionEvent.ACTION_MOVE -> if (abs(event.x - startX) > 40f || abs(event.y - startY) > 40f) moved = true
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            vm.hub.onHumanInteraction()
+                            gestureMode = vm.state.value.settings.summaryGesture
+                            maxFingers = 1
+                            gestureStart = event.eventTime
+                            startX = event.x
+                            startY = event.y
+                            moved = false
+                        }
+                        android.view.MotionEvent.ACTION_POINTER_DOWN -> if (gestureMode != "off") maxFingers = maxOf(maxFingers, event.pointerCount)
+                        android.view.MotionEvent.ACTION_MOVE -> if (gestureMode != "off" && !moved && (abs(event.x - startX) > 40f || abs(event.y - startY) > 40f)) moved = true
                         android.view.MotionEvent.ACTION_UP -> {
-                            val held = event.eventTime - gestureStart
-                            when (vm.state.value.settings.summaryGesture) {
-                                "three_tap" -> if (maxFingers == 3 && !moved && held < 400) vm.summarisePageNow()
-                                "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
+                            if (gestureMode != "off") {
+                                val held = event.eventTime - gestureStart
+                                when (gestureMode) {
+                                    "three_tap" -> if (maxFingers == 3 && !moved && held < 400) vm.summarisePageNow()
+                                    "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
+                                }
                             }
                             if (maxFingers == 1 && !moved) view.performClick()
                             maxFingers = 0
+                            gestureMode = "off"
                         }
                     }
-                    false // Never consume: WebView must receive the full gesture stream.
+                    false
                 }
                 session.view
             },
