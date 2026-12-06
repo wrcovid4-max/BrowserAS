@@ -3,6 +3,7 @@ package com.thebrowser.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
@@ -271,12 +272,33 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
     val split = if (wide) state.tabs.firstOrNull { it.id == state.splitTabId && it.id != tab?.id } else null
     Row(modifier.fillMaxWidth()) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (tab == null || tab.url.isBlank()) StartPage(vm)
-            else if (tab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
-            else {
-                WebHost(vm, tab)
-                vm.securityBlocks[tab.id]?.let { SecurityInterstitial(vm, tab.id, it) } // covers the page; the engine call stays pending until you choose
+            val showStart = tab == null || tab.url.isBlank()
+            // Smooth Home -> results: the start page fades out while a themed cover fades in, so the empty
+            // web view (black until its first paint) is never visible. The cover lifts once the page has begun to draw.
+            var cover by remember { mutableStateOf(false) }
+            var prev by remember { mutableStateOf(showStart to tab?.id) }
+            val tabKey = tab?.id
+            LaunchedEffect(showStart, tabKey) {
+                if (prev.first && !showStart && prev.second == tabKey) cover = true
+                prev = showStart to tabKey
             }
+            val prog = tabKey?.let { vm.progress[it] } ?: 0
+            LaunchedEffect(cover) { if (cover) { kotlinx.coroutines.delay(6000); cover = false } } // safety net
+            LaunchedEffect(cover, prog >= 45) { if (cover && prog >= 45) { kotlinx.coroutines.delay(350); cover = false } }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showStart,
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(180), targetScale = 0.98f),
+            ) { StartPage(vm) }
+            if (!showStart && tab != null) {
+                if (tab.isPrivate && vm.privateLocked) PrivateLockScreen(vm)
+                else {
+                    WebHost(vm, tab)
+                    vm.securityBlocks[tab.id]?.let { SecurityInterstitial(vm, tab.id, it) } // covers the page; the engine call stays pending until you choose
+                }
+            }
+            LoadingCover(vm, cover)
         }
         if (split != null) {
             Spacer(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)))
@@ -289,6 +311,27 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
                     WebHost(vm, split)
                 }
             }
+        }
+    }
+}
+
+/** Themed placeholder shown while a page from the start page is still starting; fades in quickly and out slowly. */
+@Composable
+private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)),
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+            ThemedBackground(vm, Modifier.matchParentSize())
+            val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "cover")
+            val a by pulse.animateFloat(
+                initialValue = 0.45f, targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+                label = "pulse",
+            )
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
         }
     }
 }
