@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent as AndroidIntent
 import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
@@ -93,6 +94,7 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Downloads -> DownloadsSection(vm)
                         ManageSection.Notes -> NotesSection(vm)
                         ManageSection.Reading -> ReadingSection(vm)
+                        ManageSection.Archive -> ArchiveSection(vm)
                         ManageSection.Extensions -> ExtensionsSection(vm)
                         ManageSection.Sync -> SyncSection(vm)
                         ManageSection.Privacy -> PrivacySection(vm)
@@ -175,18 +177,8 @@ private fun HistorySection(vm: BrowserViewModel) {
         AssistChip({ vm.clearHistory(pid, now - 7 * 86_400_000L) }, { Text("Clear 7 days") })
         AssistChip({ vm.clearHistory(pid, null) }, { Text("Clear all") })
     }
-    val list = state.history.filter { it.profileId == pid && (q.isBlank() || it.title.contains(q, true) || it.url.contains(q, true)) }.take(300)
-    LazyColumn(Modifier.padding(top = 8.dp)) {
-        items(list, key = { it.id }) { h ->
-            Row(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(h.url, inNewTab = true) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(h.title.ifBlank { h.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(h.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton({ vm.deleteHistory(h.id) }) { Icon(Icons.Default.Close, "Delete entry") }
-            }
-        }
-    }
+    val list = state.history.filter { it.profileId == pid && (q.isBlank() || it.title.contains(q, true) || it.url.contains(q, true)) }.sortedByDescending { it.time }.take(300)
+    HistoryTimeline(vm, list)
 }
 
 @Composable
@@ -202,6 +194,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
                 SearchEngines.all.forEach { (id, v) -> FilterChip(s.searchEngine == id, { vm.updateSettings { it.copy(searchEngine = id) } }, { Text(v.first) }) }
             }
         }
+        item { SettingSwitch("Open well-known sites directly", "Typing just a site name, like youtube or gmail, opens that site instead of showing search results. Anything it does not recognise is searched as usual.", s.searchToPage, { v -> vm.updateSettings { it.copy(searchToPage = v) } }) }
         item { SettingSwitch("Search suggestions", "Shows ideas as you type. What you type is sent to your search engine so it can suggest things.", s.searchSuggestions, { v -> vm.updateSettings { it.copy(searchSuggestions = v) } }) }
         item { SettingSwitch("Open links from other apps in a small window", "Links you tap in other apps open in a small pop-up window instead of a full tab.", s.littleWindowForExternal, { v -> vm.updateSettings { it.copy(littleWindowForExternal = v) } }) }
         item { SettingSwitch("Use my wallpaper colours", "Hydrogen takes its colours from your phone's wallpaper.", s.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } }) }
@@ -467,4 +460,40 @@ private fun SyncSection(vm: BrowserViewModel) {
         OutlinedButton({ importer.launch(arrayOf("application/json", "*/*")) }) { Text("Import & merge") }
     }
     status?.let { Text(it, Modifier.padding(top = 8.dp), fontSize = 13.sp) }
+}
+
+
+/** History as a timeline: days as headings, a rail with a dot per visit, entries that fade in. Tap to revisit. */
+@Composable
+private fun HistoryTimeline(vm: BrowserViewModel, list: List<com.thebrowser.core.model.HistoryEntry>) {
+    val zone = java.time.ZoneId.systemDefault()
+    val today = java.time.LocalDate.now(zone)
+    val dayFmt = java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+    val timeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+    val groups = list.groupBy { java.time.Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() }
+    val rail = MaterialTheme.colorScheme.outlineVariant
+    val dot = MaterialTheme.colorScheme.primary
+    LazyColumn(Modifier.padding(top = 8.dp)) {
+        groups.forEach { (day, entries) ->
+            item(key = "day-$day") {
+                Text(when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(dayFmt) }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            }
+            items(entries, key = { it.id }) { h ->
+                val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+                androidx.compose.animation.AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable { vm.manage = null; vm.navigate(h.url, inNewTab = true) }) {
+                        Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.width(2.dp).fillMaxHeight().background(rail))
+                            Box(Modifier.padding(top = 10.dp).size(9.dp).background(dot, androidx.compose.foundation.shape.CircleShape))
+                        }
+                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                            Text(h.title.ifBlank { h.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(java.time.Instant.ofEpochMilli(h.time).atZone(zone).format(timeFmt) + " · " + h.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        IconButton({ vm.deleteHistory(h.id) }) { Icon(Icons.Default.Close, "Delete entry") }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -218,6 +218,18 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     }),
                     decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search or type address", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
                 )
+                // Voice search: the recognised words are put in the address box so they can be corrected before searching.
+                val speech = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+                    val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+                    if (!said.isNullOrBlank()) { address = androidx.compose.ui.text.input.TextFieldValue(said, selection = androidx.compose.ui.text.TextRange(said.length)); runCatching { focus.requestFocus() } }
+                }
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                TextButton(onClick = {
+                    val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say what to search for")
+                    runCatching { speech.launch(i) }.onFailure { vm.message = "No speech recognition app is available on this phone." }
+                }, modifier = Modifier.size(36.dp), contentPadding = PaddingValues(0.dp)) { Text("🎤") }
                 IconButton(onClick = { address = androidx.compose.ui.text.input.TextFieldValue(""); focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
             } else {
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.

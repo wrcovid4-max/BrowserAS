@@ -63,7 +63,7 @@ import kotlin.coroutines.resume
 enum class ManageSection(val label: String) {
     Appearance("Appearance"), Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
     Passwords("Passwords"), Bookmarks("Bookmarks"), Favourites("Favourites"), DefaultApps("Default apps"), History("History"), Downloads("Downloads"), Notes("Notes"),
-    Reading("Reading list"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
+    Reading("Reading list"), Archive("Archive"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)
@@ -247,7 +247,30 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         netSpeed.apply()
         viewModelScope.launch(Dispatchers.IO) { filterManager.rebuild(_state.value.settings.shield.lists) }
         autoUpdateLists()
+        archiveStaleTabs()
     }
+
+    /** Moves tabs that have not been used for the chosen number of days into the Archive (never pinned, favourite, private or the open tab). */
+    fun archiveStaleTabs() {
+        val days = state.value.settings.autoArchiveDays
+        if (days <= 0) return
+        val cutoff = now() - days * 86_400_000L
+        val stale = state.value.tabs.filter { t -> !t.isPrivate && !t.pinned && !t.favourite && t.url.isNotBlank() && t.id != state.value.activeTabId && t.lastActive in 1 until cutoff }
+        if (stale.isEmpty()) return
+        stale.forEach { dropSession(it.id) }
+        val ids = stale.map { it.id }.toSet()
+        update { s -> s.copy(tabs = s.tabs.filter { it.id !in ids }, archived = (stale.map { ClosedTab(it, now()) } + s.archived).take(500)) }
+        message = "${stale.size} unused tab(s) moved to the Archive."
+    }
+
+    fun restoreArchived(tabId: String) {
+        val c = state.value.archived.firstOrNull { it.tab.id == tabId } ?: return
+        val spaceOk = state.value.spaces.any { it.id == c.tab.spaceId }
+        val tab = c.tab.copy(spaceId = if (spaceOk) c.tab.spaceId else state.value.activeSpaceId, lastActive = now())
+        update { it.copy(archived = it.archived.filter { a -> a.tab.id != tabId }, tabs = it.tabs + tab, activeTabId = tab.id, activeSpaceId = tab.spaceId) }
+    }
+
+    fun deleteArchived(tabId: String) = update { it.copy(archived = it.archived.filter { a -> a.tab.id != tabId }) }
 
     private fun profileOf(tab: Tab) = if (tab.isPrivate) privateProfileId else state.value.profileIdOfSpace(tab.spaceId)
 
@@ -751,7 +774,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     // ---- opening links / navigation ----
     fun navigate(input: String, inNewTab: Boolean = false) {
         val s = state.value
-        val url = UrlResolver.resolve(input, s.settings.searchEngine)
+        val url = (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
         if (url.isBlank()) return
         val active = s.activeTab
         if (inNewTab || active == null || active.url.isBlank()) openLink(url, reuseTabId = active?.takeIf { it.url.isBlank() }?.id, private = active?.isPrivate == true && active.url.isBlank())

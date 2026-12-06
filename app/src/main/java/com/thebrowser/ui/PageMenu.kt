@@ -54,6 +54,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
         if (wide) add(MenuItemSpec("Share link") { share() })
         add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
+        add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
         add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
         add(MenuItemSpec("Open PDF…") { pdfOpen() })

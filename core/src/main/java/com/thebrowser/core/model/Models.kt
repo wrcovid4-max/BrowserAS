@@ -382,6 +382,8 @@ data class Settings(
     val neverSavePasswords: List<String> = emptyList(),
     val downloadTreeUri: String? = null,
     val littleWindowForExternal: Boolean = false,
+    val searchToPage: Boolean = true,   // a well-known site name (e.g. "youtube") opens that site directly
+    val autoArchiveDays: Int = 0,       // move tabs unused for this many days into the Archive; 0 = off
     val defaultApps: Map<String, String> = emptyMap(),
     val atcEnabled: Boolean = true,
 )
@@ -396,6 +398,7 @@ data class BrowserState(
     val bookmarks: List<Bookmark> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val closed: List<ClosedTab> = emptyList(),
+    val archived: List<ClosedTab> = emptyList(), // tabs moved out of the way after a period of not being used; searchable and restorable
     val notes: List<Note> = emptyList(),
     val articles: List<SavedArticle> = emptyList(),
     val permissions: List<SitePermission> = emptyList(),

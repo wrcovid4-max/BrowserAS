@@ -124,3 +124,9 @@ Outstanding work:
 - **Build fixes:** stray brace in SecurityUi, `animateFloat` import.
 - **iOS parity audit:** Android already has Home, hidden tabs/compact rail, Spaces, Profiles, Air Traffic, Security centre, reader, PDF, downloads, sync, little windows, DNS and speed chip. No further gaps found in the code compare.
 - Not compiled or device-tested here.
+
+## Android — feature list batch 1 (Dec 2026)
+Added: #5 search-to-page (KnownSites, Settings → search toggle), #7 animated history timeline, #9 automatic inactive-tab archive (Settings → Archive: slider, search, restore), #12 voice search (🎤 in the address box; text editable before searching), #47 archived copy via the Wayback Machine (page menu).
+Appear to exist already (found by code search, not re-tested): #1/#23 per-site changes and hiding elements, #3 Little windows / temporary tabs, #10/#13?/#14 AI and agents, #19 translate, #20 reader, #22 page capture, #24 add to home screen, #29 reading list, #30 shortcuts, #32–#34/#36–#38/#42/#43 protection and security check, #49/#50 autofill.
+Not built yet: #4, #6, #8, #11, #13, #15, #16, #18, #21, #26–#28, #31, #40, #41, #44–#46, #48, #51, #52.
+Not compiled or device-tested here.
