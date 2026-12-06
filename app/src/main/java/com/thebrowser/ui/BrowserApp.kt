@@ -530,12 +530,24 @@ private fun StartPage(vm: BrowserViewModel) {
 
 
 /** Opens the sidebar only after a firm swipe to the right that starts at the screen edge. */
-private fun Modifier.edgeSwipeToOpen(open: () -> Unit): Modifier = this.pointerInput(Unit) {
-    var dx = 0f
-    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
-        onDragStart = { dx = 0f },
-        onDragEnd = { dx = 0f },
-        onDragCancel = { dx = 0f },
-        onHorizontalDrag = { change, delta -> change.consume(); dx += delta; if (dx > 110f) { dx = Float.NEGATIVE_INFINITY; open() } },
-    )
+private fun Modifier.edgeSwipeToOpen(open: () -> Unit): Modifier = this.pointerInput(open) {
+    androidx.compose.foundation.gestures.awaitEachGesture {
+        val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+        var previousX = down.position.x
+        var totalDx = 0f
+        var triggered = false
+
+        do {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            val currentX = change.position.x
+            totalDx += currentX - previousX
+            previousX = currentX
+
+            if (!triggered && totalDx > 110f) {
+                triggered = true
+                open()
+            }
+        } while (change.pressed)
+    }
 }
