@@ -196,7 +196,6 @@ private fun PrivacySection(vm: BrowserViewModel) {
             }
         }
         item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
-        item { Label("Summarise with a gesture") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold").forEach { (id, l) -> FilterChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
@@ -234,7 +233,6 @@ private fun PrivacySection(vm: BrowserViewModel) {
         }
         item { Label("Cookies (current Profile)") }
         item { OutlinedButton({ vm.clearCookies(state.activeSpace.profileId) }) { Text("Clear cookies") } }
-        item { Label("Always on") }
         item { InfoNote(title = "Always on", body = "Hydrogen always checks for dangerous websites, blocks unsafe content and pop-ups, and asks you before a website uses your camera, microphone or location.") }
     }
 }
