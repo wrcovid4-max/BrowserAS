@@ -177,7 +177,7 @@ fun SecuritySection(vm: BrowserViewModel) {
 
         item { H("Sites with protection turned off", "You turned tracking protection off for these sites. Warnings about dangerous sites and bad certificates still work.") }
         item {
-            if (sh.siteOff.isEmpty()) TitleWithInfo("No websites have protection turned off.", "Open a website and tap the lock beside its address to change protection for just that website.") }
+            if (sh.siteOff.isEmpty()) TitleWithInfo("No websites have protection turned off.", "Open a website and tap the lock beside its address to change protection for just that website.")
             sh.siteOff.forEach { h -> Row(verticalAlignment = Alignment.CenterVertically) { Text(h, Modifier.weight(1f)); TextButton({ vm.toggleSiteShield(h) }) { Text("Turn on") } } }
         }
 
