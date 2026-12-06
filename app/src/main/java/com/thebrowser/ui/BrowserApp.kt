@@ -402,7 +402,6 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                                     "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
                                 }
                             }
-                            if (maxFingers == 1 && !moved) view.performClick()
                             maxFingers = 0
                             gestureMode = "off"
                         }
