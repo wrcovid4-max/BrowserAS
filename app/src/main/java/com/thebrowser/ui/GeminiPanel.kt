@@ -145,6 +145,8 @@ fun GeminiPanel(vm: BrowserViewModel) {
     }
 }
 
+// The app's minSdk is 30 (clipboard needs API 11), so this is safe. The suppression only silences the IDE when Gradle has not synced and it wrongly assumes minSdk 1.
+@android.annotation.SuppressLint("NewApi")
 @Composable
 private fun Bubble(m: ChatMessage, streaming: Boolean = false) {
     val context = LocalContext.current
