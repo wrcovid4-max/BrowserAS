@@ -259,7 +259,13 @@ fun TabSwitcher(vm: BrowserViewModel) {
             Column(Modifier.safeDrawingPadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ vm.tabSwitcherOpen = false }) { Icon(Icons.Default.Close, "Close") }
-                    Text("${state.activeSpace.emoji} ${state.activeSpace.name} · ${tabs.size} tabs", Modifier.weight(1f), fontSize = 18.sp)
+                    // One line: "🏠 Home ·" then a sky-blue chip with the tab count.
+                    Text("${state.activeSpace.emoji} ${state.activeSpace.name} ·", Modifier.weight(1f, fill = false), fontSize = 16.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(6.dp))
+                    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = androidx.compose.ui.graphics.Color(0xFF87CEEB)) {
+                        Text("${tabs.size} ${if (tabs.size == 1) "Tab" else "Tabs"}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), fontSize = 14.sp, maxLines = 1, softWrap = false, color = androidx.compose.ui.graphics.Color(0xFF0B2A3C))
+                    }
+                    Spacer(Modifier.weight(1f))
                     TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }) { Text("+ Tab") }
                     TextButton({ vm.tabSwitcherOpen = false; vm.newTab(private = true) }) { Text("+ Private") }
                 }

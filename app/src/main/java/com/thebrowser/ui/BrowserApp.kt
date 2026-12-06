@@ -221,7 +221,8 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             } else {
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
                 if (hasPage) Text(
-                    tab?.url.orEmpty(),
+                    // Show the site name (etc.com), not the full address or a leading "www."; tapping still opens the full URL for editing.
+                    tab?.url.orEmpty().let { u -> runCatching { android.net.Uri.parse(u).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                     style = MaterialTheme.typography.bodyLarge,
