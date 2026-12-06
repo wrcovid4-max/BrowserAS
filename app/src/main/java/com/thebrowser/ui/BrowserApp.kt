@@ -22,18 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
+import androidx.core.net.toUri
+import kotlin.math.abs
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebrowser.BrowserViewModel
-import com.thebrowser.ManageSection
-import com.thebrowser.core.atc.AirTrafficControl
 import com.thebrowser.core.model.Tab
 import kotlinx.coroutines.launch
 
@@ -67,7 +66,7 @@ fun BrowserApp(vm: BrowserViewModel) {
         ThemedBackground(vm, Modifier.matchParentSize())
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Window size class (Material adaptive): expanded width = tablet / desktop / unfolded foldable.
-            val wide = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+            val wide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
             if (vm.standalone) {
                 Column(Modifier.fillMaxSize()) {
                     val tab = state.activeTab
@@ -155,10 +154,10 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                 IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
                 if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
                 if (wide && "back_forward" !in hide) {
-                    IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.Default.ArrowBack, "Back") }
-                    IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.Default.ArrowForward, "Forward") }
+                    IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
                 }
-                AddressField(vm, tab, hasPage, loading, wide, Modifier.weight(1f).widthIn(min = 112.dp))
+                AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp))
                 if (wide) {
                     if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -173,7 +172,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
                 }
             }
-            if (loading) androidx.compose.material3.LinearProgressIndicator(progress = { (vm.progress[id] ?: 0) / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
+            if (loading) LinearProgressIndicator(progress = { (vm.progress[id] ?: 0) / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
             else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (vm.findOpen) FindBar(vm)
         }
@@ -182,7 +181,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
 
 /** Address field: shows the site, security state and reload/stop; tapping it opens the command bar (URL, search and all commands). */
 @Composable
-private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, wide: Boolean, modifier: Modifier) {
+private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     var editing by remember(tab?.id) { mutableStateOf(false) }
     var address by remember(tab?.id, tab?.url) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(tab?.url.orEmpty())) }
@@ -195,7 +194,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
     // Wait until BasicTextField is composed before requesting focus; otherwise the first tap can be lost.
     LaunchedEffect(editing) {
         if (editing) {
-            androidx.compose.runtime.withFrameNanos { }
+            withFrameNanos { }
             runCatching { focus.requestFocus() }
             keyboard?.show()
         }
@@ -226,9 +225,8 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
                     if (!said.isNullOrBlank()) { address = androidx.compose.ui.text.input.TextFieldValue(said, selection = androidx.compose.ui.text.TextRange(said.length)); runCatching { focus.requestFocus() } }
                 }
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                TextButton(onClick = {
-                    val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                TextButton(onClick = {
+                    val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say what to search for")
                     runCatching { speech.launch(i) }.onFailure { vm.message = "No speech recognition app is available on this phone." }
@@ -238,7 +236,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                 // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
                 if (hasPage) Text(
                     // Show the site name (etc.com), not the full address or a leading "www."; tapping still opens the full URL for editing.
-                    tab?.url.orEmpty().let { u -> runCatching { android.net.Uri.parse(u).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
+                    tab?.url.orEmpty().let { u -> runCatching { u.toUri().host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
                     Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                     style = MaterialTheme.typography.bodyLarge,
@@ -373,17 +371,18 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 // Keep touch handling inside WebView. A Compose pointer-gesture detector
                 // around the entire website competes with page scrolling and causes jank.
                 var maxFingers = 0; var gestureStart = 0L; var startX = 0f; var startY = 0f; var moved = false
-                session.view.setOnTouchListener { _, event ->
+                session.view.setOnTouchListener { view, event ->
                     when (event.action and android.view.MotionEvent.ACTION_MASK) {
                         android.view.MotionEvent.ACTION_DOWN -> { vm.hub.onHumanInteraction(); maxFingers = 1; gestureStart = event.eventTime; startX = event.x; startY = event.y; moved = false }
                         android.view.MotionEvent.ACTION_POINTER_DOWN -> maxFingers = maxOf(maxFingers, if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.ECLAIR) event.pointerCount else 1)
-                        android.view.MotionEvent.ACTION_MOVE -> if (Math.abs(event.x - startX) > 40f || Math.abs(event.y - startY) > 40f) moved = true
+                        android.view.MotionEvent.ACTION_MOVE -> if (abs(event.x - startX) > 40f || abs(event.y - startY) > 40f) moved = true
                         android.view.MotionEvent.ACTION_UP -> {
                             val held = event.eventTime - gestureStart
                             when (vm.state.value.settings.summaryGesture) {
                                 "three_tap" -> if (maxFingers == 3 && !moved && held < 400) vm.summarisePageNow()
                                 "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
                             }
+                            if (maxFingers == 1 && !moved) view.performClick()
                             maxFingers = 0
                         }
                     }
