@@ -236,7 +236,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                     color = cs.onSurfaceVariant,
                 )
             }
-            if (wide) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
+            if (!editing) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
             if (!editing) IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
                 Icon(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", Modifier.size(HSize.icon))

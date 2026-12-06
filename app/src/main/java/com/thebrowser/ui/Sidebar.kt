@@ -80,7 +80,7 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
             FilledTonalButton({ vm.newTab(); onNavigate() }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Default.Add, null); if (!compact) { Spacer(Modifier.width(4.dp)); Text("New tab") }
             }
-            if (!compact) FilledTonalButton({ vm.newTab(private = true); onNavigate() }, contentPadding = PaddingValues(horizontal = 10.dp)) { Icon(Icons.Default.Lock, "New private tab") }
+            if (!compact) FilledTonalButton({ vm.openPrivateWindow(); onNavigate() }, contentPadding = PaddingValues(horizontal = 10.dp)) { Icon(Icons.Default.Lock, "New private tab") }
             if (!compact) FilledTonalButton({ vm.commandBarOpen = true; onNavigate() }, contentPadding = PaddingValues(horizontal = 10.dp)) { Icon(Icons.Default.Search, "Search tabs") }
         }
 

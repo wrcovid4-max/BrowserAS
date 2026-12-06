@@ -116,3 +116,11 @@ Outstanding work:
 - **Home → results:** start page fades out, a themed pulsing cover hides the empty black web view until the page starts drawing, then fades away.
 - **Agents settings:** audited — every control is consumed by AgentController/Safety. Greyed out when the engine cannot run page scripts (Firefox) and for OAuth connectors that are not built. New: port, allowed-sites list, keep screen on, approval wait time, banner duration, log size, default code expiry and permissions, auto-pause can be turned off, one-tap name and permission presets (Muse, Claude Duet, GPT Dots), copy address / header / Claude Desktop setup.
 - Not compiled or device-tested here.
+
+## Android — Private window, fonts, Wi-Fi speed (Dec 2026)
+- **Private window:** "+ Private", "New private window", the sidebar button, Shift+N and the launcher shortcut now open `PrivateWindowActivity` in its own task (its own card in Recents / own multi-window pane). Throw-away profile erased on close, FLAG_SECURE, no password saving, own start page titled "Private Tab" with no recents and a plain-language explanation. Needs a WebView with isolated profiles.
+- **Fonts:** Settings → Appearance → Font (Google Sans Flex default, Roboto, Inter, Open Sans, Poppins, Montserrat, Nunito, Condensed, Light, Serif, Lora, Merriweather, Monospace, JetBrains Mono, Casual, Cursive). Applies to Hydrogen's own interface, not websites.
+- **Wi-Fi speed:** the toolbar chip was only drawn on wide screens, so it never appeared on phones; now shown on every width. Link-rate mode falls back to WifiManager (ACCESS_WIFI_STATE added).
+- **Build fixes:** stray brace in SecurityUi, `animateFloat` import.
+- **iOS parity audit:** Android already has Home, hidden tabs/compact rail, Spaces, Profiles, Air Traffic, Security centre, reader, PDF, downloads, sync, little windows, DNS and speed chip. No further gaps found in the code compare.
+- Not compiled or device-tested here.

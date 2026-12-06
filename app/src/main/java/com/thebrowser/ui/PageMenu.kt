@@ -59,7 +59,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         add(MenuItemSpec("Open PDF…") { pdfOpen() })
     }
     val tabs = buildList {
-        add(MenuItemSpec("New private tab") { vm.newTab(private = true) })
+        add(MenuItemSpec("New private window") { vm.openPrivateWindow() })
         if (state.tabs.any { it.isPrivate }) add(MenuItemSpec("Lock private tabs") { vm.lockPrivate() })
         add(MenuItemSpec("Reopen closed tab") { vm.reopenClosed() })
         add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })

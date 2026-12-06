@@ -73,7 +73,7 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra("query")?.let(vm::handleSharedText)
             Intent.ACTION_PROCESS_TEXT -> i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.let(vm::askGeminiAbout)
             ACTION_NEW_TAB -> vm.newTab()
-            ACTION_NEW_PRIVATE_TAB -> vm.newTab(private = true)
+            ACTION_NEW_PRIVATE_TAB -> vm.openPrivateWindow()
             ACTION_ASK_GEMINI -> vm.geminiOpen = true
             ACTION_SWITCH_SPACE -> i.getStringExtra("spaceId")?.let(vm::switchSpace)
         }

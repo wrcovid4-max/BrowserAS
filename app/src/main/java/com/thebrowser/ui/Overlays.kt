@@ -72,7 +72,7 @@ fun CommandBar(vm: BrowserViewModel) {
         val commands = listOf(
             Cmd("New tab") { vm.newTab(openCommandBar = false); close() },
             Cmd("Reopen closed tab") { vm.reopenClosed(); close() },
-            Cmd("New private tab", "Private browsing") { vm.newTab(private = true); close() },
+            Cmd("New private window", "Private browsing") { vm.openPrivateWindow(); close() },
             Cmd("Reader view") { vm.openReader(); close() },
             Cmd("Tab switcher") { vm.captureThumbs(); vm.tabSwitcherOpen = true; close() },
             Cmd("Find in page") { vm.findOpen = true; close() },
@@ -267,7 +267,7 @@ fun TabSwitcher(vm: BrowserViewModel) {
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }) { Text("+ Tab") }
-                    TextButton({ vm.tabSwitcherOpen = false; vm.newTab(private = true) }) { Text("+ Private") }
+                    TextButton({ vm.tabSwitcherOpen = false; vm.openPrivateWindow() }) { Text("+ Private") }
                 }
                 LazyVerticalGrid(GridCells.Adaptive(160.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     gridItems(tabs, key = { it.id }) { t ->

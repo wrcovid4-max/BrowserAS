@@ -805,6 +805,15 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
 
     fun askGeminiAbout(text: String) { geminiOpen = true; geminiPrefill = text }
 
+    /** Opens a totally separate Private window (its own task) instead of adding a private tab to this window. */
+    fun openPrivateWindow() {
+        if (!engine.supportsIsolatedProfiles) { message = "Private windows need a newer \"Android System WebView\". Please update it in the Play Store."; return }
+        app.startActivity(
+            Intent(app, PrivateWindowActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+        )
+    }
+
     fun openInLittleWindow(url: String) {
         app.startActivity(
             Intent(app, LittleActivity::class.java).putExtra(LittleActivity.EXTRA_URL, url)
@@ -1320,7 +1329,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         val shift = e.isShiftPressed
         return when (e.keyCode) {
             KeyEvent.KEYCODE_T -> { if (shift) reopenClosed() else newTab(); true }
-            KeyEvent.KEYCODE_N -> { if (shift) newTab(private = true); shift }
+            KeyEvent.KEYCODE_N -> { if (shift) openPrivateWindow(); shift }
             KeyEvent.KEYCODE_W -> { state.value.activeTabId?.let(::closeTab); true }
             KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_K -> { commandBarOpen = true; true }
             KeyEvent.KEYCODE_R -> { reload(); true }

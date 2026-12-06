@@ -79,6 +79,6 @@ fun TheBrowserTheme(vm: BrowserViewModel, content: @Composable () -> Unit) {
         else -> lightScheme(accent)
     }
     CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
-        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.standard(), shapes = HydrogenShapes, typography = HydrogenTypography, content = content)
+        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.standard(), shapes = HydrogenShapes, typography = remember(t.fontFamily) { typographyFor(t.fontFamily) }, content = content)
     }
 }

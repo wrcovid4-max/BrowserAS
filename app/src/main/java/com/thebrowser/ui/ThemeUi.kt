@@ -89,6 +89,11 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 listOf("system", "light", "dark").forEach { mode -> FilterChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
         } }
+        item { SettingCard("Font", "Choose the font Hydrogen uses for its own menus, settings and tabs. It does not change the fonts on websites. Some fonts are downloaded by Google Play services the first time you pick them; until then the default font is shown.") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                HydrogenFonts.forEach { (id, label, family) -> FilterChip(t.fontFamily == id, { set { v -> v.copy(fontFamily = id) } }, { Text(label, fontFamily = family) }) }
+            }
+        } }
         item { SettingCard("Wallpaper colours", "Material You can derive Hydrogen's accent from the Android wallpaper on supported devices. Turn it off to use the accent colour selected below.") {
             SettingSwitch("Use my wallpaper colours", "Hydrogen takes its colours from your phone's wallpaper.", state.settings.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } })
         } }

@@ -226,6 +226,7 @@ data class ThemeSettings(
     val applyToSidebar: Boolean = true,
     val useSpaceColour: Boolean = false,
     val accentArgb: Long = 0L,        // 0 = follow Space / wallpaper colours
+    val fontFamily: String = "default", // see HydrogenFonts in the UI: default | roboto | condensed | light | serif | mono | casual | cursive | inter | poppins …
 )
 
 /** Network speed chip in the toolbar. mode: off | link (Wi-Fi link rate, Android) | measured (active test). */

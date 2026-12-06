@@ -33,7 +33,8 @@ class NetSpeedMonitor(private val vm: BrowserViewModel) {
         if (caps == null) { label = "offline"; detail = "No network"; return }
         if (s.wifiOnly && !wifi) { label = "not Wi-Fi"; detail = "Speed shown only on Wi-Fi (setting)"; return }
         if (s.mode == "link") {
-            val info = caps.transportInfo as? WifiInfo
+            @Suppress("DEPRECATION") val info = (caps.transportInfo as? WifiInfo)?.takeIf { it.linkSpeed > 0 }
+                ?: runCatching { vm.getApplication<android.app.Application>().applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.connectionInfo }.getOrNull()
             val mbps = info?.linkSpeed ?: -1
             if (mbps > 0) { label = "$mbps Mbps"; detail = "Wi-Fi link rate (maximum the radio negotiated, not your internet speed)" } else { label = "—"; detail = "Link rate unavailable on this connection" }
             return
