@@ -109,10 +109,19 @@ fun InfoIcon(title: String, body: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A standalone description: shown as a small (i) button instead of a line of text. */
+/** A setting/feature label with its (i) button kept on the same horizontal line. */
 @Composable
 fun InfoNote(body: String, modifier: Modifier = Modifier, title: String = "About this") {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) { InfoIcon(title, body) }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f).padding(end = HSpace.x2),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        InfoIcon(title, body)
+    }
 }
 
 /** A heading with its (i) button on the same line. */
