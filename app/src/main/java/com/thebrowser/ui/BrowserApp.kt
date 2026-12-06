@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -531,23 +532,30 @@ private fun StartPage(vm: BrowserViewModel) {
 
 /** Opens the sidebar only after a firm swipe to the right that starts at the screen edge. */
 private fun Modifier.edgeSwipeToOpen(open: () -> Unit): Modifier = this.pointerInput(open) {
-    androidx.compose.foundation.gestures.awaitEachGesture {
-        val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
-        var previousX = down.position.x
-        var totalDx = 0f
-        var triggered = false
+    var totalDx = 0f
+    var triggered = false
 
-        do {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            val currentX = change.position.x
-            totalDx += currentX - previousX
-            previousX = currentX
-
-            if (!triggered && totalDx > 110f) {
-                triggered = true
-                open()
+    detectDragGestures(
+        onDragStart = {
+            totalDx = 0f
+            triggered = false
+        },
+        onDragEnd = {
+            totalDx = 0f
+            triggered = false
+        },
+        onDragCancel = {
+            totalDx = 0f
+            triggered = false
+        },
+        onDrag = { _, dragAmount ->
+            if (!triggered) {
+                totalDx += dragAmount.x
+                if (totalDx > 110f) {
+                    triggered = true
+                    open()
+                }
             }
-        } while (change.pressed)
-    }
+        }
+    )
 }
