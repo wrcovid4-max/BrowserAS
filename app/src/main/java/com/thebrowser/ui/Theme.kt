@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebrowser.BrowserViewModel
 
-/** Space colour choices (muted). Saved Spaces keep whatever colour they already have. */
+/** Space color choices (muted). Saved Spaces keep whatever color they already have. */
 val SpaceColors = listOf(0xFF0F7B76, 0xFF3F6FD1, 0xFF2E8B57, 0xFFB7791F, 0xFFC2570C, 0xFFB3261E, 0xFF7A4F9E, 0xFF5B6666)
 val SpaceEmojis = listOf("🏠", "💼", "🎓", "🛒", "🎮", "🔬", "✈️", "💡")
 
@@ -54,8 +54,8 @@ private fun darkScheme(accent: Color): ColorScheme {
 
 /**
  * Hydrogen theme: neutral surfaces, one accent, Roboto type scale, 12/16/20dp corners, standard (not bouncy) motion.
- * Accent order: the colour you pick in Appearance, then the Space colour if "tint by Space" is on, then Hydrogen teal.
- * Material You wallpaper colours are used only when you switch them on in Appearance.
+ * Accent order: the color you pick in Appearance, then the Space color if "tint by Space" is on, then Hydrogen teal.
+ * Material You wallpaper colors are used only when you switch them on in Appearance.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
