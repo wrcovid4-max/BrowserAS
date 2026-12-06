@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +67,28 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.back()
     }
 
+    // Full screen while scrolling (Appearance): bars go away on scroll down and come back on scroll up.
+    val chromeShown = !(state.settings.immersiveScroll && vm.chromeHidden)
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(chromeShown) {
+        var c: android.content.Context = hostView.context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        (c as? android.app.Activity)?.window?.let { w ->
+            val ctl = androidx.core.view.WindowCompat.getInsetsController(w, hostView)
+            ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (chromeShown) ctl.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) else ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    LaunchedEffect(state.settings.immersiveScroll, state.activeTab?.id, vm.commandBarOpen, vm.manage) { vm.chromeHidden = false }
+    // Screenshots can be turned off in Settings → Privacy. This also hides the browser in the Recents preview.
+    LaunchedEffect(state.settings.allowScreenshots) {
+        var c: android.content.Context = hostView.context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        (c as? android.app.Activity)?.window?.let { w ->
+            if (state.settings.allowScreenshots) w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         ThemedBackground(vm, Modifier.matchParentSize())
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -82,8 +105,10 @@ fun BrowserApp(vm: BrowserViewModel) {
                         Sidebar(vm, compact = state.settings.sidebarCompact, onNavigate = {})
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (state.settings.tabLayout == "horizontal") TabStrip(vm)
-                        TopBar(vm, wide = true, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
+                        if (chromeShown) {
+                            if (state.settings.tabLayout == "horizontal") TabStrip(vm)
+                            TopBar(vm, wide = true, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
+                        }
                         WebArea(vm, wide = true, modifier = Modifier.weight(1f))
                     }
                     if (vm.geminiOpen) {
@@ -95,16 +120,25 @@ fun BrowserApp(vm: BrowserViewModel) {
                 val scope = rememberCoroutineScope()
                 ModalNavigationDrawer(
                     drawerState = drawer,
+                    gesturesEnabled = drawer.currentValue == DrawerValue.Open, // closing by swipe only; opening needs the button or the edge handle below
                     drawerContent = {
                         ModalDrawerSheet(Modifier.width(300.dp)) {
                             Sidebar(vm, compact = false, onNavigate = { scope.launch { drawer.close() } })
                         }
                     },
                 ) {
-                    Column(Modifier.fillMaxSize()) {
-                        if (state.settings.tabLayout == "horizontal") TabStrip(vm)
-                        TopBar(vm, wide = false, onMenu = { scope.launch { drawer.open() } })
-                        WebArea(vm, wide = false, modifier = Modifier.weight(1f))
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            androidx.compose.animation.AnimatedVisibility(chromeShown, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
+                                Column {
+                                    if (state.settings.tabLayout == "horizontal") TabStrip(vm)
+                                    TopBar(vm, wide = false, onMenu = { scope.launch { drawer.open() } })
+                                }
+                            }
+                            WebArea(vm, wide = false, modifier = Modifier.weight(1f))
+                        }
+                        // Deliberate gesture only: a firm swipe right from the left edge opens the sidebar.
+                        Box(Modifier.align(Alignment.CenterStart).width(18.dp).fillMaxHeight(0.5f).edgeSwipeToOpen { scope.launch { drawer.open() } })
                     }
                 }
                 if (vm.geminiOpen) {
@@ -237,23 +271,22 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                 }, modifier = Modifier.size(36.dp), contentPadding = PaddingValues(0.dp)) { Text("🎤") }
                 IconButton(onClick = { address = androidx.compose.ui.text.input.TextFieldValue(""); focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Clear address") }
             } else {
-                // Keep the full address accessible on narrow screens; pan horizontally rather than truncating.
-                if (hasPage) Text(
-                    // Show the site name (etc.com), not the full address or a leading "www."; tapping still opens the full URL for editing.
-                    tab?.url.orEmpty().let { u -> runCatching { u.toUri().host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
-                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = cs.onSurface,
-                ) else Text(
-                    "Search or type address",
-                    Modifier.weight(1f),
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.onSurfaceVariant,
-                )
+                Column(Modifier.weight(1f)) {
+                    if (hasPage) Text(
+                        // Site name (etc.com), not the full address or a leading "www."; tapping still opens the full URL for editing.
+                        tab?.url.orEmpty().let { u -> runCatching { u.toUri().host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
+                        Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyLarge, color = cs.onSurface,
+                    ) else Text(
+                        "Search or type address", Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                    )
+                    // The speed sits under the name so the address keeps the full width.
+                    if ("speed" !in vm.state.value.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
+                        Text(l, Modifier.clickable(onClick = vm.netSpeed::retest), fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1, color = cs.onSurfaceVariant)
+                    }
+                }
             }
-            if (!editing && "speed" !in vm.state.value.settings.toolbarHidden) vm.netSpeed.label?.let { l -> Text(l, Modifier.clickable(onClick = vm.netSpeed::retest).padding(horizontal = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1) }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
             if (!editing) IconButton(onClick = { if (loading) vm.stopLoading() else vm.reload() }, modifier = Modifier.size(HSize.touch), enabled = hasPage) {
                 Icon(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", Modifier.size(HSize.icon))
@@ -375,6 +408,16 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
             factory = {
                 (session.view.parent as? android.view.ViewGroup)?.removeView(session.view)
                 // Keep gesture tracking lightweight; page scrolling stays entirely in the rendering engine.
+                session.view.overScrollMode = android.view.View.OVER_SCROLL_NEVER // no stretch/glow redraw while scrolling
+                session.view.setOnScrollChangeListener { _, _, y, _, oy ->
+                    val st = vm.state.value.settings
+                    if (!st.immersiveScroll) { if (vm.chromeHidden) vm.chromeHidden = false }
+                    else if (System.currentTimeMillis() - vm.chromeToggledAt > 450) { // ignore the content shift caused by the bars moving
+                        val dy = y - oy
+                        val want = when { y <= 8 -> false; dy > 14 -> true; dy < -14 -> false; else -> vm.chromeHidden }
+                        if (want != vm.chromeHidden) { vm.chromeHidden = want; vm.chromeToggledAt = System.currentTimeMillis() }
+                    }
+                }
                 var maxFingers = 0
                 var gestureStart = 0L
                 var startX = 0f
@@ -479,4 +522,16 @@ private fun StartPage(vm: BrowserViewModel) {
             }
         }
     }
+}
+
+
+/** Opens the sidebar only after a firm swipe to the right that starts at the screen edge. */
+private fun Modifier.edgeSwipeToOpen(open: () -> Unit): Modifier = this.pointerInput(Unit) {
+    var dx = 0f
+    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+        onDragStart = { dx = 0f },
+        onDragEnd = { dx = 0f },
+        onDragCancel = { dx = 0f },
+        onHorizontalDrag = { change, delta -> change.consume(); dx += delta; if (dx > 110f) { dx = Float.NEGATIVE_INFINITY; open() } },
+    )
 }

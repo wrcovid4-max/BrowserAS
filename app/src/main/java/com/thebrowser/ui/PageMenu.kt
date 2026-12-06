@@ -146,6 +146,32 @@ private fun MenuItemTitle(m: MenuItemSpec, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (m.enabled) 1f else 0.62f),
         )
-        m.reason?.let { InfoIcon(m.label, it) }
+        InfoIcon(m.label, menuInfo(m.label))
     }
+}
+
+
+/** What each menu command does. Always available behind the (i), whether or not a website is open. */
+private fun menuInfo(label: String): String = when {
+    label.startsWith("Hide Distracting") -> "Tap parts of a page you don't want to see, like banners, pop-ups or side panels, and they stay hidden on that website next time. You can bring them back any time."
+    label.startsWith("Show hidden") -> "Shows the parts of this website you hid earlier, or hides them again. Works on the website that is open."
+    label == "Find in page" -> "Search for a word or phrase on the page you are reading and jump between the matches."
+    label == "Reader view" -> "Shows the article in a clean, simple layout with bigger text and no clutter. You can change the text size and background."
+    label == "Save for offline reading" -> "Saves a copy of the page text to your Reading list so you can read it later without internet."
+    label == "Clip to research note" -> "Adds the selected text, or the page, with its address to a research note so you can collect what you find."
+    label == "Print page" -> "Prints the page or saves it as a PDF using your phone's print options."
+    label == "Share link" -> "Sends the address of this page to another app or person, with tracking parts removed."
+    label == "Open in Little window" -> "Opens this page in a small floating window next to your other apps, so you can keep reading while you do something else."
+    label == "View archived copy" -> "Opens the saved copy of this page from the Internet Archive (Wayback Machine). Useful if the page changed or disappeared."
+    label.startsWith("Add to home screen") -> "Adds this website to your phone's home screen like an app. It opens in its own window."
+    label == "Split view" -> "Shows two pages side by side on a wide screen."
+    label.startsWith("Open PDF") -> "Opens a PDF file from your phone so you can read, search and mark it up."
+    label == "New private window" -> "Opens a separate Private window that doesn't remember history, cookies or searches. Closing it erases everything."
+    label == "Lock private tabs" -> "Locks your private tabs behind your phone's screen lock so nobody else can open them."
+    label == "Reopen closed tab" -> "Brings back the tab you closed most recently."
+    label == "Downloads" -> "Shows files you downloaded and lets you open, share or delete them."
+    label == "Ask Gemini" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
+    label.startsWith("Security") -> "Shows what Hydrogen blocked, checks your security settings and lets you change how strongly you are protected."
+    label == "Settings" -> "All of the browser's settings: appearance, privacy, AI, agents, sync and more."
+    else -> "Opens $label."
 }

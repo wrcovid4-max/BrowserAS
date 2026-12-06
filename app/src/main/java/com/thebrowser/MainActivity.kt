@@ -74,6 +74,10 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_PROCESS_TEXT -> i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.let(vm::askGeminiAbout)
             ACTION_NEW_TAB -> vm.newTab()
             ACTION_NEW_PRIVATE_TAB -> vm.openPrivateWindow()
+            ACTION_SEARCH -> { vm.commandBarOpen = true }
+            ACTION_HISTORY -> vm.manage = ManageSection.History
+            ACTION_DOWNLOADS -> vm.manage = ManageSection.Downloads
+            ACTION_READING -> vm.manage = ManageSection.Reading
             ACTION_ASK_GEMINI -> vm.geminiOpen = true
             ACTION_SWITCH_SPACE -> i.getStringExtra("spaceId")?.let(vm::switchSpace)
         }
@@ -108,6 +112,10 @@ class MainActivity : FragmentActivity() {
         const val ACTION_NEW_TAB = "com.thebrowser.NEW_TAB"
         const val ACTION_NEW_PRIVATE_TAB = "com.thebrowser.NEW_PRIVATE_TAB"
         const val ACTION_ASK_GEMINI = "com.thebrowser.ASK_GEMINI"
+        const val ACTION_SEARCH = "com.thebrowser.SEARCH"
+        const val ACTION_HISTORY = "com.thebrowser.HISTORY"
+        const val ACTION_DOWNLOADS = "com.thebrowser.DOWNLOADS"
+        const val ACTION_READING = "com.thebrowser.READING"
         const val ACTION_SWITCH_SPACE = "com.thebrowser.SWITCH_SPACE"
     }
 }

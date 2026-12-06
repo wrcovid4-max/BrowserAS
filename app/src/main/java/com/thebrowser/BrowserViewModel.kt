@@ -88,6 +88,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var commandBarOpen by mutableStateOf(false)
     var geminiOpen by mutableStateOf(false)
     var geminiPrefill by mutableStateOf<String?>(null)
+    var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
+    var chromeToggledAt = 0L
     var linkMenu by mutableStateOf<String?>(null)      // a long-pressed link, waiting for a choice
     var linkPreview by mutableStateOf<String?>(null)   // a link shown in the preview overlay
     var findOpen by mutableStateOf(false)

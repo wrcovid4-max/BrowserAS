@@ -385,6 +385,8 @@ data class Settings(
     val linkPreviews: Boolean = true,     // long-press a link: preview it in a small overlay
     val summaryGesture: String = "off",   // off | three_tap | two_long: a touch gesture that summarises the page
     val toolbarHidden: List<String> = emptyList(), // toolbar buttons the user turned off: home, back_forward, engine, ai, bookmark, speed
+    val immersiveScroll: Boolean = false, // hide the toolbar, tabs and status bar while scrolling down; they return when scrolling up
+    val allowScreenshots: Boolean = true,  // off = Android blocks screenshots and screen recording of the browser
     val searchToPage: Boolean = true,   // a well-known site name (e.g. "youtube") opens that site directly
     val autoArchiveDays: Int = 0,       // move tabs unused for this many days into the Archive; 0 = off
     val defaultApps: Map<String, String> = emptyMap(),

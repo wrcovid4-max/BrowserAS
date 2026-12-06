@@ -89,6 +89,9 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 listOf("system", "light", "dark").forEach { mode -> FilterChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
         } }
+        item { SettingCard("Full screen while scrolling", "When this is on, the address bar, tabs and the status bar slide out of the way as you scroll down a page, so you see more of it. Scroll back up a little, or reach the top of the page, and they return. Swipe from the top edge of the screen to see the status bar for a moment.") {
+            SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })
+        } }
         item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, the engine name, AI and the star only show on wide screens.") {
             val hidden = state.settings.toolbarHidden
             listOf("home" to "Home", "back_forward" to "Back and forward", "engine" to "Engine name", "ai" to "AI button", "bookmark" to "Bookmark star", "speed" to "Wi-Fi speed").forEach { (id, label) ->

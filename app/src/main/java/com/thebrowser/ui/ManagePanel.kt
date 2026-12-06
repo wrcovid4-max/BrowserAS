@@ -189,6 +189,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
     val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { TitleWithInfo("Privacy settings", "Blocking trackers, protecting websites and block lists are in the Security section. Website permissions, like camera and location, have their own section.") }
+        item { SettingSwitch("Allow screenshots", "When this is off, Android blocks screenshots and screen recordings of the browser, and the browser looks blank in your recent apps. Turn it off to keep what you are reading private.", s.allowScreenshots, { v -> vm.updateSettings { it.copy(allowScreenshots = v) } }) }
         item { Label("Search engine") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
