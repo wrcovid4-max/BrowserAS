@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -255,7 +254,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             keyboard?.show()
         }
     }
-    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(HSize.touch), shape = RoundedCornerShape(HRadius.control), color = cs.surfaceVariant) {
+    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(HSize.touch), shape = androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control), color = cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
             if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true
@@ -316,11 +315,11 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
 @Composable
 internal fun TabCounter(count: Int, onClick: () -> Unit) {
     Box(
-        Modifier.size(HSize.touch).clip(RoundedCornerShape(HRadius.control)).clickable(onClick = onClick)
+        Modifier.size(HSize.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control)).clickable(onClick = onClick)
             .semantics { contentDescription = "$count tabs. Open tab switcher" },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
             Text("$count", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp))
         }
     }
@@ -505,7 +504,7 @@ private fun StartPage(vm: BrowserViewModel) {
         val homeFocus = remember { FocusRequester() }
         val homeKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         val homeFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
-        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().height(56.dp)) {
             Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Search, null)
