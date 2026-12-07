@@ -159,9 +159,9 @@ fun SettingCard(title: String, info: String, content: @Composable ColumnScope.()
 
 /** A selectable chip whose chosen state is obvious in light and dark mode: filled with the accent colour and a check mark. */
 @Composable
-fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, enabled: Boolean = true) {
+fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     FilterChip(
-        selected = selected, onClick = onClick, label = label, enabled = enabled,
+        selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
         leadingIcon = if (selected) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
