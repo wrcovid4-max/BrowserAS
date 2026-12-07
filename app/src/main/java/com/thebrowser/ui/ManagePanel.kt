@@ -42,7 +42,11 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
     val sections = ManageSection.values()
     var sectionMenuOpen by remember { mutableStateOf(false) }
     var settingsQuery by remember { mutableStateOf("") }
-    Dialog(onDismissRequest = { vm.manage = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // decorFitsSystemWindows = false lets safeDrawingPadding handle the keyboard, so the header and the search box stay put
+    // and the list shrinks, instead of the whole window sliding up with its top cut off.
+    Dialog(onDismissRequest = { vm.manage = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        SideEffect { dialogWindow?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(
