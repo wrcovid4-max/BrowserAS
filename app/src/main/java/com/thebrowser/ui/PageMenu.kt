@@ -2,6 +2,7 @@ package com.thebrowser.ui
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -44,37 +45,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         Unit
     }
 
-    val page = buildList {
-        add(MenuItemSpec("Hide Distracting Items", hasPage && vm.engine.supportsContentScripts, if (!hasPage) "Open a website first." else if (!vm.engine.supportsContentScripts) "This browser engine can't run the page tools this needs." else null) { vm.startHideMode() })
-        if (hidden > 0) add(MenuItemSpec("Show hidden items ($hidden)") { tab?.url?.let { AirTrafficControl.hostOf(it) }?.let(vm::showHiddenItems) })
-        add(MenuItemSpec("Find in page", hasPage, if (hasPage) null else "Open a website first.") { vm.findOpen = true })
-        add(MenuItemSpec("Reader view", hasPage, if (hasPage) null else "Open an article first.") { vm.openReader() })
-        add(MenuItemSpec("Save for offline reading", hasPage, if (hasPage) null else "Open a website first.") { vm.saveOffline() })
-        add(MenuItemSpec("Clip to research note", hasPage, if (hasPage) null else "Open a website first.") { vm.clipToNote(null) })
-        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
-        if (wide) add(MenuItemSpec("Share link") { share() })
-        add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
-        add(MenuItemSpec("Organize tabs by topic", true, null) { vm.organizeTabs() })
-        add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
-        add(MenuItemSpec("Send page to another device", hasPage, if (hasPage) null else "Open a website first.") { vm.sendPageToDevice() })
-        add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
-        add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
-        add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
-        add(MenuItemSpec("Open PDF") { pdfOpen() })
-    }
-    val tabs = buildList {
-        add(MenuItemSpec("New private window") { vm.openPrivateWindow() })
-        if (state.tabs.any { it.isPrivate }) add(MenuItemSpec("Lock private tabs") { vm.lockPrivate() })
-        add(MenuItemSpec("Reopen closed tab") { vm.reopenClosed() })
-        add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
-    }
-    val browser = buildList {
-        add(MenuItemSpec("Ask Gemini") { vm.geminiOpen = !vm.geminiOpen })
-        add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
-        add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
-        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
-    }
-    val groups = listOf(page, tabs, browser)
+    val groups = menuGroups(vm, state, tab, hasPage, wide, pdfOpen, share, hidden)
 
     if (wide) {
         DropdownMenu(
@@ -104,11 +75,50 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
                 }
                 groups.forEach { g ->
                     HorizontalDivider(Modifier.padding(vertical = HSpace.x1, horizontal = HSpace.x2), color = MaterialTheme.colorScheme.outlineVariant)
-                    g.forEach { m -> MenuRow(m) { onDismiss(); m.onClick() } }
+                    g.forEach { m -> MenuRow(m, onLong = { onDismiss(); vm.startToolbarEdit(idOfMenu(m.label)) }) { onDismiss(); m.onClick() } }
                 }
             }
         }
     }
+}
+
+/** Every command in the menu, in groups. The toolbar uses the same list, so any command can be placed in a toolbar slot. */
+internal fun menuGroups(
+    vm: BrowserViewModel, state: com.thebrowser.core.model.BrowserState, tab: Tab?, hasPage: Boolean, wide: Boolean,
+    pdfOpen: () -> Unit, share: () -> Unit, hidden: Int,
+): List<List<MenuItemSpec>> {
+    val page = buildList {
+        add(MenuItemSpec("Hide Distracting Items", hasPage && vm.engine.supportsContentScripts, if (!hasPage) "Open a website first." else if (!vm.engine.supportsContentScripts) "This browser engine can't run the page tools this needs." else null) { vm.startHideMode() })
+        if (hidden > 0) add(MenuItemSpec("Show hidden items ($hidden)") { tab?.url?.let { AirTrafficControl.hostOf(it) }?.let(vm::showHiddenItems) })
+        add(MenuItemSpec("Find in page", hasPage, if (hasPage) null else "Open a website first.") { vm.findOpen = true })
+        add(MenuItemSpec("Reader view", hasPage, if (hasPage) null else "Open an article first.") { vm.openReader() })
+        add(MenuItemSpec("Save for offline reading", hasPage, if (hasPage) null else "Open a website first.") { vm.saveOffline() })
+        add(MenuItemSpec("Clip to research note", hasPage, if (hasPage) null else "Open a website first.") { vm.clipToNote(null) })
+        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
+        if (wide) add(MenuItemSpec("Share link") { share() })
+        add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
+        add(MenuItemSpec("Organize tabs by topic", true, null) { vm.organizeTabs() })
+        add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
+        add(MenuItemSpec("Send page to another device", hasPage, if (hasPage) null else "Open a website first.") { vm.sendPageToDevice() })
+        add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
+        add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
+        add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
+        add(MenuItemSpec("Open PDF") { pdfOpen() })
+    }
+    val tabs = buildList {
+        add(MenuItemSpec("New private window") { vm.openPrivateWindow() })
+        if (state.tabs.any { it.isPrivate }) add(MenuItemSpec("Lock private tabs") { vm.lockPrivate() })
+        add(MenuItemSpec("Reopen closed tab") { vm.reopenClosed() })
+        add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
+    }
+    val browser = buildList {
+        add(MenuItemSpec("Ask Gemini") { vm.geminiOpen = !vm.geminiOpen })
+        add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
+        add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
+        add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
+        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
+    }
+    return listOf(page, tabs, browser)
 }
 
 @Composable
@@ -128,10 +138,11 @@ private fun RowScope.Quick(icon: ImageVector, label: String, enabled: Boolean, h
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MenuRow(m: MenuItemSpec, onClick: () -> Unit) {
+private fun MenuRow(m: MenuItemSpec, onLong: () -> Unit, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = m.enabled, onClick = onClick).padding(horizontal = HSpace.x4),
+        Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).combinedClickable(enabled = m.enabled, onClick = onClick, onLongClick = onLong).padding(horizontal = HSpace.x4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MenuItemTitle(m, Modifier.weight(1f).padding(vertical = HSpace.x2))
@@ -168,6 +179,7 @@ private fun menuInfo(label: String): String = when {
     label == "Organize tabs by topic" -> "Groups your open tabs by subject, for example all your Travel tabs together, like Safari and Dia do. You see the groups first and can rename them. It can use the AI, which only sees page titles and website names, or simple rules on this phone that send nothing."
     label.startsWith("Write with AI") -> "Click into a text box on the page first. The AI can rewrite, shorten, improve or draft the text. You read the result and choose whether to put it in the box. It is never sent or submitted for you."
     label == "Send page to another device" -> "Sends this page's address through your phone's share sheet, for example Nearby Share, a message or email, so you choose exactly which device or person gets it."
+    label == "Customize toolbar" -> "Change the five buttons at the top of the browser. Press and hold any command in this menu to pick it up, then tap the toolbar button it should replace. Press and hold a toolbar button, then drag it, to change the order."
     label == "View archived copy" -> "Opens the saved copy of this page from the Internet Archive (Wayback Machine). Useful if the page changed or disappeared."
     label.startsWith("Add to home screen") -> "Adds this website to your phone's home screen like an app. It opens in its own window."
     label == "Split view" -> "Shows two pages side by side on a wide screen."

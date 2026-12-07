@@ -23,6 +23,7 @@ import com.thebrowser.core.ai.SecretStore
 import com.thebrowser.core.ai.Turn
 import com.thebrowser.core.ai.UsageTracker
 import com.thebrowser.core.atc.AirTrafficControl
+import com.thebrowser.ui.fixedSlots
 import com.thebrowser.core.atc.AtcDecision
 import com.thebrowser.core.engine.EngineListener
 import com.thebrowser.core.engine.EngineSession
@@ -89,6 +90,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var geminiOpen by mutableStateOf(false)
     var geminiPrefill by mutableStateOf<String?>(null)
     var organize by mutableStateOf<OrganizeState?>(null)   // the "Organize tabs by topic" dialog
+    var toolbarEditing by mutableStateOf(false)   // customizing the five toolbar buttons
+    var toolbarHeld by mutableStateOf<String?>(null) // a command picked up from the menu, waiting for a slot
     var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
     var chromeToggledAt = 0L
     var imageMenu by mutableStateOf<String?>(null)     // a long-pressed picture, waiting for a choice
@@ -258,6 +261,32 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         autoUpdateLists()
         archiveStaleTabs()
         viewModelScope.launch { while (true) { if (state.value.feeds.isNotEmpty()) refreshAllFeedsNow(); delay(30 * 60_000L) } }
+    }
+
+    // ---- Customizable toolbar (five slots) ----
+    fun startToolbarEdit(held: String?) { toolbarEditing = true; toolbarHeld = held; if (held != null) message = "Now tap the toolbar button it should replace." }
+    fun endToolbarEdit() { toolbarEditing = false; toolbarHeld = null }
+    fun resetToolbar() = updateSettings { it.copy(toolbarSlots = listOf("sidebar", "home", "tabs", "bookmark", "more")) }
+
+    fun onSlotTapped(index: Int) {
+        val id = toolbarHeld ?: return
+        val cur = state.value.settings.toolbarSlots.fixedSlots()
+        val target = cur[index]
+        if (id == target) { toolbarHeld = null; return }
+        if (target == "more" && id != "more") { message = "The menu button has to stay in the toolbar. Replace another button, or move the menu button."; return }
+        val next = cur.toMutableList()
+        val existing = next.indexOf(id)
+        if (existing >= 0) next[existing] = target // already in the toolbar: swap places
+        next[index] = id
+        updateSettings { it.copy(toolbarSlots = next) }
+        toolbarHeld = null
+    }
+
+    fun moveSlot(from: Int, to: Int) {
+        val cur = state.value.settings.toolbarSlots.fixedSlots().toMutableList()
+        if (from !in 0..4 || to !in 0..4) return
+        val x = cur[from]; cur[from] = cur[to]; cur[to] = x
+        updateSettings { it.copy(toolbarSlots = cur) }
     }
 
     // ---- Organize tabs by topic (like Dia / Safari): propose groups, you review, then apply ----

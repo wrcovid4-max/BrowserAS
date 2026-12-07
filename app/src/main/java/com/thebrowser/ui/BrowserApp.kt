@@ -54,6 +54,7 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.message?.let { snackBarState.showSnackbar(it); vm.message = null }
     }
 
+    BackHandler(enabled = vm.toolbarEditing) { vm.endToolbarEdit() }
     BackHandler(enabled = vm.siteInfoOpen || vm.reader != null || vm.manage != null || vm.commandBarOpen || vm.findOpen || vm.geminiOpen) {
         when {
             vm.siteInfoOpen -> vm.siteInfoOpen = false
@@ -194,27 +195,41 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background) {
         val hide = state.settings.toolbarHidden
         Column {
-            Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
-                if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
-                if (wide && "back_forward" !in hide) {
-                    IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                    IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
-                }
-                AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp))
-                if (wide) {
-                    if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if ("ai" !in hide) IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-                    if ("bookmark" !in hide) IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
-                        Icon(Icons.Default.Star, "Bookmark", tint = if (vm.isBookmarked(tab)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            if (wide) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
+                    if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
+                    if (wide && "back_forward" !in hide) {
+                        IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                        IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
+                    }
+                    AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp))
+                    if (wide) {
+                        if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if ("ai" !in hide) IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+                        if ("bookmark" !in hide) IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
+                            Icon(Icons.Default.Star, "Bookmark", tint = if (vm.isBookmarked(tab)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                        }
+                    }
+                    TabCounter(tabCount) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
+                        if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
                     }
                 }
-                TabCounter(tabCount) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
-                    if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
-                }
+            } else {
+                val cmds = rememberToolbarCommands(vm, state, tab, loading, hasPage, { pdfPicker.launch(arrayOf("application/pdf")) }, onMenu)
+                PhoneToolbarRow(
+                    vm, state, tab, loading, tabCount, cmds,
+                    address = { AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp)) },
+                    moreButton = {
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
+                            if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
+                        }
+                    },
+                )
             }
             if (loading) LinearProgressIndicator(progress = { (vm.progress[id] ?: 0) / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
             else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -302,7 +317,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
 }
 
 @Composable
-private fun TabCounter(count: Int, onClick: () -> Unit) {
+internal fun TabCounter(count: Int, onClick: () -> Unit) {
     Box(
         Modifier.size(HSize.touch).clip(RoundedCornerShape(HRadius.control)).clickable(onClick = onClick)
             .semantics { contentDescription = "$count tabs. Open tab switcher" },
