@@ -86,8 +86,11 @@ fun AppearanceSection(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
         item { SettingCard("Theme", "Choose whether Hydrogen follows the device appearance or stays light or dark. This affects Hydrogen's interface, not the websites you visit.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                listOf("system", "light", "dark").forEach { mode -> FilterChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
+                listOf("system", "light", "dark").forEach { mode -> HChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
+        } }
+        item { SettingCard("Home page", "Choose what the Home page shows below the search box.") {
+            SettingSwitch("Show recent pages on Home", "Shows your last few visited pages under the search box. You can also hide the list with the X beside the word Recent.", state.settings.showRecents, { v -> vm.updateSettings { it.copy(showRecents = v) } })
         } }
         item { SettingCard("Fun facts", "Shows a short \"Did you know?\" fact under the logo on the loading screen that appears while a page starts to load. Turn it off if you prefer just the logo.") {
             SettingSwitch("Show fun facts while loading", "A fun fact appears under the logo on the loading screen.", state.settings.funFacts, { v -> vm.updateSettings { it.copy(funFacts = v) } })
@@ -103,7 +106,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Font", "Choose the font Hydrogen uses for its own menus, settings and tabs. It does not change the fonts on websites. Some fonts are downloaded by Google Play services the first time you pick them; until then the default font is shown.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                HydrogenFonts.forEach { (id, label, family) -> FilterChip(t.fontFamily == id, { set { v -> v.copy(fontFamily = id) } }, { Text(label, fontFamily = family) }) }
+                HydrogenFonts.forEach { (id, label, family) -> HChip(t.fontFamily == id, { set { v -> v.copy(fontFamily = id) } }, { Text(label, fontFamily = family) }) }
             }
         } }
         item { SettingCard("Wallpaper colours", "Material You can derive Hydrogen's accent from the Android wallpaper on supported devices. Turn it off to use the accent colour selected below.") {
@@ -111,7 +114,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Background", "Choose a neutral background, a solid colour, a gradient or a picture for Hydrogen's own surfaces.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                listOf("default" to "Default", "color" to "Colour", "gradient" to "Gradient", "image" to "Picture").forEach { (id, label) -> FilterChip(t.mode == id, { set { v -> v.copy(mode = id) } }, { Text(label) }) }
+                listOf("default" to "Default", "color" to "Colour", "gradient" to "Gradient", "image" to "Picture").forEach { (id, label) -> HChip(t.mode == id, { set { v -> v.copy(mode = id) } }, { Text(label) }) }
             }
         } }
         if (t.mode == "color") item { SettingCard("Background colour", "Select a preset solid colour for Hydrogen's browser surfaces.") {
@@ -138,7 +141,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Accent colour", "Choose the accent used for selected controls and highlights, or follow the active Space's colour.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                FilterChip(t.accentArgb == 0L, { set { v -> v.copy(accentArgb = 0L) } }, { Text("Follow Space") })
+                HChip(t.accentArgb == 0L, { set { v -> v.copy(accentArgb = 0L) } }, { Text("Follow Space") })
                 ThemePresets.accents.forEach { c -> Swatch(c, t.accentArgb == c) { set { v -> v.copy(accentArgb = c) } } }
             }
             OutlinedButton({ vm.updateSettings { it.copy(theme = ThemeSettings()) } }, Modifier.fillMaxWidth()) { Text("Reset appearance") }

@@ -73,7 +73,7 @@ fun AgentsSection(vm: BrowserViewModel) {
         item { Text("Approvals", fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("ask" to "Ask every action", "risky" to "Ask for risky actions", "auto" to "Auto (except payments, sending, deleting)").forEach { (id, l) -> FilterChip(a.mode == id, { ctrl.updateSettings { it.copy(mode = id) } }, { Text(l) }, enabled = engineOk) }
+                listOf("ask" to "Ask every action", "risky" to "Ask for risky actions", "auto" to "Auto (except payments, sending, deleting)").forEach { (id, l) -> HChip(a.mode == id, { ctrl.updateSettings { it.copy(mode = id) } }, { Text(l) }, enabled = engineOk) }
             }
             SettingSwitch("Let these apps see all my open tabs", "Normally they can only use their own separate tabs.", a.allowAllTabs, { v -> ctrl.updateSettings { it.copy(allowAllTabs = v) } }, engineOk)
             SettingSwitch("Let them reach buying steps", "You still have to approve each one.", a.allowPurchases, { v -> ctrl.updateSettings { it.copy(allowPurchases = v) } }, engineOk)
@@ -135,7 +135,7 @@ fun AgentsSection(vm: BrowserViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Agent name (e.g. Claude)") }, singleLine = true)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Muse", "Claude Duet", "GPT Dots", "Claude", "ChatGPT").forEach { n -> FilterChip(name == n, { name = n }, { Text(n) }) }
+                        listOf("Muse", "Claude Duet", "GPT Dots", "Claude", "ChatGPT").forEach { n -> HChip(name == n, { name = n }, { Text(n) }) }
                     }
                     ScopePresets(scopes, true) { scopes = it }
                     Text("What it may do", fontSize = 12.sp)
@@ -170,8 +170,8 @@ private fun AgentSlider(label: String, info: String, value: Int, range: IntRange
 private fun ScopePresets(current: Set<String>, enabled: Boolean, onPick: (Set<String>) -> Unit) {
     val look = setOf("read"); val act = setOf("read", "interact", "navigate"); val all = AgentCatalog.allScopes.toSet()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(current == look, { onPick(look) }, { Text("Look only") }, enabled = enabled)
-        FilterChip(current == act, { onPick(act) }, { Text("Look & act") }, enabled = enabled)
-        FilterChip(current == all, { onPick(all) }, { Text("Everything") }, enabled = enabled)
+        HChip(current == look, { onPick(look) }, { Text("Look only") }, enabled = enabled)
+        HChip(current == act, { onPick(act) }, { Text("Look & act") }, enabled = enabled)
+        HChip(current == all, { onPick(all) }, { Text("Everything") }, enabled = enabled)
     }
 }

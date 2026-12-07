@@ -76,7 +76,7 @@ fun SecuritySection(vm: BrowserViewModel) {
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("standard" to "Standard", "aggressive" to "Aggressive", "custom" to "Custom").forEach { (id, label) ->
-                            FilterChip(sh.level == id, { vm.updateShield { it.copy(level = id) } }, { Text(label) })
+                            HChip(sh.level == id, { vm.updateShield { it.copy(level = id) } }, { Text(label) })
                         }
                     }
                 }
@@ -116,14 +116,14 @@ fun SecuritySection(vm: BrowserViewModel) {
         item { H("Secure connections (HTTPS)", "HTTPS-First switches websites to their secure version when possible and warns you if there isn't one. Strict never opens insecure sites and never lets you skip a certificate warning. Sites with a bad certificate are always stopped.") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("off" to "Off", "first" to "HTTPS-First", "strict" to "Strict").forEach { (id, l) -> FilterChip(sh.httpsMode == id, { vm.updateShield { it.copy(httpsMode = id) } }, { Text(l) }) }
+                listOf("off" to "Off", "first" to "HTTPS-First", "strict" to "Strict").forEach { (id, l) -> HChip(sh.httpsMode == id, { vm.updateShield { it.copy(httpsMode = id) } }, { Text(l) }) }
             }
         }
         item { Toggle("Send Global Privacy Control & Do Not Track", sh.gpc && sh.dnt) { v -> vm.updateShield { it.copy(gpc = v, dnt = v) } } }
         item {
             H("Hide my network address (WebRTC)", "WebRTC is used for calls and video chat, and it can reveal your address on your home network. Default leaves it as it is. Relay only sends calls through a middle server to hide it, but some calls may stop working. Disabled turns it off. Changes apply to pages you open next.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("default" to "Default", "relay" to "Relay only", "off" to "Disabled").forEach { (id, l) -> FilterChip(sh.webRtc == id, { vm.updateShield { it.copy(webRtc = id) } }, { Text(l) }) }
+                listOf("default" to "Default", "relay" to "Relay only", "off" to "Disabled").forEach { (id, l) -> HChip(sh.webRtc == id, { vm.updateShield { it.copy(webRtc = id) } }, { Text(l) }) }
             }
         }
 
@@ -148,7 +148,7 @@ fun SecuritySection(vm: BrowserViewModel) {
             item {
                 Text("Referrer", fontSize = 12.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("default" to "Site default", "strict-origin-when-cross-origin" to "Minimal", "same-origin" to "Same-origin only", "no-referrer" to "None").forEach { (id, l) -> FilterChip(c.referrer == id, { set { it.copy(referrer = id) } }, { Text(l) }) }
+                    listOf("default" to "Site default", "strict-origin-when-cross-origin" to "Minimal", "same-origin" to "Same-origin only", "no-referrer" to "None").forEach { (id, l) -> HChip(c.referrer == id, { set { it.copy(referrer = id) } }, { Text(l) }) }
                 }
             }
         }
@@ -211,7 +211,7 @@ fun SecuritySection(vm: BrowserViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(cat == "ads", { cat = "ads" }, { Text("Ads") }); FilterChip(cat == "trackers", { cat = "trackers" }, { Text("Trackers") }) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HChip(cat == "ads", { cat = "ads" }, { Text("Ads") }); HChip(cat == "trackers", { cat = "trackers" }, { Text("Trackers") }) }
                     OutlinedTextField(text, { text = it }, label = { Text("One per line: ||example.com^  or  0.0.0.0 example.com") }, modifier = Modifier.heightIn(min = 120.dp))
                 }
             },
@@ -260,7 +260,7 @@ private fun AddListDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
                 HorizontalDivider()
                 OutlinedTextField(name, { name = it }, label = { Text("Name (optional)") }, singleLine = true)
                 OutlinedTextField(url, { url = it }, label = { Text("HTTPS list URL") }, singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(cat == "ads", { cat = "ads" }, { Text("Ads") }); FilterChip(cat == "trackers", { cat = "trackers" }, { Text("Trackers") }) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HChip(cat == "ads", { cat = "ads" }, { Text("Ads") }); HChip(cat == "trackers", { cat = "trackers" }, { Text("Trackers") }) }
             }
         },
         confirmButton = { TextButton({ vm.addFilterListUrl(name, url, cat); onDismiss() }, enabled = url.startsWith("https://")) { Text("Add") } },
@@ -531,7 +531,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
                     else {
                         val cur = PermissionKinds.defaultMode(k.id, state.settings.permissionDefaults)
                         val options = if (k.support == "prompted") listOf("ask" to "Ask", "block" to "Block") else listOf("allow" to "Allow", "block" to "Block")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (id, l) -> FilterChip(cur == id, { vm.setPermissionDefault(k.id, id) }, { Text(l) }) } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (id, l) -> HChip(cur == id, { vm.setPermissionDefault(k.id, id) }, { Text(l) }) } }
                         if (k.note.isNotBlank()) Text(k.note, fontSize = 11.sp)
                     }
                 }
@@ -554,7 +554,7 @@ fun PermissionsSection(vm: BrowserViewModel) {
                                 list.forEach { r ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("${PermissionKinds.of(r.kind)?.label ?: r.kind}" + if (r.expiresAt > 0) " (until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(r.expiresAt))})" else "", Modifier.weight(1f), fontSize = 13.sp)
-                                        listOf("allow" to "Allow", "ask" to "Ask", "block" to "Block").forEach { (m, l) -> FilterChip(r.mode == m, { vm.setSitePermission(pid, origin, r.kind, m) }, { Text(l, fontSize = 11.sp) }, Modifier.padding(start = 4.dp)) }
+                                        listOf("allow" to "Allow", "ask" to "Ask", "block" to "Block").forEach { (m, l) -> HChip(r.mode == m, { vm.setSitePermission(pid, origin, r.kind, m) }, { Text(l, fontSize = 11.sp) }, Modifier.padding(start = 4.dp)) }
                                     }
                                 }
                             }

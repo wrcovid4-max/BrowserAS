@@ -132,8 +132,8 @@ fun GroupShareDialog(vm: BrowserViewModel, groupId: String) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("This sends a copy of the group's pages through your phone's share sheet. Whoever opens it gets their own copy, so it is not live and you cannot take it back later.", fontSize = 12.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(!canEdit, { canEdit = false }, { Text("View copy") })
-                    FilterChip(canEdit, { canEdit = true }, { Text("Editable copy") })
+                    HChip(!canEdit, { canEdit = false }, { Text("View copy") })
+                    HChip(canEdit, { canEdit = true }, { Text("Editable copy") })
                 }
                 InfoNote(title = "View or editable", body = "A view copy is labelled \"(view only)\". It is a label to help the other person, not a lock: once a copy is on someone's phone, they can change their own copy.")
                 OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Password (optional)") }, visualTransformation = PasswordVisualTransformation())

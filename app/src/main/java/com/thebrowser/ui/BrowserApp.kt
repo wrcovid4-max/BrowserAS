@@ -482,7 +482,7 @@ private fun StartPage(vm: BrowserViewModel) {
     val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(72.dp))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(108.dp))
         Text("Hydrogen", fontSize = 26.sp, color = ink)
         Text("${state.activeSpace.emoji} ${state.activeSpace.name}", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(20.dp))
@@ -528,9 +528,13 @@ private fun StartPage(vm: BrowserViewModel) {
                 favourites.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
             }
         }
-        if (recent.isNotEmpty()) {
+        if (recent.isNotEmpty() && state.settings.showRecents) {
             Spacer(Modifier.height(24.dp))
-            Text("Recent", fontSize = 12.sp, color = ink.copy(alpha = 0.65f))
+            Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Recent", Modifier.weight(1f), fontSize = 12.sp, color = ink.copy(alpha = 0.65f))
+                // Hides this list. Turn it back on in Settings → Appearance → Show recent pages on Home.
+                IconButton({ vm.updateSettings { it.copy(showRecents = false) } }, Modifier.size(28.dp)) { Icon(Icons.Default.Close, "Hide recent pages", Modifier.size(16.dp), tint = ink.copy(alpha = 0.65f)) }
+            }
             recent.forEach { h ->
                 Text(h.title.ifBlank { h.url }, Modifier.widthIn(max = 520.dp).fillMaxWidth().clickable { vm.navigate(h.url) }.padding(vertical = 8.dp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = ink)

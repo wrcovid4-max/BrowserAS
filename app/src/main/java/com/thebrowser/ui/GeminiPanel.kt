@@ -95,9 +95,9 @@ fun GeminiPanel(vm: BrowserViewModel) {
             }
 
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(includePage, { includePage = !includePage }, { Text("Include page") })
-                FilterChip(includeSelection, { includeSelection = !includeSelection }, { Text("Include selection") })
-                if (tabIds.isNotEmpty()) FilterChip(true, { tabIds = emptyList() }, { Text("${tabIds.size} tabs") })
+                HChip(includePage, { includePage = !includePage }, { Text("Include page") })
+                HChip(includeSelection, { includeSelection = !includeSelection }, { Text("Include selection") })
+                if (tabIds.isNotEmpty()) HChip(true, { tabIds = emptyList() }, { Text("${tabIds.size} tabs") })
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Ask Gemini…") }, maxLines = 4)

@@ -189,7 +189,7 @@ private fun GroupHeader(vm: BrowserViewModel, g: TabGroup, compact: Boolean) {
             state.spaces.filter { it.id != g.spaceId }.forEach { sp ->
                 DropdownMenuItem({ Text("Move group to ${sp.emoji} ${sp.name}") }, { menu = false; vm.moveGroupToSpace(g.id, sp.id) })
             }
-            DropdownMenuItem({ Text("Share group…") }, { menu = false; vm.groupShare = g.id })
+            DropdownMenuItem({ Text("Share group") }, { menu = false; vm.groupShare = g.id })
             DropdownMenuItem({ Text("Ungroup tabs") }, { menu = false; vm.deleteGroup(g.id) })
         }
     }
@@ -280,7 +280,7 @@ private fun NewSpaceDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
                 EmojiRow(emoji) { emoji = it }
                 Text("Profile", fontSize = 12.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.profiles.forEach { p -> FilterChip(profile == p.id, { profile = p.id }, { Text(p.name) }) }
+                    state.profiles.forEach { p -> HChip(profile == p.id, { profile = p.id }, { Text(p.name) }) }
                 }
             }
         },

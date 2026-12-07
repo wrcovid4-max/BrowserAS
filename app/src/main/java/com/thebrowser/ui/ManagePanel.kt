@@ -195,7 +195,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
         item { Label("Spelling help in text boxes") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("default" to "Phone default", "on" to "On", "off" to "Off").forEach { (id, l) -> FilterChip(s.spellMode == id, { vm.updateSettings { it.copy(spellMode = id) } }, { Text(l) }) }
+                listOf("default" to "Phone default", "on" to "On", "off" to "Off").forEach { (id, l) -> HChip(s.spellMode == id, { vm.updateSettings { it.copy(spellMode = id) } }, { Text(l) }) }
             }
         }
         item {
@@ -209,13 +209,13 @@ private fun PrivacySection(vm: BrowserViewModel) {
         item { Label("Search engine") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SearchEngines.all.forEach { (id, v) -> FilterChip(s.searchEngine == id, { vm.updateSettings { it.copy(searchEngine = id) } }, { Text(v.first) }) }
+                SearchEngines.all.forEach { (id, v) -> HChip(s.searchEngine == id, { vm.updateSettings { it.copy(searchEngine = id) } }, { Text(v.first) }) }
             }
         }
         item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold").forEach { (id, l) -> FilterChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
+                listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold").forEach { (id, l) -> HChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
             }
         }
         item { InfoNote(title = "Summarise with a gesture", body = "Touch the page with three fingers at once, or hold two fingers still for a moment, to get a short summary from the AI assistant. It sends the page text to your chosen AI company, and you will see what is sent first. It does not work in private tabs.") }
@@ -236,7 +236,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
         item {
             val n = s.netSpeed
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("off" to "Off", "link" to "Wi-Fi link rate", "measured" to "Measured speed").forEach { (id, l) -> FilterChip(n.mode == id, { vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(mode = id)) } }, { Text(l) }) }
+                listOf("off" to "Off", "link" to "Wi-Fi link rate", "measured" to "Measured speed").forEach { (id, l) -> HChip(n.mode == id, { vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(mode = id)) } }, { Text(l) }) }
             }
             InfoNote(title = "Wi-Fi speed", body = when (n.mode) { "link" -> "Shows how fast your phone is connected to your Wi-Fi router. This is not your real internet speed, and nothing is downloaded."; "measured" -> "Downloads a small test file every ${n.intervalSeconds} seconds to measure your real internet speed. The test website can see your IP address, and it uses some data."; else -> "The speed display is off." })
             if (n.mode != "off") SettingSwitch("Only check on Wi-Fi", "Skips the speed check on mobile data so it doesn't use your data plan.", n.wifiOnly, { v -> vm.updateSettings { it.copy(netSpeed = it.netSpeed.copy(wifiOnly = v)) } })

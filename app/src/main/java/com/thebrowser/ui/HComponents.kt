@@ -1,5 +1,8 @@
 package com.thebrowser.ui
 
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ButtonColors
@@ -151,4 +154,19 @@ fun SettingCard(title: String, info: String, content: @Composable ColumnScope.()
         Spacer(Modifier.height(HSpace.x2))
         content()
     }
+}
+
+
+/** A selectable chip whose chosen state is obvious in light and dark mode: filled with the accent colour and a check mark. */
+@Composable
+fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, enabled: Boolean = true) {
+    FilterChip(
+        selected = selected, onClick = onClick, label = label, enabled = enabled,
+        leadingIcon = if (selected) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    )
 }

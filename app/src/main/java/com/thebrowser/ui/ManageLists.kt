@@ -66,7 +66,7 @@ fun SpacesList(vm: BrowserViewModel) {
                     EmojiRow(sp.emoji) { e -> vm.updateSpace(sp.id) { it.copy(emoji = e) } }
                     Text("Profile", Modifier.padding(top = HSpace.x4, bottom = HSpace.x2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                        state.profiles.forEach { p -> FilterChip(sp.profileId == p.id, { if (p.id != sp.profileId) profileConsent = sp.id to p.id }, { Text(p.name) }) }
+                        state.profiles.forEach { p -> HChip(sp.profileId == p.id, { if (p.id != sp.profileId) profileConsent = sp.id to p.id }, { Text(p.name) }) }
                     }
                 }
             }
@@ -80,7 +80,7 @@ fun SpacesList(vm: BrowserViewModel) {
             HGroupLabel("Appearance")
             Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 listOf("system", "light", "dark").forEach { m ->
-                    FilterChip(state.settings.themeMode == m, { vm.updateSettings { it.copy(themeMode = m) } }, { Text(m.replaceFirstChar { c -> c.uppercase() }) })
+                    HChip(state.settings.themeMode == m, { vm.updateSettings { it.copy(themeMode = m) } }, { Text(m.replaceFirstChar { c -> c.uppercase() }) })
                 }
             }
         }
@@ -177,7 +177,7 @@ fun RulesList(vm: BrowserViewModel) {
             )
             Text("Open in", Modifier.padding(top = HSpace.x2, bottom = HSpace.x2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                state.spaces.forEach { sp -> FilterChip(target == sp.id && !exception, { target = sp.id }, { Text("${sp.emoji} ${sp.name}") }, enabled = !exception) }
+                state.spaces.forEach { sp -> HChip(target == sp.id && !exception, { target = sp.id }, { Text("${sp.emoji} ${sp.name}") }, enabled = !exception) }
             }
             Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

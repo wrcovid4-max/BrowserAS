@@ -75,8 +75,8 @@ private fun ProviderCard(vm: BrowserViewModel, p: ProviderConfig, isDefault: Boo
                 if (p.id != "gemini") IconButton({ vm.deleteProvider(p.id) }) { Icon(Icons.Default.Delete, "Delete provider") }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(isDefault, { vm.setDefaultProvider(p.id) }, { Text("Default") })
-                FilterChip(isFallback, { vm.toggleFallbackProvider(p.id) }, { Text("Fallback") }, enabled = !isDefault)
+                HChip(isDefault, { vm.setDefaultProvider(p.id) }, { Text("Default") })
+                HChip(isFallback, { vm.toggleFallbackProvider(p.id) }, { Text("Fallback") }, enabled = !isDefault)
             }
             if (p.kind != "gemini") OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
             OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true,
@@ -118,7 +118,7 @@ private fun AddProviderDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("openai", "anthropic", "gemini").forEach { k -> FilterChip(kind == k, { preset(k) }, { Text(kindLabel(k)) }) }
+                    listOf("openai", "anthropic", "gemini").forEach { k -> HChip(kind == k, { preset(k) }, { Text(kindLabel(k)) }) }
                 }
                 OutlinedTextField(label, { label = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true)

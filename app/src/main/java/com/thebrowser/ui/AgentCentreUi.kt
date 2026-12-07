@@ -109,7 +109,7 @@ private fun RunTab(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             InfoNote(title = "How tasks run", body = "Hydrogen stays a normal browser. Tasks run in the background; nothing opens over your browsing unless you ask or it needs you.")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { all.forEach { a -> FilterChip(sel == a.id, { sel = a.id }, { Text(a.name) }) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { all.forEach { a -> HChip(sel == a.id, { sel = a.id }, { Text(a.name) }) } }
             Text(agent.purpose, fontSize = 13.sp); Text("Tools: ${agent.tools.size} · ${if (agent.profile.readOnly) "read-only" else "can interact"} · approvals: ${agent.profile.approvalMode}", fontSize = 11.sp)
             Text(agent.instructions.substringAfter("Known limits:", "").trim().takeIf { it.isNotBlank() }?.let { "Limits: $it" } ?: "", fontSize = 11.sp, color = Color(0xFFE17055))
             OutlinedTextField(goal, { goal = it }, Modifier.fillMaxWidth(), label = { Text("What should it do?") }, minLines = 2)
@@ -165,9 +165,9 @@ private fun StudioEditor(vm: BrowserViewModel, d0: AgentDef, close: () -> Unit) 
             OutlinedTextField(d.purpose, { d = d.copy(purpose = it) }, Modifier.fillMaxWidth(), label = { Text("Purpose") })
             OutlinedTextField(d.instructions, { d = d.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions") }, minLines = 3)
             Text("Permissions the agent may ever use", fontSize = 12.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("read", "navigate", "tabs", "interact", "research", "memory", "integration").forEach { s -> FilterChip(s in d.profile.scopes, { d = d.copy(profile = d.profile.copy(scopes = if (s in d.profile.scopes) d.profile.scopes - s else d.profile.scopes + s)) }, { Text(s) }) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("read", "navigate", "tabs", "interact", "research", "memory", "integration").forEach { s -> HChip(s in d.profile.scopes, { d = d.copy(profile = d.profile.copy(scopes = if (s in d.profile.scopes) d.profile.scopes - s else d.profile.scopes + s)) }, { Text(s) }) } }
             Row(verticalAlignment = Alignment.CenterVertically) { Switch(d.profile.readOnly, { d = d.copy(profile = d.profile.copy(readOnly = it)) }); Text("Look only: it can't tap, type or send anything", Modifier.padding(start = 8.dp), fontSize = 13.sp) }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("ask" to "Ask every action", "risky" to "Ask for risky", "auto" to "Auto (not payments/sending/deleting)").forEach { (m, l) -> FilterChip(d.profile.approvalMode == m, { d = d.copy(profile = d.profile.copy(approvalMode = m)) }, { Text(l) }) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("ask" to "Ask every action", "risky" to "Ask for risky", "auto" to "Auto (not payments/sending/deleting)").forEach { (m, l) -> HChip(d.profile.approvalMode == m, { d = d.copy(profile = d.profile.copy(approvalMode = m)) }, { Text(l) }) } }
             OutlinedTextField(d.profile.allowedDomains.joinToString(", "), { v -> d = d.copy(profile = d.profile.copy(allowedDomains = v.split(',').map(String::trim).filter(String::isNotEmpty))) }, Modifier.fillMaxWidth(), label = { Text("Only these sites (blank = any)") }, singleLine = true)
             OutlinedTextField(d.profile.blockedDomains.joinToString(", "), { v -> d = d.copy(profile = d.profile.copy(blockedDomains = v.split(',').map(String::trim).filter(String::isNotEmpty))) }, Modifier.fillMaxWidth(), label = { Text("Never these sites") }, singleLine = true)
             Text("Tools (a tool is only used if its permission above is on)", fontSize = 12.sp)
@@ -190,7 +190,7 @@ private fun MemoryTab(vm: BrowserViewModel) {
         item {
             InfoNote(title = "Memory", body = "Only what you approve is remembered. Agents can search it and can ask to add to it (you approve). Secrets, card numbers and passwords are refused. Private tabs never write to memory.")
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Add a fact or preference") })
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("long" to "Long-term", "project" to "Project", "session" to "Session").forEach { (s, l) -> FilterChip(scope == s, { scope = s }, { Text(l) }) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("long" to "Long-term", "project" to "Project", "session" to "Session").forEach { (s, l) -> HChip(scope == s, { scope = s }, { Text(l) }) } }
             if (scope == "project") OutlinedTextField(project, { project = it }, Modifier.fillMaxWidth(), label = { Text("Project name") }, singleLine = true)
             Button({ err = vm.hub.addMemory(text, scope, project); if (err == null) text = "" }, enabled = text.isNotBlank()) { Text("Remember") }
             err?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp) }
@@ -213,7 +213,7 @@ private fun ServicesTab(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             InfoNote(title = "Integrations", body = "Connect extra tools for your AI helpers, or get a message sent to a web address when a task finishes. Helpers can only use tools you approve, each use asks you first, and anything a tool returns is treated as untrusted. Passwords and keys are stored securely on this phone.")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(kind == "mcp", { kind = "mcp" }, { Text("MCP server") }); FilterChip(kind == "webhook", { kind = "webhook" }, { Text("Webhook") }) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HChip(kind == "mcp", { kind = "mcp" }, { Text("MCP server") }); HChip(kind == "webhook", { kind = "webhook" }, { Text("Webhook") }) }
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
             OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("HTTPS URL") }, singleLine = true)
             if (kind == "mcp") OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), label = { Text("Bearer token (optional)") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())

@@ -222,56 +222,24 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
 }
 
 
+/**
+ * Full-screen video: just the page's own player, edge to edge. YouTube and other sites draw their own controls,
+ * so Hydrogen adds none. Back (or the site's own exit button) leaves full screen.
+ */
 @Composable
 fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
     BackHandler { vm.exitFullscreenVideo() }
     val context = LocalContext.current
     val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
-    fun video(script: String) { vm.activeSession()?.evaluate("(function(){const v=document.querySelector('video');if(!v)return;" + script + "})()") { } }
-    var muted by remember { mutableStateOf(false) }
-    var rate by remember { mutableStateOf(1.0f) }
-    var landscape by remember { mutableStateOf(false) }
-    // Edge to edge while a video is full screen: no status bar, no navigation bar; they peek back on a swipe from the edge.
     val hostView = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(Unit) {
-        val w = activity?.window
-        val ctl = w?.let { androidx.core.view.WindowCompat.getInsetsController(it, hostView) }
+        val ctl = activity?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, hostView) }
         ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
+        onDispose { ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { (view.parent as? android.view.ViewGroup)?.removeView(view); view }, modifier = Modifier.fillMaxSize(), onRelease = { (it.parent as? android.view.ViewGroup)?.removeView(it) })
-        if (!vm.inPip) {
-            // One compact row. Labels never wrap, and the row scrolls sideways if the screen is narrow.
-            Row(
-                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp)
-                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(24.dp))
-                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                @Composable fun Btn(label: String, onClick: () -> Unit) =
-                    TextButton(onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) { Text(label, color = Color.White, maxLines = 1, softWrap = false) }
-                Btn("⏪ 10") { video("v.currentTime=Math.max(0,v.currentTime-10);") }
-                Btn("⏯") { video("v.paused?v.play():v.pause();") }
-                Btn("10 ⏩") { video("v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10);") }
-                Btn(if (muted) "🔇" else "🔊") { muted = !muted; video("v.muted=$muted;") }
-                Btn("${if (rate == rate.toInt().toFloat()) rate.toInt().toString() else rate.toString()}×") {
-                    val steps = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-                    rate = steps[(steps.indexOf(rate).let { if (it < 0) 2 else it } + 1) % steps.size]
-                    video("v.playbackRate=$rate;")
-                }
-                Btn("PiP") { if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { activity?.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } }
-                Btn("Rotate") {
-                    landscape = !landscape
-                    activity?.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-                Btn("Exit") { vm.exitFullscreenVideo() }
-            }
-        }
     }
 }
 

@@ -30,7 +30,7 @@ internal fun EngineSwitch(vm: BrowserViewModel) {
     Text("Rendering engine", fontSize = 16.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         EngineKind.entries.forEach { k ->
-            FilterChip(
+            HChip(
                 selected = picked == k,
                 onClick = { EngineChoice.set(ctx, k); picked = k },
                 enabled = EngineChoice.isAvailable(k, geckoPresent),
