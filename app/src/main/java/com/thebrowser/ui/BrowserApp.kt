@@ -226,7 +226,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     },
                 )
             }
-            if (!editing && "speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
+            if ("speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
                 Text(l, Modifier.fillMaxWidth().clickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
