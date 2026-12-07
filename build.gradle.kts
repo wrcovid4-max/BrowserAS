@@ -5,19 +5,28 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
 }
 
-// CI aid: print the first Kotlin compiler errors as GitHub Actions annotations, so a failed build can be read without the full log.
+// CI aid: print the first Kotlin compiler errors and the failing task as GitHub Actions annotations, so a failed build can be read without the full log.
 run {
     var count = 0
     val listener = org.gradle.api.logging.StandardOutputListener { msg ->
         val t = msg.toString().trim()
-        if (t.startsWith("e: ") && count < 12) {
+        if ((t.startsWith("e: ") || t.contains("error:") || t.startsWith("ERROR:")) && count < 12) {
             count++
-            val clean = t.removePrefix("e: ").replace("file:///home/runner/work/", "").replace(Regex("^[^/]*/[^/]*/"), "")
-            println("::error title=Kotlin error $count::" + clean.take(400))
+            println("::error title=Build error $count::" + t.replace("file:///home/runner/work/", "").take(450))
         }
     }
-    gradle.rootProject {
-        logging.addStandardOutputListener(listener)
-        logging.addStandardErrorListener(listener)
+    runCatching {
+        val out = (gradle as org.gradle.api.internal.GradleInternal).services.get(org.gradle.internal.logging.LoggingOutputInternal::class.java)
+        out.addStandardOutputListener(listener)
+        out.addStandardErrorListener(listener)
+    }
+    runCatching {
+        gradle.addListener(object : org.gradle.api.execution.TaskExecutionListener {
+            override fun beforeExecute(task: org.gradle.api.Task) {}
+            override fun afterExecute(task: org.gradle.api.Task, state: org.gradle.api.tasks.TaskState) {
+                val f = state.failure ?: return
+                println("::error title=Task failed ${task.path}::" + generateSequence<Throwable>(f) { it.cause }.mapNotNull { it.message }.joinToString(" <- ").take(900))
+            }
+        })
     }
 }
