@@ -12,8 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -217,9 +215,9 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     }
                 }
             } else {
-                val cmds = rememberToolbarCommands(vm, state, tab, loading, hasPage, { pdfPicker.launch(arrayOf("application/pdf")) }, onMenu)
+                val commands = rememberToolbarCommands(vm, state, tab, loading, hasPage, { pdfPicker.launch(arrayOf("application/pdf")) }, onMenu)
                 PhoneToolbarRow(
-                    vm, state, tab, loading, tabCount, cmds,
+                    vm, state, tab, loading, tabCount, commands,
                     address = { AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp)) },
                     moreButton = {
                         Box {
@@ -454,7 +452,7 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 var startY = 0f
                 var moved = false
                 var gestureMode = "off"
-                session.view.setOnTouchListener { view, event ->
+                session.view.setOnTouchListener { _, event ->
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             vm.hub.onHumanInteraction()
