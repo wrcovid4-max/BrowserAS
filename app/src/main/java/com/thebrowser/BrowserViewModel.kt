@@ -61,10 +61,21 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.coroutines.resume
 
-enum class ManageSection(val label: String) {
-    Appearance("Appearance"), Security("Security"), Spaces("Spaces"), Profiles("Profiles"), Routing("Air Traffic"), Permissions("Permissions"),
-    Passwords("Passwords"), Bookmarks("Bookmarks"), Favourites("Favourites"), DefaultApps("Default apps"), History("History"), Downloads("Downloads"), Notes("Notes"),
-    Reading("Reading list"), Archive("Archive"), Collections("Collections"), Library("Library"), Extensions("Extensions"), Agents("Agents"), AgentCentre("Agent Centre"), Privacy("Privacy"), Ai("AI"), Sync("Sync"), About("About"),
+/** Settings sections, in the order they are listed, grouped by what they are about. */
+enum class ManageSection(val label: String, val group: String) {
+    Appearance("Appearance", "Look & feel"),
+
+    Browsing("Browsing", "Browsing"), Spaces("Spaces", "Browsing"), Profiles("Profiles", "Browsing"), Routing("Air Traffic", "Browsing"),
+    Extensions("Extensions", "Browsing"), DefaultApps("Default apps", "Browsing"),
+
+    Security("Security", "Privacy & security"), Privacy("Privacy", "Privacy & security"), Permissions("Permissions", "Privacy & security"), Passwords("Passwords", "Privacy & security"),
+
+    Bookmarks("Bookmarks", "Your content"), Favourites("Favourites", "Your content"), History("History", "Your content"), Downloads("Downloads", "Your content"),
+    Notes("Notes", "Your content"), Reading("Reading list", "Your content"), Archive("Archive", "Your content"), Collections("Collections", "Your content"), Library("Library", "Your content"),
+
+    Ai("AI", "AI & agents"), Agents("Agents", "AI & agents"), AgentCentre("Agent Centre", "AI & agents"),
+
+    Sync("Sync", "Devices & app"), About("About", "Devices & app"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)

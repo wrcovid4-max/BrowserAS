@@ -155,3 +155,13 @@ Not compiled or device-tested here.
 - **Organize tabs by topic:** tab switcher "Organize", page menu, command palette. With AI (titles and sites only) or on this phone (word rules); review and rename, then Apply.
 - **Not diagnosed:** the YouTube page layout in the screenshot (narrow text column, pillarboxed player).
 - Not compiled or device-tested here.
+
+## Android — 7 Dec 2026
+- **Video:** the web page draws its own controls (YouTube etc.); Hydrogen only shows the video edge to edge. Back exits.
+- **Home logo** 72 → 108 dp (+50%; 50x would be larger than the screen).
+- **Recent ✕** on Home hides the list; Appearance → "Show recent pages on Home" brings it back.
+- **Menu labels** no longer end in "…".
+- **Chips** (Security level and every other choice chip): selected = filled accent colour + check mark, readable in dark mode.
+- **Five-slot toolbar (phone):** hold a menu command → tap the slot to replace; in edit mode hold a slot and drag to reorder. "Customize toolbar" in the menu or Appearance. The menu button can't be removed (swap instead).
+- **Settings reorganised:** sections grouped (Look & feel / Browsing / Privacy & security / Your content / AI & agents / Devices & app). New "Browsing" section holds search, links, spelling and the summarise gesture; wallpaper colours and Wi-Fi speed moved to Appearance; Privacy keeps screenshots, private browsing, DNS, cookies. Nothing removed.
+- **Menu reordered:** page actions first; Organize tabs moved with tab actions; Downloads moved with browser actions.

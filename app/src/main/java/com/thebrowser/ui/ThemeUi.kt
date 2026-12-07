@@ -98,6 +98,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         item { SettingCard("Full screen while scrolling", "When this is on, the address bar, tabs and the status bar slide out of the way as you scroll down a page, so you see more of it. Scroll back up a little, or reach the top of the page, and they return. Swipe from the top edge of the screen to see the status bar for a moment.") {
             SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })
         } }
+        appearanceExtraItems(vm, state.settings)
         item { SettingCard("Toolbar (five buttons)", "On a phone the toolbar has five buttons. Any command from the menu can be one of them. Press and hold a command in the menu to pick it up, then tap the button it should replace. In edit mode, press and hold a button and drag it to change the order.") {
             OutlinedButton({ vm.manage = null; vm.startToolbarEdit(null) }) { Text("Edit toolbar") }
         } }

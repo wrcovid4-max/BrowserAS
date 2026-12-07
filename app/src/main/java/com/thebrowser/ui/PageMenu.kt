@@ -88,32 +88,32 @@ internal fun menuGroups(
     pdfOpen: () -> Unit, share: () -> Unit, hidden: Int,
 ): List<List<MenuItemSpec>> {
     val page = buildList {
+        add(MenuItemSpec("Find in page", hasPage, if (hasPage) null else "Open a website first.") { vm.findOpen = true })
         add(MenuItemSpec("Hide Distracting Items", hasPage && vm.engine.supportsContentScripts, if (!hasPage) "Open a website first." else if (!vm.engine.supportsContentScripts) "This browser engine can't run the page tools this needs." else null) { vm.startHideMode() })
         if (hidden > 0) add(MenuItemSpec("Show hidden items ($hidden)") { tab?.url?.let { AirTrafficControl.hostOf(it) }?.let(vm::showHiddenItems) })
-        add(MenuItemSpec("Find in page", hasPage, if (hasPage) null else "Open a website first.") { vm.findOpen = true })
         add(MenuItemSpec("Reader view", hasPage, if (hasPage) null else "Open an article first.") { vm.openReader() })
+        if (wide) add(MenuItemSpec("Share link") { share() })
+        add(MenuItemSpec("Send page to another device", hasPage, if (hasPage) null else "Open a website first.") { vm.sendPageToDevice() })
+        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
         add(MenuItemSpec("Save for offline reading", hasPage, if (hasPage) null else "Open a website first.") { vm.saveOffline() })
         add(MenuItemSpec("Clip to research note", hasPage, if (hasPage) null else "Open a website first.") { vm.clipToNote(null) })
-        add(MenuItemSpec("Print page", !vm.engine.displayName.startsWith("Gecko", true), if (vm.engine.displayName.startsWith("Gecko", true)) "Printing doesn't work with the Firefox engine yet." else null) { vm.print() })
-        if (wide) add(MenuItemSpec("Share link") { share() })
-        add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
-        add(MenuItemSpec("Organize tabs by topic", true, null) { vm.organizeTabs() })
-        add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
-        add(MenuItemSpec("Send page to another device", hasPage, if (hasPage) null else "Open a website first.") { vm.sendPageToDevice() })
         add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
+        add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
+        add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
         add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
         add(MenuItemSpec("Open PDF") { pdfOpen() })
     }
     val tabs = buildList {
+        add(MenuItemSpec("Organize tabs by topic", true, null) { vm.organizeTabs() })
         add(MenuItemSpec("New private window") { vm.openPrivateWindow() })
         if (state.tabs.any { it.isPrivate }) add(MenuItemSpec("Lock private tabs") { vm.lockPrivate() })
         add(MenuItemSpec("Reopen closed tab") { vm.reopenClosed() })
-        add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
     }
     val browser = buildList {
         add(MenuItemSpec("Ask Gemini") { vm.geminiOpen = !vm.geminiOpen })
         add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
+        add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
         add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
         add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
         add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
