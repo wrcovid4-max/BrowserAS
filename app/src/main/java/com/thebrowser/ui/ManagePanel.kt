@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
     val sections = ManageSection.values()
     var sectionMenuOpen by remember { mutableStateOf(false) }
+    var settingsQuery by remember { mutableStateOf("") }
     Dialog(onDismissRequest = { vm.manage = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
@@ -82,7 +83,12 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SelectionContainer {
+                OutlinedTextField(
+                    settingsQuery, { settingsQuery = it }, Modifier.fillMaxWidth().padding(horizontal = HSpace.x3, vertical = 6.dp), singleLine = true,
+                    placeholder = { Text("Search settings") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = { if (settingsQuery.isNotEmpty()) IconButton({ settingsQuery = "" }) { Icon(Icons.Default.Close, "Clear") } },
+                )
+                if (settingsQuery.isNotBlank()) SettingsSearchResults(settingsQuery) { vm.manage = it; settingsQuery = "" } else SelectionContainer {
                     Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)

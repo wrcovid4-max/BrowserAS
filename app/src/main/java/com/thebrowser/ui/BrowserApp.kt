@@ -226,6 +226,10 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     },
                 )
             }
+            if (!editing && "speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
+                Text(l, Modifier.fillMaxWidth().clickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (loading) LinearProgressIndicator(progress = { (vm.progress[id] ?: 0) / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
             else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (vm.findOpen) FindBar(vm)
@@ -298,10 +302,6 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         "Search", Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                     )
-                    // The speed sits under the name so the address keeps the full width.
-                    if ("speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
-                        Text(l, Modifier.clickable(onClick = vm.netSpeed::retest), fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1, color = cs.onSurfaceVariant)
-                    }
                 }
             }
             if (vm.canFill(tab)) IconButton(onClick = vm::fillCurrentPage, Modifier.size(40.dp)) { Icon(Icons.Default.Person, "Fill saved login", Modifier.size(HSize.icon)) }
@@ -350,13 +350,24 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
             var cover by remember { mutableStateOf(false) }
             var prev by remember { mutableStateOf(showStart to tab?.id) }
             val tabKey = tab?.id
+            var coverSince by remember { mutableStateOf(0L) }
             LaunchedEffect(showStart, tabKey) {
-                if (prev.first && !showStart && prev.second == tabKey) cover = true
+                if (prev.first && !showStart && prev.second == tabKey) {
+                    coverSince = System.currentTimeMillis()
+                    tabKey?.let { vm.progress[it] = 0 } // a stale 100% from the last page would lift the screen at once
+                    cover = true
+                }
                 prev = showStart to tabKey
             }
             val prog = tabKey?.let { vm.progress[it] } ?: 0
             LaunchedEffect(cover) { if (cover) { kotlinx.coroutines.delay(6.seconds); cover = false } } // safety net
-            LaunchedEffect(cover, prog >= 45) { if (cover && prog >= 45) { kotlinx.coroutines.delay(350.milliseconds); cover = false } }
+            LaunchedEffect(cover, prog >= 45) {
+                if (cover && prog >= 45) {
+                    val shown = System.currentTimeMillis() - coverSince
+                    kotlinx.coroutines.delay(maxOf(1600L - shown, 0L).milliseconds + 300.milliseconds) // long enough to read the fact
+                    cover = false
+                }
+            }
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = showStart,

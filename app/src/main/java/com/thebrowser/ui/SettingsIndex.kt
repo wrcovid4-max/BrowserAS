@@ -1,0 +1,95 @@
+package com.thebrowser.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.thebrowser.ManageSection
+
+/** Every setting you can look for, with words people might type. Tapping a result opens the section it is in. */
+internal data class SettingEntry(val title: String, val keywords: String, val section: ManageSection)
+
+private val INDEX = listOf(
+    SettingEntry("Theme", "dark light mode colour night", ManageSection.Appearance),
+    SettingEntry("Font", "typeface text style roboto", ManageSection.Appearance),
+    SettingEntry("Accent colour", "color highlight", ManageSection.Appearance),
+    SettingEntry("Background", "wallpaper picture gradient colour", ManageSection.Appearance),
+    SettingEntry("Use my wallpaper colours", "dynamic material you", ManageSection.Appearance),
+    SettingEntry("Translucent sidebar", "blur side panel", ManageSection.Appearance),
+    SettingEntry("Tint with my Space's colour", "space colour", ManageSection.Appearance),
+    SettingEntry("Tab layout", "vertical horizontal tabs sidebar", ManageSection.Appearance),
+    SettingEntry("Tab hover preview", "preview thumbnail memory", ManageSection.Appearance),
+    SettingEntry("App icon", "launcher icon logo", ManageSection.Appearance),
+    SettingEntry("Show recent pages on Home", "recents recent home page", ManageSection.Appearance),
+    SettingEntry("Show fun facts while loading", "did you know loading screen", ManageSection.Appearance),
+    SettingEntry("Full screen while scrolling", "immersive hide toolbar status bar", ManageSection.Appearance),
+    SettingEntry("Toolbar (five buttons)", "customize toolbar buttons order drag", ManageSection.Appearance),
+    SettingEntry("Toolbar buttons", "show hide home back forward", ManageSection.Appearance),
+    SettingEntry("Network speed in the toolbar", "wifi wi-fi speed internet mbps", ManageSection.Appearance),
+    SettingEntry("Passkeys", "passkey webauthn sign in", ManageSection.Appearance),
+    SettingEntry("Hide distracting items", "element picker ads banners", ManageSection.Appearance),
+    SettingEntry("Search engine", "google duckduckgo bing default search", ManageSection.Browsing),
+    SettingEntry("Search suggestions", "autocomplete", ManageSection.Browsing),
+    SettingEntry("Open well-known sites directly", "youtube gmail type site name", ManageSection.Browsing),
+    SettingEntry("Preview links in a small window", "link preview long press", ManageSection.Browsing),
+    SettingEntry("Open links from other apps in a small window", "little window external", ManageSection.Browsing),
+    SettingEntry("Spelling help in text boxes", "spellcheck spell check language", ManageSection.Browsing),
+    SettingEntry("Summarise with a gesture", "three finger tap two finger hold summary", ManageSection.Browsing),
+    SettingEntry("Spaces", "workspaces home work", ManageSection.Spaces),
+    SettingEntry("Profiles", "accounts cookies separate logins", ManageSection.Profiles),
+    SettingEntry("Air Traffic Control", "rules open links route", ManageSection.Routing),
+    SettingEntry("Extensions", "add-ons userscripts", ManageSection.Extensions),
+    SettingEntry("Default apps", "password manager default browser", ManageSection.DefaultApps),
+    SettingEntry("Protection level", "standard aggressive custom shield trackers", ManageSection.Security),
+    SettingEntry("Secure connections (HTTPS)", "https upgrade", ManageSection.Security),
+    SettingEntry("Hide my network address (WebRTC)", "webrtc ip leak", ManageSection.Security),
+    SettingEntry("Block lists", "filters ads trackers", ManageSection.Security),
+    SettingEntry("Sites with protection turned off", "exceptions allow list", ManageSection.Security),
+    SettingEntry("Security Check", "audit review", ManageSection.Security),
+    SettingEntry("Allow screenshots", "screen capture recording secure", ManageSection.Privacy),
+    SettingEntry("Private browsing", "incognito private tab", ManageSection.Privacy),
+    SettingEntry("Lock private tabs", "biometric fingerprint", ManageSection.Privacy),
+    SettingEntry("Secure DNS", "private dns doh", ManageSection.Privacy),
+    SettingEntry("Cookies", "clear cookies", ManageSection.Privacy),
+    SettingEntry("How long permissions last", "camera microphone location expiry", ManageSection.Permissions),
+    SettingEntry("Passwords", "import export saved logins", ManageSection.Passwords),
+    SettingEntry("Bookmarks", "saved pages", ManageSection.Bookmarks),
+    SettingEntry("Favourites", "favorites shortcuts home", ManageSection.Favourites),
+    SettingEntry("History", "timeline visited pages clear", ManageSection.History),
+    SettingEntry("Downloads", "files open pdf", ManageSection.Downloads),
+    SettingEntry("Research notes", "clips board", ManageSection.Notes),
+    SettingEntry("Reading list", "saved articles offline", ManageSection.Reading),
+    SettingEntry("Archive unused tabs", "inactive old tabs", ManageSection.Archive),
+    SettingEntry("Collections", "rss atom feed", ManageSection.Collections),
+    SettingEntry("Library", "website changes notes articles", ManageSection.Library),
+    SettingEntry("AI providers", "gemini openai claude api key model", ManageSection.Ai),
+    SettingEntry("Translate target language", "translation", ManageSection.Ai),
+    SettingEntry("Agents", "outside ai apps muse claude duet gpt dots mcp port", ManageSection.Agents),
+    SettingEntry("Agent Centre", "tasks memory integrations", ManageSection.AgentCentre),
+    SettingEntry("Sync", "backup export import sync now devices tabs", ManageSection.Sync),
+    SettingEntry("About", "version engine licences", ManageSection.About),
+)
+
+@Composable
+internal fun SettingsSearchResults(query: String, onPick: (ManageSection) -> Unit) {
+    val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+    val hits = INDEX.filter { e -> val hay = (e.title + " " + e.keywords + " " + e.section.label).lowercase(); words.all { it in hay } }
+    if (hits.isEmpty()) {
+        Text("No settings match \"$query\".", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(hits) { e ->
+            Column(Modifier.fillMaxWidth().clickable { onPick(e.section) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(e.title, style = MaterialTheme.typography.bodyLarge)
+                Text("${e.section.group} › ${e.section.label}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}

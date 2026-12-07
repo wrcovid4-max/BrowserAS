@@ -344,7 +344,8 @@ const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 @Serializable
 data class Settings(
-    val searchEngine: String = "duckduckgo",
+    val searchEngine: String = "google",
+    val googleDefaultApplied: Boolean = false, // one-time: switched an older install to Google as the default
     val blockPopups: Boolean = true,
     val thirdPartyCookies: Boolean = false,
     val sidebarCompact: Boolean = false,

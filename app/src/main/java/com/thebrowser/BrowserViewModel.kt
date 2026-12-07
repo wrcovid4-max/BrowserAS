@@ -271,6 +271,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { filterManager.rebuild(_state.value.settings.shield.lists) }
         autoUpdateLists()
         archiveStaleTabs()
+        if (!state.value.settings.googleDefaultApplied) updateSettings { it.copy(searchEngine = "google", googleDefaultApplied = true) }
         viewModelScope.launch { while (true) { if (state.value.feeds.isNotEmpty()) refreshAllFeedsNow(); delay(30 * 60_000L) } }
     }
 

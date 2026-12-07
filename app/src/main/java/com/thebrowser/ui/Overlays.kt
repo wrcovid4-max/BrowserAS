@@ -263,10 +263,15 @@ fun TabSwitcher(vm: BrowserViewModel) {
                     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = androidx.compose.ui.graphics.Color(0xFF87CEEB)) {
                         Text("${tabs.size} ${if (tabs.size == 1) "Tab" else "Tabs"}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), fontSize = 14.sp, maxLines = 1, softWrap = false, color = androidx.compose.ui.graphics.Color(0xFF0B2A3C))
                     }
-                    Spacer(Modifier.weight(1f))
-                    TextButton({ vm.tabSwitcherOpen = false; vm.organizeTabs() }) { Text("Organize") }
-                    TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }) { Text("+ Tab") }
-                    TextButton({ vm.tabSwitcherOpen = false; vm.openPrivateWindow() }) { Text("+ Private") }
+                    // Single-line buttons; if the screen is narrow this part scrolls sideways instead of wrapping letters.
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                            val pad = PaddingValues(horizontal = 8.dp)
+                            TextButton({ vm.tabSwitcherOpen = false; vm.organizeTabs() }, contentPadding = pad) { Text("Organize", maxLines = 1, softWrap = false) }
+                            TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }, contentPadding = pad) { Text("+ Tab", maxLines = 1, softWrap = false) }
+                            TextButton({ vm.tabSwitcherOpen = false; vm.openPrivateWindow() }, contentPadding = pad) { Text("+ Private", maxLines = 1, softWrap = false) }
+                        }
+                    }
                 }
                 LazyVerticalGrid(GridCells.Adaptive(160.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     gridItems(tabs, key = { it.id }) { t ->
