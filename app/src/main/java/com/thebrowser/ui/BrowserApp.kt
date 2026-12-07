@@ -507,7 +507,7 @@ private fun StartPage(vm: BrowserViewModel) {
     val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(108.dp))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(110.dp))
         Text("Hydrogen", fontSize = 26.sp, color = ink)
         Text("${state.activeSpace.emoji} ${state.activeSpace.name}", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(20.dp))
