@@ -93,7 +93,7 @@ fun BrowserApp(vm: BrowserViewModel) {
 
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         ThemedBackground(vm, Modifier.matchParentSize())
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
             // Window size class (Material adaptive): expanded width = tablet / desktop / unfolded foldable.
             val wide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
             if (vm.standalone) {
@@ -199,19 +199,17 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
                     if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
-                    if (wide && "back_forward" !in hide) {
+                    if ("back_forward" !in hide) {
                         IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                         IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
                     }
                     AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp))
-                    if (wide) {
                         if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if ("ai" !in hide) IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
                         if ("bookmark" !in hide) IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
                             Icon(Icons.Default.Star, "Bookmark", tint = if (vm.isBookmarked(tab)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                         }
-                    }
                     TabCounter(tabCount) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
@@ -242,6 +240,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
 @Composable
 private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
+    val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember(tab?.id) { mutableStateOf(false) }
     var address by remember(tab?.id, tab?.url) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(tab?.url.orEmpty())) }
     val focus = remember { FocusRequester() }
@@ -303,7 +302,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                     )
                     // The speed sits under the name so the address keeps the full width.
-                    if ("speed" !in vm.state.value.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
+                    if ("speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
                         Text(l, Modifier.clickable(onClick = vm.netSpeed::retest), fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1, color = cs.onSurfaceVariant)
                     }
                 }
@@ -396,6 +395,7 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
 /** Themed placeholder shown while a page from the start page is still starting; fades in quickly and out slowly. */
 @Composable
 private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
+    val state by vm.state.collectAsStateWithLifecycle()
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
@@ -411,7 +411,7 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 32.dp)) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
-                if (vm.state.value.settings.funFacts) {
+                if (state.settings.funFacts) {
                     val fact = remember { FunFacts.random() }
                     Spacer(Modifier.height(18.dp))
                     Text("Did you know?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
