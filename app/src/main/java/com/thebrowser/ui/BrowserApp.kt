@@ -452,7 +452,7 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 var startY = 0f
                 var moved = false
                 var gestureMode = "off"
-                session.view.setOnTouchListener { _, event ->
+                session.view.setOnTouchListener { webView, event ->
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             vm.hub.onHumanInteraction()
@@ -473,6 +473,8 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                                     "two_long" -> if (maxFingers == 2 && !moved && held >= 800) vm.summarisePageNow()
                                 }
                             }
+                            // Preserve accessibility click semantics for an ordinary single-finger tap.
+                            if (!moved && maxFingers == 1) webView.performClick()
                             maxFingers = 0
                             gestureMode = "off"
                         }
