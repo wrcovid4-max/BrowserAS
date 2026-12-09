@@ -51,6 +51,9 @@ interface EngineListener {
 
     /** The user long-pressed a picture that is not a link. */
     fun onImageLongPress(url: String) {}
+
+    /** Google Docs focus mode: the page says typing started (true) or the user asked for the toolbar back (false). */
+    fun onDocsTyping(typing: Boolean) {}
 }
 
 data class EngineSettings(
@@ -58,6 +61,8 @@ data class EngineSettings(
     val blockPopups: Boolean = true,
     val contentScripts: List<ContentScript> = emptyList(),
     val passkeys: Boolean = true,
+    /** Ask the engine to darken pages that have no dark theme of their own. */
+    val forceDark: Boolean = false,
 )
 
 /** What the engine can honestly report about its own protections. Unknowns are null, never guessed. */

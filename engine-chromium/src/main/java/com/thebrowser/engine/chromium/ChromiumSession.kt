@@ -52,7 +52,10 @@ internal class ChromiumSession(
     private val listener: EngineListener,
 ) : EngineSession {
 
-    private val webView = WebView(context)
+    // Force dark needs a WebView whose theme is dark: Android only darkens pages when the app theme is dark.
+    private val webView = WebView(
+        if (engineSettings.forceDark) android.view.ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_NoActionBar) else context,
+    )
     @Volatile private var shield: ShieldConfig = engineSettings.shield
     @Volatile private var topHost: String? = null
     @Volatile private var topUrl: String = ""
@@ -346,6 +349,9 @@ internal class ChromiumSession(
         }
         if (shield.isPrivate) webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         webView.webViewClient = client
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            runCatching { androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, engineSettings.forceDark) }
+        }
         webView.setOnLongClickListener {
             val r = webView.hitTestResult
             val u = r.extra
@@ -390,6 +396,7 @@ internal class ChromiumSession(
                 }
                 emit(kind, topHost.orEmpty())
             }
+            "docs" -> if (mainFrame && origin.contains("docs.google.com")) listener.onDocsTyping(body == "typing")
             "cred" -> if (mainFrame && !shield.isPrivate && shield.captureCredentials) runCatching {
                 val o = JSONObject(body)
                 // Only accept a login report that really came from the page's own origin.

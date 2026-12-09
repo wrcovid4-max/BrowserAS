@@ -18,11 +18,12 @@ fun HideItemsBar(vm: BrowserViewModel, modifier: Modifier = Modifier) {
                 if (vm.hideSelected) "Selected. Tap Hide, or Larger to pick the whole block." else "Tap what you want to remove: pop-ups, banners, sign-in prompts…",
                 fontSize = 13.sp, textAlign = TextAlign.Center,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                OutlinedButton({ vm.hideLarger() }, enabled = vm.hideSelected) { Text("Larger") }
-                Button({ vm.hideSelectedItem() }, enabled = vm.hideSelected) { Text("Hide") }
-                OutlinedButton({ vm.hideUndo() }, enabled = vm.hideCount > 0) { Text("Undo") }
-                FilledTonalButton({ vm.endHideMode(true) }) { Text("Done") }
+            val pad = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                OutlinedButton({ vm.hideLarger() }, Modifier.weight(1f), enabled = vm.hideSelected, contentPadding = pad) { Text("Larger", maxLines = 1, softWrap = false) }
+                Button({ vm.hideSelectedItem() }, Modifier.weight(1f), enabled = vm.hideSelected, contentPadding = pad) { Text("Hide", maxLines = 1, softWrap = false) }
+                OutlinedButton({ vm.hideUndo() }, Modifier.weight(1f), enabled = vm.hideCount > 0, contentPadding = pad) { Text("Undo", maxLines = 1, softWrap = false) }
+                FilledTonalButton({ vm.endHideMode(true) }, Modifier.weight(1f), contentPadding = pad) { Text("Done", maxLines = 1, softWrap = false) }
             }
         }
     }

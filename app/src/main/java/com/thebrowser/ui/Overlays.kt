@@ -196,7 +196,9 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ vm.reader = null }) { Icon(Icons.Default.Close, "Close reader") }
-                    Text("${article.minutes} min read", Modifier.weight(1f), fontSize = 13.sp)
+                    Text("${article.minutes} min read", fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 4.dp))
+                    // The controls scroll sideways on a narrow screen instead of squeezing the labels into columns.
+                    Row(Modifier.weight(1f).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton({ vm.updateSettings { it.copy(readerFontSp = (it.readerFontSp - 2).coerceAtLeast(12)) } }) { Text("A−") }
                     TextButton({ vm.updateSettings { it.copy(readerFontSp = (it.readerFontSp + 2).coerceAtMost(32)) } }) { Text("A+") }
                     TextButton({ vm.updateSettings { it.copy(readerLineHeight = if (it.readerLineHeight >= 2f) 1.4f else it.readerLineHeight + 0.2f) } }) { Text("↕") }
@@ -205,6 +207,7 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
                         Text(when (s.readerTheme) { "light" -> "☀"; "sepia" -> "📜"; else -> "🌙" })
                     }
                     TextButton(::toggleSpeak) { Text(if (speaking) "⏹" else "🔊") }
+                    }
                 }
                 // Scripts are off in the reader: extracted HTML can never run code.
                 AndroidView(modifier = Modifier.fillMaxSize(), factory = { ctx ->

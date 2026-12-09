@@ -98,7 +98,7 @@ internal fun menuGroups(
         add(MenuItemSpec("Save for offline reading", hasPage, if (hasPage) null else "Open a website first.") { vm.saveOffline() })
         add(MenuItemSpec("Clip to research note", hasPage, if (hasPage) null else "Open a website first.") { vm.clipToNote(null) })
         add(MenuItemSpec("View archived copy", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.startsWith("http") }?.let { vm.navigate("https://web.archive.org/web/" + it, inNewTab = true) } })
-        add(MenuItemSpec("Open in Little window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openInLittleWindow) })
+        add(MenuItemSpec("Open in small window", hasPage, if (hasPage) null else "Open a website first.") { tab?.url?.takeIf { it.isNotBlank() }?.let(vm::openFloating) })
         add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
         add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
@@ -175,7 +175,7 @@ private fun menuInfo(label: String): String = when {
     label == "Clip to research note" -> "Adds the selected text, or the page, with its address to a research note so you can collect what you find."
     label == "Print page" -> "Prints the page or saves it as a PDF using your phone's print options."
     label == "Share link" -> "Sends the address of this page to another app or person, with tracking parts removed."
-    label == "Open in Little window" -> "Opens this page in a small floating window next to your other apps, so you can keep reading while you do something else."
+    label == "Open in small window" -> "Opens this page in a small window that floats over the browser. Drag it by its title bar, resize it from the corner, and press Open as tab to make it a normal tab."
     label == "Organize tabs by topic" -> "Groups your open tabs by subject, for example all your Travel tabs together, like Safari and Dia do. You see the groups first and can rename them. It can use the AI, which only sees page titles and website names, or simple rules on this phone that send nothing."
     label.startsWith("Write with AI") -> "Click into a text box on the page first. The AI can rewrite, shorten, improve or draft the text. You read the result and choose whether to put it in the box. It is never sent or submitted for you."
     label == "Send page to another device" -> "Sends this page's address through your phone's share sheet, for example Nearby Share, a message or email, so you choose exactly which device or person gets it."

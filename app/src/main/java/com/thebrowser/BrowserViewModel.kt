@@ -103,6 +103,9 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var organize by mutableStateOf<OrganizeState?>(null)   // the "Organize tabs by topic" dialog
     var toolbarEditing by mutableStateOf(false)   // customizing the five toolbar buttons
     var toolbarHeld by mutableStateOf<String?>(null) // a command picked up from the menu, waiting for a slot
+    var floating by mutableStateOf<String?>(null)      // page shown in the small floating window
+    var docsTyping by mutableStateOf(false)            // Google Docs focus mode: toolbars are away while typing
+    var sessionEpoch by mutableIntStateOf(0)           // bumped to make every tab build a fresh web view
     var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
     var chromeToggledAt = 0L
     var imageMenu by mutableStateOf<String?>(null)     // a long-pressed picture, waiting for a choice
@@ -353,6 +356,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         organize = null
     }
 
+    // ---- Google Docs focus mode ----
+    private fun applyDocsFocus(tabId: String, url: String) {
+        docsTyping = false
+        if (!state.value.settings.docsFocusMode) return
+        val u = runCatching { android.net.Uri.parse(url) }.getOrNull() ?: return
+        if (u.host != "docs.google.com" || u.path?.startsWith("/document") != true) return
+        sessions[tabId]?.evaluate(DOCS_FOCUS_JS) { }
+    }
+
     // ---- Spelling help in website text boxes ----
     private fun applySpell(tabId: String) {
         val st = state.value.settings
@@ -545,7 +557,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         sessions[tab.id]?.let { return it }
         val s = state.value
         val scripts = if (tab.isPrivate) emptyList() else c.extensions.scripts(s.extensions) // extensions never run in private tabs
-        val session = engine.createSession(context, profileOf(tab), EngineSettings(shieldConfigFor(tab), s.settings.blockPopups, scripts, s.settings.passkeys), listenerFor(tab.id))
+        val session = engine.createSession(context, profileOf(tab), EngineSettings(shieldConfigFor(tab), s.settings.blockPopups, scripts, s.settings.passkeys, s.settings.forceDarkWeb), listenerFor(tab.id))
         sessions[tab.id] = session
         if (tab.url.isNotBlank()) session.load(tab.url)
         evict()
@@ -585,6 +597,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             addHistory(tabId, url, title)
             applyHidden(tabId, url)
             applySpell(tabId)
+            applyDocsFocus(tabId, url)
             // Capture thumbnails on demand (tab switcher / hover), not during page-finish.
             // Drawing a complex WebView synchronously here can stall the UI just as scrolling begins.
         }
@@ -601,6 +614,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
 
         override fun onLinkLongPress(url: String) { linkMenu = url }
+        override fun onDocsTyping(typing: Boolean) { if (tabId == state.value.activeTabId) docsTyping = typing }
         override fun onImageLongPress(url: String) { imageMenu = url }
 
         override fun onShieldEvents(events: List<Pair<ShieldEventKind, String>>) {
@@ -1037,7 +1051,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     // ---- intents from other apps / shortcuts ----
     fun handleExternalIntent(url: String?) {
         if (url.isNullOrBlank()) return
-        if (state.value.settings.littleWindowForExternal) openInLittleWindow(url) else openLink(url)
+        if (state.value.settings.littleWindowForExternal) openFloating(url) else openLink(url)
     }
 
     fun handleSharedText(text: String) {
@@ -1072,6 +1086,15 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
             Intent(app, PrivateWindowActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
         )
+    }
+
+    /** A small window that floats over the page: drag it by its title, resize it from the corner. */
+    fun openFloating(url: String) { floating = url }
+
+    /** Used when "Dark mode for websites" changes: every tab builds a new web view and reloads its page. */
+    fun rebuildSessions() {
+        sessions.keys.toList().forEach { id -> sessions.remove(id)?.destroy() }
+        sessionEpoch++
     }
 
     fun openInLittleWindow(url: String) {
@@ -1619,3 +1642,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
 
 
 private const val WRITE_FIELD_JS = "(function(){var e=document.activeElement;if(!e||e.type==='password')return '';var t='';if(e.value!==undefined){var s=e.selectionStart,n=e.selectionEnd;t=(s!=null&&n!=null&&s!==n)?e.value.substring(s,n):e.value;}else if(e.isContentEditable){var g=window.getSelection();t=(g&&g.toString())||e.innerText;}return t||'';})()"
+
+
+/** Google Docs: once you start typing, the toolbars go away and only the page is left. A small button brings them back. */
+private const val DOCS_FOCUS_JS = "(function(){if(window.__tbDocs)return;window.__tbDocs=true;var css=document.createElement('style');document.head.appendChild(css);var btn=document.createElement('div');btn.textContent='\\u2630';btn.style.cssText='position:fixed;top:6px;right:6px;z-index:2147483647;background:rgba(32,33,36,.72);color:#fff;font:600 18px sans-serif;padding:8px 12px;border-radius:18px;display:none';document.documentElement.appendChild(btn);var hidden=false;function post(m){try{__tbShield.postMessage('docs|'+m);}catch(e){}}function hide(h){if(h===hidden)return;hidden=h;css.textContent=h?'#docs-chrome,#docs-header,#docs-toolbar-wrapper,#docs-menubars,#docs-titlebar-container,.docs-ruler-container,#docs-branding-container{display:none!important}.kix-appview-editor{top:0!important}':'';btn.style.display=h?'block':'none';setTimeout(function(){window.dispatchEvent(new Event('resize'));},60);post(h?'typing':'idle');}btn.addEventListener('click',function(){hide(false);});function onKey(e){if(e.ctrlKey||e.metaKey||e.altKey)return;var k=e.key;if(k&&(k.length===1||k==='Enter'||k==='Backspace'||k==='Delete'||k==='Process'||k==='Unidentified'))hide(true);}function wire(){var f=document.querySelector('.docs-texteventtarget-iframe');if(f&&f.contentDocument&&!f.__tb){f.__tb=1;['keydown','beforeinput','input'].forEach(function(t){f.contentDocument.addEventListener(t,function(e){if(t==='keydown')onKey(e);else hide(true);},true);});}}setInterval(wire,1500);wire();document.addEventListener('keydown',onKey,true);})()"

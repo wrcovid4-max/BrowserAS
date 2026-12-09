@@ -89,6 +89,9 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 listOf("system", "light", "dark").forEach { mode -> HChip(state.settings.themeMode == mode, { vm.updateSettings { it.copy(themeMode = mode) } }, { Text(mode.replaceFirstChar(Char::uppercase)) }) }
             }
         } }
+        item { SettingCard("Dark mode for websites", "Darkens websites that do not have a dark theme of their own, so they are easier on the eyes at night. Some pages can look odd. Turning it on or off reloads your open tabs.") {
+            SettingSwitch("Force dark mode on websites", "Makes most websites dark. Pictures and videos are left alone. Your open tabs reload when you change this.", state.settings.forceDarkWeb, { v -> vm.updateSettings { it.copy(forceDarkWeb = v) }; vm.rebuildSessions() })
+        } }
         item { SettingCard("Home page", "Choose what the Home page shows below the search box.") {
             SettingSwitch("Show recent pages on Home", "Shows your last few visited pages under the search box. You can also hide the list with the X beside the word Recent.", state.settings.showRecents, { v -> vm.updateSettings { it.copy(showRecents = v) } })
         } }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -67,7 +68,7 @@ fun BrowserApp(vm: BrowserViewModel) {
     }
 
     // Full screen while scrolling (Appearance): bars go away on scroll down and come back on scroll up.
-    val chromeShown = !(state.settings.immersiveScroll && vm.chromeHidden)
+    val chromeShown = !(state.settings.immersiveScroll && vm.chromeHidden) && !vm.docsTyping
     val hostView = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(chromeShown) {
         var c: android.content.Context = hostView.context
@@ -166,6 +167,7 @@ fun BrowserApp(vm: BrowserViewModel) {
         vm.manage?.let { ManagePanel(vm, it) }
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
+        vm.floating?.let { FloatingWindow(vm, it) }
         vm.organize?.let { OrganizeDialog(vm, it) }
         vm.imageMenu?.let { ImageMenuDialog(vm, it) }
         vm.groupShare?.let { GroupShareDialog(vm, it) }
@@ -327,13 +329,18 @@ internal fun TabCounter(count: Int, onClick: () -> Unit) {
 
 @Composable
 private fun FindBar(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val colours = FindJs.coloursFor(state.settings.findColor)
     var q by remember { mutableStateOf("") }
+    var summary by remember { mutableStateOf("") }
+    fun run(js: String) = vm.activeSession()?.evaluate(js) { r -> summary = FindJs.summary(r) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(q, { q = it; if (it.isNotEmpty()) vm.activeSession()?.findAll(it) else vm.activeSession()?.clearFind() },
-            Modifier.weight(1f), singleLine = true, placeholder = { Text("Find in page") })
-        IconButton({ vm.activeSession()?.findNext(false) }) { Icon(Icons.Default.KeyboardArrowUp, "Previous") }
-        IconButton({ vm.activeSession()?.findNext(true) }) { Icon(Icons.Default.KeyboardArrowDown, "Next") }
-        IconButton({ vm.activeSession()?.clearFind(); vm.findOpen = false }) { Icon(Icons.Default.Close, "Close") }
+        OutlinedTextField(q, { q = it; run(FindJs.search(it, colours)) },
+            Modifier.weight(1f), singleLine = true, placeholder = { Text("Find in page") },
+            trailingIcon = { if (summary.isNotEmpty()) Text(summary, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp)) })
+        IconButton({ run(FindJs.step(false)) }) { Icon(Icons.Default.KeyboardArrowUp, "Previous") }
+        IconButton({ run(FindJs.step(true)) }) { Icon(Icons.Default.KeyboardArrowDown, "Next") }
+        IconButton({ vm.activeSession()?.evaluate(FindJs.clear()) { }; vm.findOpen = false }) { Icon(Icons.Default.Close, "Close") }
     }
 }
 
@@ -436,7 +443,7 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
     val context = LocalContext.current
     // Re-keyed on space so a tab moved to another Profile gets a fresh engine session.
     key(tab.id, tab.spaceId) {
-        val session = remember { vm.sessionFor(context, tab) }
+        val session = remember(vm.sessionEpoch) { vm.sessionFor(context, tab) }
         DisposableEffect(session) {
             session.resume()
             onDispose { }
@@ -503,9 +510,10 @@ private fun StartPage(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
     val favourites = state.bookmarks.filter { it.profileId == pid && it.favourite }
-    val recent = state.history.filter { it.profileId == pid }.take(6)
+    val recent = state.history.filter { it.profileId == pid }.take(30)
     val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Scrollable, so a long Recent list can always be reached.
+    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(48.dp))
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), "Hydrogen", Modifier.size(110.dp))
         Text("Hydrogen", fontSize = 26.sp, color = ink)

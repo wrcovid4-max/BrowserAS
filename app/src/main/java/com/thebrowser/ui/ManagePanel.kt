@@ -244,6 +244,21 @@ private fun BrowsingSection(vm: BrowserViewModel) {
         item { SettingSwitch("Open well-known sites directly", "Typing just a site name, like youtube or gmail, opens that site instead of showing search results. Anything it does not recognise is searched as usual.", s.searchToPage, { v -> vm.updateSettings { it.copy(searchToPage = v) } }) }
         item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
         item { SettingSwitch("Open links from other apps in a small window", "Links you tap in other apps open in a small pop-up window instead of a full tab.", s.littleWindowForExternal, { v -> vm.updateSettings { it.copy(littleWindowForExternal = v) } }) }
+        item { Label("Find in page colour") }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FindJs.palette.forEach { (name, c) ->
+                    HChip(s.findColor == name, { vm.updateSettings { it.copy(findColor = name) } }, {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(12.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(c.first)), androidx.compose.foundation.shape.CircleShape))
+                            Text(" " + name.replaceFirstChar { it.uppercase() })
+                        }
+                    })
+                }
+            }
+        }
+        item { InfoNote(title = "Find in page colour", body = "The colour that highlights what you search for with Find in page. The match you are on is a stronger shade. This finder looks at the text of the page itself, not inside embedded frames.") }
+        item { SettingSwitch("Google Docs focus mode", "In Google Docs, pick your font and size first. Once you start typing, the Docs toolbars, menus and ruler go away, and the browser toolbar and status bar hide too, so only the page is left. A small menu button at the top right brings everything back. It works on docs.google.com documents only.", s.docsFocusMode, { v -> vm.updateSettings { it.copy(docsFocusMode = v) } }) }
         item { Label("Spelling help in text boxes") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
