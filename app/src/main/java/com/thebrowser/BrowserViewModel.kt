@@ -105,7 +105,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var toolbarHeld by mutableStateOf<String?>(null) // a command picked up from the menu, waiting for a slot
     var floating by mutableStateOf<String?>(null)      // page shown in the small floating window
     var docsTyping by mutableStateOf(false)            // Google Docs focus mode: toolbars are away while typing
-    var sessionEpoch by mutableIntStateOf(0)           // bumped to make every tab build a fresh web view
+    var sessionEpoch by androidx.compose.runtime.mutableIntStateOf(0)           // bumped to make every tab build a fresh web view
     var chromeHidden by mutableStateOf(false)          // full-screen-while-scrolling: toolbar/tabs/status bar are away
     var chromeToggledAt = 0L
     var imageMenu by mutableStateOf<String?>(null)     // a long-pressed picture, waiting for a choice
