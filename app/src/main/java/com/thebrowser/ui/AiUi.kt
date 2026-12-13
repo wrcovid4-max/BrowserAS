@@ -32,7 +32,7 @@ fun AiSection(vm: BrowserViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             InfoNote(title = "AI providers", body = "Every AI feature (assistant, agents, research) goes through one gateway. Pick a default provider and optional fallbacks that are tried in order if the default fails. " +
-                "Your keys are stored safely on this phone, never shown again, never recorded, and websites can't reach them. Anything you send goes to the AI company you choose.")
+                "Hydrogen's Gemini AI is built in, so there is no key to enter. Anything you send goes to Google's Gemini.")
         }
         items(state.providers, key = { it.id }) { p -> ProviderCard(vm, p, isDefault = p.id == ai.defaultProviderId, isFallback = p.id in ai.fallbackProviderIds) }
         item { Button({ add = true }) { Text("Add provider") } }
@@ -61,8 +61,6 @@ fun AiSection(vm: BrowserViewModel) {
 
 @Composable
 private fun ProviderCard(vm: BrowserViewModel, p: ProviderConfig, isDefault: Boolean, isFallback: Boolean) {
-    var key by remember(p.id) { mutableStateOf("") }
-    var hasKey by remember(p.id) { mutableStateOf(vm.hasProviderKey(p.id)) }
     var models by remember(p.id) { mutableStateOf(emptyList<String>()) }
     var loading by remember(p.id) { mutableStateOf(false) }
     var model by remember(p.id, p.model) { mutableStateOf(p.model) }
@@ -81,12 +79,9 @@ private fun ProviderCard(vm: BrowserViewModel, p: ProviderConfig, isDefault: Boo
             if (p.kind != "gemini") OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
             OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true,
                 supportingText = { if (p.kind == "openai" && model.isBlank()) Text("Required: tap “List models”") })
-            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text(if (hasKey) "Key saved. Paste a new one to replace it" else if (p.kind == "openai") "Key (not needed for servers on your own network)" else "Key") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation())
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button({
                     vm.updateProvider(p.id) { it.copy(model = model.trim(), baseUrl = if (p.kind == "gemini") it.baseUrl else url.trim()) }
-                    if (key.isNotBlank()) { vm.setProviderKey(p.id, key); key = ""; hasKey = true }
                 }) { Text("Save") }
                 OutlinedButton({ vm.testProvider(p.id) }) { Text("Test") }
                 OutlinedButton({
@@ -97,7 +92,6 @@ private fun ProviderCard(vm: BrowserViewModel, p: ProviderConfig, isDefault: Boo
                         loading = false
                     }
                 }, enabled = !loading) { Text(if (loading) "Loading…" else "List models") }
-                if (hasKey) TextButton({ vm.removeProviderKey(p.id); hasKey = false }) { Text("Remove key") }
             }
             if (models.isNotEmpty()) LazyColumn(Modifier.heightIn(max = 160.dp)) {
                 items(models) { m -> TextButton({ model = m; vm.updateProvider(p.id) { it.copy(model = m) } }) { Text(m, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } }

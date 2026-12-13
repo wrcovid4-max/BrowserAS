@@ -22,7 +22,11 @@ android {
         // GeckoView ships native libraries for four CPU types (hundreds of MB in a debug APK, so installs crawl or stall).
         // Only matters when Gecko is included (hydrogen.gecko=true). arm64 covers nearly every phone; add "armeabi-v7a" for very old 32-bit phones or "x86_64" for an emulator.
         ndk { abiFilters += listOf("arm64-v8a") }
-        // Optional proxy URL only. No API key is ever baked into the binary.
+        // Gemini key is injected at build time from local.properties (untracked) or the GEMINI_API_KEY
+        // environment variable (GitHub Actions secret). It is never committed, and users cannot enter their own.
+        val geminiKey = localProps.getProperty("GEMINI_API_KEY") ?: System.getenv("GEMINI_API_KEY") ?: ""
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        // Optional proxy URL.
         buildConfigField("String", "GEMINI_PROXY_URL", "\"${localProps.getProperty("GEMINI_PROXY_URL", "")}\"")
     }
     buildTypes {

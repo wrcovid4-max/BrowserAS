@@ -26,7 +26,7 @@ class AppContainer(private val app: Application) {
     var hubStopper: (() -> Unit)? = null
     val gemini by lazy {
         GeminiClient(
-            keyProvider = { secrets.get(SecretStore.GEMINI_KEY) },
+            keyProvider = { BuildConfig.GEMINI_API_KEY.ifBlank { null } },
             baseUrl = BuildConfig.GEMINI_PROXY_URL.ifBlank { GeminiClient.DEFAULT_BASE },
         )
     }

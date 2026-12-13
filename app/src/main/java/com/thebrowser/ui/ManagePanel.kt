@@ -304,18 +304,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.appearanceExtraItems
 internal fun GeminiSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
-    var key by remember { mutableStateOf("") }
-    var hasKey by remember { mutableStateOf(vm.secrets.get(SecretStore.GEMINI_KEY) != null) }
     var models by remember { mutableStateOf(emptyList<String>()) }
     var loading by remember { mutableStateOf(false) }
     var modelText by remember(s.geminiModel) { mutableStateOf(s.geminiModel) }
-    InfoNote(title = "Your key", body = "Your key is stored safely on this phone. It is never shown again and it is not part of the app.")
-    OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true,
-        label = { Text(if (hasKey) "Key saved. Paste a new one to replace it" else "Gemini key") }, visualTransformation = PasswordVisualTransformation())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ vm.secrets.put(SecretStore.GEMINI_KEY, key.trim()); key = ""; hasKey = true; vm.message = "Key saved." }, enabled = key.isNotBlank()) { Text("Save key") }
-        OutlinedButton({ vm.secrets.remove(SecretStore.GEMINI_KEY); hasKey = false }, enabled = hasKey) { Text("Remove key") }
-    }
+    InfoNote(title = "Built-in AI", body = "Hydrogen's Gemini AI is already set up. There is no key to enter.")
     Label("Model")
     OutlinedTextField(modelText, { modelText = it }, Modifier.fillMaxWidth(), singleLine = true)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

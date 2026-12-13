@@ -11,7 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Stores secrets (the user's own Gemini key) encrypted with a non-exportable AES-GCM key held
+ * Stores secrets (e.g. MCP integration tokens) encrypted with a non-exportable AES-GCM key held
  * in the Android Keystore. Nothing is ever compiled into the app.
  */
 class SecretStore(context: Context) {

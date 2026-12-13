@@ -51,7 +51,7 @@ class GeminiClient(
         val key = keyProvider()?.trim().orEmpty()
         val usingProxy = baseUrl != DEFAULT_BASE
         if (key.isEmpty() && !usingProxy) {
-            throw GeminiException("No Gemini API key set. Add yours in Settings → Gemini.")
+            throw GeminiException("Gemini is not configured in this build.")
         }
         val conn = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
         conn.requestMethod = method

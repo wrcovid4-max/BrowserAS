@@ -523,6 +523,12 @@ private fun StartPage(vm: BrowserViewModel) {
         val homeFocus = remember { FocusRequester() }
         val homeKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         val homeFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
+        // Voice search on Home: the recognized words land in the box so they can be corrected before searching.
+        val homeContext = androidx.compose.ui.platform.LocalContext.current
+        val homeSpeech = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+            val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!said.isNullOrBlank()) { homeQuery = said; runCatching { homeFocus.requestFocus() } }
+        }
         Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().height(56.dp)) {
             Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -551,6 +557,14 @@ private fun StartPage(vm: BrowserViewModel) {
                     IconButton(onClick = { homeQuery = ""; homeFocus.requestFocus(); homeKeyboard?.show() }) {
                         Icon(Icons.Default.Close, "Clear search")
                     }
+                }
+                IconButton(onClick = {
+                    val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say what to search for")
+                    runCatching { homeSpeech.launch(i) }.onFailure { vm.message = "No speech recognition app is available on this phone." }
+                }) {
+                    Icon(MicIcon, "Voice search", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -605,4 +619,17 @@ private fun Modifier.edgeSwipeToOpen(open: () -> Unit): Modifier = this.pointerI
             }
         }
     )
+}
+
+
+/** Material "mic" glyph (the core icon set doesn't include it). */
+private val MicIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(
+        name = "Mic", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+    ).addPath(
+        pathData = androidx.compose.ui.graphics.vector.PathParser()
+            .parsePathString("M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11L5,11c0,3.41 2.72,6.23 6,6.72L11,21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z")
+            .toNodes(),
+        fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+    ).build()
 }

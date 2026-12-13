@@ -1333,7 +1333,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun cancelSend() { pendingSend = null }
 
     // ---- AI platform: providers, keys, fallback, usage ----
-    private fun providerKey(id: String): String? = if (id == "gemini") secrets.get(SecretStore.GEMINI_KEY) else secrets.get("provider_key_$id")
+    private fun providerKey(id: String): String? = if (id == "gemini") BuildConfig.GEMINI_API_KEY.ifBlank { null } else secrets.get("provider_key_$id")
 
     /** One gateway for every AI feature: default provider, ordered fallbacks, retries, real token accounting. */
     val gateway = ModelGateway(
@@ -1345,8 +1345,9 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     )
 
     fun hasProviderKey(id: String) = providerKey(id) != null
-    fun setProviderKey(id: String, key: String) { if (id == "gemini") secrets.put(SecretStore.GEMINI_KEY, key.trim()) else secrets.put("provider_key_$id", key.trim()) }
-    fun removeProviderKey(id: String) { if (id == "gemini") secrets.remove(SecretStore.GEMINI_KEY) else secrets.remove("provider_key_$id") }
+    // Users can no longer add their own keys: Gemini's key is built in, so these are intentionally no-ops.
+    @Suppress("UNUSED_PARAMETER") fun setProviderKey(id: String, key: String) {}
+    fun removeProviderKey(id: String) { if (id != "gemini") secrets.remove("provider_key_$id") }
 
     fun addProvider(kind: String, label: String, baseUrl: String, model: String): String {
         val p = ProviderConfig(newId(), kind, label.ifBlank { kind }, baseUrl.trim(), model.trim())
