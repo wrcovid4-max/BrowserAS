@@ -36,6 +36,7 @@ private val INDEX = listOf(
     SettingEntry("Hide distracting items", "element picker ads banners", ManageSection.Appearance),
     SettingEntry("Search engine", "google duckduckgo bing default search", ManageSection.Browsing),
     SettingEntry("Search suggestions", "autocomplete", ManageSection.Browsing),
+    SettingEntry("Block Google AI Overviews", "ai overview google search summary gemini answer", ManageSection.Browsing),
     SettingEntry("Open well-known sites directly", "youtube gmail type site name", ManageSection.Browsing),
     SettingEntry("Preview links in a small window", "link preview long press", ManageSection.Browsing),
     SettingEntry("Open links from other apps in a small window", "little window external", ManageSection.Browsing),

@@ -609,7 +609,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             category?.let { state.value.settings.defaultApps[it] }?.let { intent.setPackage(it) }
             runCatching { app.startActivity(intent) }.onFailure { message = "No compatible app is available for this link. Check Settings → Default apps." }
         }
-        override fun onPageCommitted(url: String) { pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
+        override fun onPageCommitted(url: String) { if (state.value.settings.blockAiOverviews) googleWithoutAiOverview(url)?.let { sessions[tabId]?.load(it) }; pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
 
         override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
 
@@ -1007,7 +1007,8 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     // ---- opening links / navigation ----
     fun navigate(input: String, inNewTab: Boolean = false) {
         val s = state.value
-        val url = (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
+        val resolved = (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
+        val url = if (s.settings.blockAiOverviews) googleWithoutAiOverview(resolved) ?: resolved else resolved
         if (url.isBlank()) return
         val active = s.activeTab
         if (inNewTab || active == null || active.url.isBlank()) openLink(url, reuseTabId = active?.takeIf { it.url.isBlank() }?.id, private = active?.isPrivate == true && active.url.isBlank())
@@ -1086,6 +1087,19 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
             Intent(app, PrivateWindowActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
         )
+    }
+
+    /**
+     * Google adds AI Overviews to its normal results. Its "Web" view (udm=14) leaves them out, so when this is on,
+     * Google searches that have no view chosen are sent to the Web view. Images, News and the other tabs set their own
+     * view and are left alone. Returns the new address, or null when nothing needs to change.
+     */
+    private fun googleWithoutAiOverview(url: String): String? {
+        val u = runCatching { android.net.Uri.parse(url) }.getOrNull() ?: return null
+        val host = u.host?.lowercase() ?: return null
+        if (!Regex("^(www\\.)?google\\.[a-z.]{2,}$").matches(host) || u.path != "/search") return null
+        if (u.getQueryParameter("udm") != null || u.getQueryParameter("tbm") != null || u.getQueryParameter("q").isNullOrBlank()) return null
+        return u.buildUpon().appendQueryParameter("udm", "14").build().toString()
     }
 
     /** A small window that floats over the page: drag it by its title, resize it from the corner. */
