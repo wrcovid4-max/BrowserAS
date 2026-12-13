@@ -69,7 +69,7 @@ private val INDEX = listOf(
     SettingEntry("Archive unused tabs", "inactive old tabs", ManageSection.Archive),
     SettingEntry("Collections", "rss atom feed", ManageSection.Collections),
     SettingEntry("Library", "website changes notes articles", ManageSection.Library),
-    SettingEntry("AI providers", "gemini openai claude api key model", ManageSection.Ai),
+    SettingEntry("AI", "gemini assistant chat", ManageSection.Ai),
     SettingEntry("Translate target language", "translation", ManageSection.Ai),
     SettingEntry("Agents", "outside ai apps muse claude duet gpt dots mcp port", ManageSection.Agents),
     SettingEntry("Agent Centre", "tasks memory integrations", ManageSection.AgentCentre),

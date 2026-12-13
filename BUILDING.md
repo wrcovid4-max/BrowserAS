@@ -40,3 +40,5 @@ Debug builds install as `com.thebrowser.debug`, so they can sit beside any older
 Put these in `local.properties` (git-ignored) or as environment variables / GitHub Actions secrets:
 `GEMINI_API_KEY` (built-in AI), `TWELVE_DATA_API_KEY` and `FX_API_KEY` (Daily Business News markets and exchange rates).
 Without them the matching feature shows a "not set up in this build" message.
+
+`GEMINI_MODEL` (optional, same places) picks the Gemini model. Only the developer sets it; users see a simple chat assistant with no provider, model or key settings.

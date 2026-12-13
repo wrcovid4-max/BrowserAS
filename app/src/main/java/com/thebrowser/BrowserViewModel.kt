@@ -89,7 +89,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     private val c = (app as TheBrowserApp).container
     val engine get() = c.engine
     val secrets get() = c.secrets
-    val gemini = GeminiController(viewModelScope, c.gemini, c.stateStore) { state.value.settings.geminiModel }
+    val gemini = GeminiController(viewModelScope, c.gemini, c.stateStore) { builtInModel() }
     val geminiClient get() = c.gemini
     val downloads = DownloadCenter(app, viewModelScope, c.stateStore, { pid, u -> c.engine.cookiesFor(pid, u) }, { state.value.settings.downloadTreeUri })
 
@@ -1333,14 +1333,17 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun cancelSend() { pendingSend = null }
 
     // ---- AI platform: providers, keys, fallback, usage ----
+    private fun builtInModel(): String = BuildConfig.GEMINI_MODEL.trim().ifBlank { DEFAULT_GEMINI_MODEL }
+
     private fun providerKey(id: String): String? = if (id == "gemini") BuildConfig.GEMINI_API_KEY.ifBlank { null } else secrets.get("provider_key_$id")
 
     /** One gateway for every AI feature: default provider, ordered fallbacks, retries, real token accounting. */
     val gateway = ModelGateway(
-        configs = { state.value.providers },
+        // Locked: only the built-in Gemini provider, on the developer-chosen model. Users cannot add providers, keys or models.
+        configs = { state.value.providers.filter { it.id == "gemini" }.map { it.copy(model = builtInModel(), enabled = true) }.ifEmpty { listOf(ProviderConfig("gemini", "gemini", "Gemini", "", builtInModel())) } },
         keyOf = { providerKey(it) },
-        defaultId = { state.value.settings.ai.defaultProviderId },
-        fallbackIds = { state.value.settings.ai.fallbackProviderIds },
+        defaultId = { "gemini" },
+        fallbackIds = { emptyList() },
         onUsage = { pid, model, u -> update { s -> s.copy(usage = UsageTracker.add(s.usage, ProtectionStats.today(), pid, model, u)) } },
     )
 

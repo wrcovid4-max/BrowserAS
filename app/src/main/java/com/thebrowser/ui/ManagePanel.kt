@@ -301,34 +301,6 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.appearanceExtraItems
 }
 
 @Composable
-internal fun GeminiSection(vm: BrowserViewModel) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val s = state.settings
-    var models by remember { mutableStateOf(emptyList<String>()) }
-    var loading by remember { mutableStateOf(false) }
-    var modelText by remember(s.geminiModel) { mutableStateOf(s.geminiModel) }
-    InfoNote(title = "Built-in AI", body = "Hydrogen's Gemini AI is already set up. There is no key to enter.")
-    Label("Model")
-    OutlinedTextField(modelText, { modelText = it }, Modifier.fillMaxWidth(), singleLine = true)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ vm.updateSettings { it.copy(geminiModel = modelText.trim().ifBlank { it.geminiModel }) } }) { Text("Use this model") }
-        OutlinedButton({
-            loading = true
-            vm.viewModelScope.launch {
-                runCatching { vm.geminiClient.listModels() }.onSuccess { models = it }.onFailure { vm.message = it.message }
-                loading = false
-            }
-        }, enabled = !loading) { Text(if (loading) "Loading…" else "Refresh models") }
-    }
-    InfoNote(title = "Default AI model", body = "Hydrogen uses this AI model unless you pick a different one.")
-    LazyColumn(Modifier.heightIn(max = 220.dp)) {
-        items(models) { m -> Text(m, Modifier.fillMaxWidth().clickable { modelText = m; vm.updateSettings { it.copy(geminiModel = m) } }.padding(vertical = 8.dp), fontSize = 14.sp) }
-    }
-    Label("Translate target language")
-    OutlinedTextField(s.translateTarget, { v -> vm.updateSettings { it.copy(translateTarget = v) } }, Modifier.fillMaxWidth(), singleLine = true)
-}
-
-@Composable
 private fun AboutSection(vm: BrowserViewModel) {
     Text("TheBrowser 0.2.0", fontSize = 18.sp)
     Text("Active engine: ${vm.engine.displayName}", Modifier.padding(top = 6.dp))
