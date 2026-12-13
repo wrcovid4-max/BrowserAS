@@ -71,7 +71,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
                     Quick(if (loading) Icons.Default.Close else Icons.Default.Refresh, if (loading) "Stop" else "Reload", hasPage) { onDismiss(); if (loading) vm.stopLoading() else vm.reload() }
                     Quick(Icons.Default.Star, "Bookmark", hasPage, highlight = vm.isBookmarked(tab)) { onDismiss(); vm.toggleBookmark() }
                     Quick(Icons.Default.Share, "Share", hasPage) { onDismiss(); share() }
-                    Quick(Icons.Default.Star, "Gemini", true) { onDismiss(); vm.geminiOpen = !vm.geminiOpen }
+                    Quick(Icons.Default.Star, "Hydrogen AI", true) { onDismiss(); vm.geminiOpen = !vm.geminiOpen }
                 }
                 groups.forEach { g ->
                     HorizontalDivider(Modifier.padding(vertical = HSpace.x1, horizontal = HSpace.x2), color = MaterialTheme.colorScheme.outlineVariant)
@@ -111,7 +111,7 @@ internal fun menuGroups(
         add(MenuItemSpec("Reopen closed tab") { vm.reopenClosed() })
     }
     val browser = buildList {
-        add(MenuItemSpec("Ask Gemini") { vm.geminiOpen = !vm.geminiOpen })
+        add(MenuItemSpec("Ask Hydrogen") { vm.geminiOpen = !vm.geminiOpen })
         add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
         add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
         add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
@@ -188,7 +188,7 @@ private fun menuInfo(label: String): String = when {
     label == "Lock private tabs" -> "Locks your private tabs behind your phone's screen lock so nobody else can open them."
     label == "Reopen closed tab" -> "Brings back the tab you closed most recently."
     label == "Downloads" -> "Shows files you downloaded and lets you open, share or delete them."
-    label == "Ask Gemini" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
+    label == "Ask Hydrogen" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
     label.startsWith("Security") -> "Shows what Hydrogen blocked, checks your security settings and lets you change how strongly you are protected."
     label == "Settings" -> "All of the browser's settings: appearance, privacy, AI, agents, sync and more."
     else -> "Opens $label."

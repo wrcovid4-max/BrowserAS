@@ -79,7 +79,7 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("Tab switcher") { vm.captureThumbs(); vm.tabSwitcherOpen = true; close() },
             Cmd("Find in page") { vm.findOpen = true; close() },
             Cmd("Toggle sidebar") { vm.sidebarVisible = !vm.sidebarVisible; close() },
-            Cmd("Open Gemini", "AI assistant") { vm.geminiOpen = true; close() },
+            Cmd("Open Hydrogen AI", "AI assistant") { vm.geminiOpen = true; close() },
             Cmd("Air Traffic Control rules") { vm.manage = ManageSection.Routing; close() },
             Cmd("Bookmarks") { vm.manage = ManageSection.Bookmarks; close() },
             Cmd("History") { vm.manage = ManageSection.History; close() },

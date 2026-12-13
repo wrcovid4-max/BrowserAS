@@ -1340,7 +1340,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     /** One gateway for every AI feature: default provider, ordered fallbacks, retries, real token accounting. */
     val gateway = ModelGateway(
         // Locked: only the built-in Gemini provider, on the developer-chosen model. Users cannot add providers, keys or models.
-        configs = { state.value.providers.filter { it.id == "gemini" }.map { it.copy(model = builtInModel(), enabled = true) }.ifEmpty { listOf(ProviderConfig("gemini", "gemini", "Gemini", "", builtInModel())) } },
+        configs = { state.value.providers.filter { it.id == "gemini" }.map { it.copy(model = builtInModel(), enabled = true) }.ifEmpty { listOf(ProviderConfig("gemini", "gemini", "Hydrogen", "", builtInModel())) } },
         keyOf = { providerKey(it) },
         defaultId = { "gemini" },
         fallbackIds = { emptyList() },

@@ -425,7 +425,7 @@ data class BrowserState(
     val permissionLog: List<PermissionLogEntry> = emptyList(),
     val extensions: List<InstalledExtension> = emptyList(),
     val agentGrants: List<AgentGrant> = emptyList(),
-    val providers: List<ProviderConfig> = listOf(ProviderConfig("gemini", "gemini", "Google Gemini", "https://generativelanguage.googleapis.com", DEFAULT_GEMINI_MODEL)),
+    val providers: List<ProviderConfig> = listOf(ProviderConfig("gemini", "gemini", "Hydrogen", "https://generativelanguage.googleapis.com", DEFAULT_GEMINI_MODEL)),
     val usage: List<UsageRecord> = emptyList(),
     val agents: List<AgentDef> = emptyList(),
     val jobs: List<JobRecord> = emptyList(),
