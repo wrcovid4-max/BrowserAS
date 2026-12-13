@@ -341,9 +341,8 @@ data class AiSettings(
 )
 
 const val DEFAULT_GEMINI_MODEL = "gemini-3.7-flash"
-/** Name shown to users. The real API model id stays DEFAULT_GEMINI_MODEL. */
-const val AI_MODEL_DISPLAY_NAME = "Gemini Hydrogen"
-const val AI_CREDIT = "AI experience by Gemini ($AI_MODEL_DISPLAY_NAME) by Google Inc."
+/** Credit shown to users. The real API model id is DEFAULT_GEMINI_MODEL. */
+const val AI_CREDIT = "AI experience by Hydrogen, powered by Google Gemini"
 
 @Serializable
 data class Settings(
