@@ -26,6 +26,11 @@ android {
         // environment variable (GitHub Actions secret). It is never committed, and users cannot enter their own.
         val geminiKey = localProps.getProperty("GEMINI_API_KEY") ?: System.getenv("GEMINI_API_KEY") ?: ""
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        // Daily Business News keys (Twelve Data quotes, ExchangeRate-API). Same rule: build-time only, never committed.
+        val twelveKey = localProps.getProperty("TWELVE_DATA_API_KEY") ?: System.getenv("TWELVE_DATA_API_KEY") ?: ""
+        val fxKey = localProps.getProperty("FX_API_KEY") ?: System.getenv("FX_API_KEY") ?: ""
+        buildConfigField("String", "TWELVE_DATA_API_KEY", "\"$twelveKey\"")
+        buildConfigField("String", "FX_API_KEY", "\"$fxKey\"")
         // Optional proxy URL.
         buildConfigField("String", "GEMINI_PROXY_URL", "\"${localProps.getProperty("GEMINI_PROXY_URL", "")}\"")
     }
