@@ -64,6 +64,8 @@ fun GeminiPanel(vm: BrowserViewModel) {
                 IconButton({ vm.geminiOpen = false }) { Icon(Icons.Default.Close, "Close") }
             }
 
+            Text(com.thebrowser.core.model.AI_CREDIT, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+
             // Quick actions. Each one asks for consent before any page text leaves the device.
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AssistChip({ go(GeminiClient.SUMMARISE_PROMPT, page = true, sel = false, tabs = emptyList()) }, { Text("Summarise page") })

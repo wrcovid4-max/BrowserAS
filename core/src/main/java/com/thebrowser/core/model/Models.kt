@@ -340,7 +340,8 @@ data class AiSettings(
     val agentKeepAlive: Boolean = true,
 )
 
-const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+const val DEFAULT_GEMINI_MODEL = "gemini-3.7-flash"
+const val AI_CREDIT = "AI experience by Gemini ($DEFAULT_GEMINI_MODEL) by Google Inc."
 
 @Serializable
 data class Settings(

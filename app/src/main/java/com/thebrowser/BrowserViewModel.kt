@@ -1333,7 +1333,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun cancelSend() { pendingSend = null }
 
     // ---- AI platform: providers, keys, fallback, usage ----
-    private fun builtInModel(): String = BuildConfig.GEMINI_MODEL.trim().ifBlank { DEFAULT_GEMINI_MODEL }
+    private fun builtInModel(): String = DEFAULT_GEMINI_MODEL
 
     private fun providerKey(id: String): String? = if (id == "gemini") BuildConfig.GEMINI_API_KEY.ifBlank { null } else secrets.get("provider_key_$id")
 

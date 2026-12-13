@@ -31,9 +31,6 @@ android {
         val fxKey = localProps.getProperty("FX_API_KEY") ?: System.getenv("FX_API_KEY") ?: ""
         buildConfigField("String", "TWELVE_DATA_API_KEY", "\"$twelveKey\"")
         buildConfigField("String", "FX_API_KEY", "\"$fxKey\"")
-        // Model is chosen by the developer only (local.properties / env GEMINI_MODEL). Blank = app default.
-        val geminiModel = localProps.getProperty("GEMINI_MODEL") ?: System.getenv("GEMINI_MODEL") ?: ""
-        buildConfigField("String", "GEMINI_MODEL", "\"$geminiModel\"")
         // Optional proxy URL.
         buildConfigField("String", "GEMINI_PROXY_URL", "\"${localProps.getProperty("GEMINI_PROXY_URL", "")}\"")
     }

@@ -29,6 +29,7 @@ fun AiSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(com.thebrowser.core.model.AI_CREDIT, style = MaterialTheme.typography.labelMedium)
         InfoNote(title = "Hydrogen AI", body = "Hydrogen's built-in AI works like a simple chat assistant. Nothing needs to be set up. Anything you send goes to Google's Gemini.")
         Text("Translate target language", style = MaterialTheme.typography.labelLarge)
         OutlinedTextField(s.translateTarget, { v -> vm.updateSettings { it.copy(translateTarget = v) } }, Modifier.fillMaxWidth(), singleLine = true)
