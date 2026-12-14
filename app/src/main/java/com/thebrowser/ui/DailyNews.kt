@@ -249,7 +249,9 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                     }
                 }
 
-                SectionBar("US STOCK EXCHANGE · FAANG & OTHERS")
+                SectionBar("US STOCK EXCHANGE")
+                Text("FAANG & OTHERS", Modifier.fillMaxWidth(), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Ink, textAlign = TextAlign.Start)
+                Spacer(Modifier.height(6.dp))
                 val m = markets
                 when {
                     m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
@@ -271,7 +273,9 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                     }
                 }
 
-                SectionBar("EXCHANGE RATE · 1 US DOLLAR BUYS")
+                SectionBar("EXCHANGE RATE")
+                Text("1 USD buys you…", Modifier.fillMaxWidth(), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
                 when {
                     m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     m.rates.isEmpty() -> Text(m.rateError ?: "Exchange rates unavailable.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
@@ -312,8 +316,8 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                             }
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
-                        Text("Starting times, from Dawn. Tap to open Dawn's prayer timings ›", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Down,
-                            modifier = Modifier.padding(top = 6.dp).clickable { onOpenLink(DAWN_PRAYERS) })
+                        Text("Prayer Timings from Dawn Newspaper Pakistan", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Down,
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clickable { onOpenLink(DAWN_PRAYERS) })
                     }
                 }
 
