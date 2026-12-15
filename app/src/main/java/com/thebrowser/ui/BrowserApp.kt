@@ -571,7 +571,7 @@ private fun StartPage(vm: BrowserViewModel) {
         LaunchedEffect(Unit) { /* Keep the Home Page field ready for direct tapping. */ }
         var newsOpen by remember { mutableStateOf(false) }
         DailyNewsHost(newsOpen, { newsOpen = it }) { url -> vm.navigate(url, inNewTab = true) }
-        TextButton({ newsOpen = true }) { Text("📰 Daily Business News", color = ink) }
+        if (DailyNewsSettings.paper) TextButton({ newsOpen = true }) { Text("📰 Daily Business News", color = ink) }
         if (favourites.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

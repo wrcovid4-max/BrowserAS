@@ -119,6 +119,7 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Agents -> AgentsSection(vm)
                         ManageSection.AgentCentre -> AgentCentreScreen(vm)
                         ManageSection.Appearance -> AppearanceSection(vm)
+                        ManageSection.DailyHydrogen -> DailyHydrogenSection()
                         ManageSection.About -> AboutSection(vm)
                     }
                     }

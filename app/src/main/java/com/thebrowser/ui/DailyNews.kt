@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,16 +61,16 @@ private data class Story(val group: String, val section: String, val headline: S
 private const val EDITION_NOTE = "Test edition: headlines are placeholders refreshed with each app update."
 
 private val STORIES = listOf(
+    Story("TOP STORIES", "GULF", "Second strike hits Riyadh's King Khalid airport in two days",
+        "A projectile hit the international airport on Sunday, days after Houthi strikes that killed people in the Saudi capital.", "Al Jazeera", "https://www.aljazeera.com/"),
+    Story("TOP STORIES", "DEFENCE", "NATO commander warns alliance would hit back 'anything and everything' if attacked",
+        "General Alexus Grynkewich spoke at the Warsaw Security Forum on Monday.", "Al Jazeera", "https://www.aljazeera.com/"),
+    Story("TOP STORIES", "MIDDLE EAST", "Iran offers to broker talks between Saudi Arabia and Yemen's Houthis",
+        "Tehran made the offer on Sunday; analysts ask what it stands to gain.", "Al Jazeera", "https://www.aljazeera.com/"),
     Story("TOP STORIES", "CHINA", "Earthquake in northwest China kills at least 61",
-        "A magnitude 5.8 quake struck Gansu province on Monday, injuring more than 100 and damaging thousands of homes, state media reported.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "EUROPE", "Serbia mourns after explosives factory blast near Belgrade",
-        "At least 14 people died and more than 1,700 were hurt; security has been tightened at military and defence sites.", "Euronews", "https://www.euronews.com/video/2026/12/14/latest-news-bulletin-december-14th-2026-morning"),
+        "A magnitude 5.8 quake struck Gansu province, injuring more than 100 and damaging thousands of homes, state media reported.", "Al Jazeera", "https://www.aljazeera.com/"),
     Story("TOP STORIES", "DIPLOMACY", "Trump hosts G20 leaders' summit in Miami amid controversy over excluded countries",
         "World leaders gather as global conflicts loom large over the agenda.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "MARKETS", "Oil rises from four-month lows as fears of more Houthi attacks on Saudi Arabia weigh",
-        "Investor concern over the Houthis offset political developments in Israel and the US.", "Reuters", "https://www.reuters.com/markets/commodities/"),
-    Story("TOP STORIES", "MIDDLE EAST", "Pro-Hezbollah protesters block roads near Lebanon's central bank",
-        "The anti-government demonstrations have spread to new areas of the capital.", "Reuters", "https://www.reuters.com/world/middle-east/"),
     Story("TECHNOLOGY", "SOCIAL MEDIA", "Instagram, Facebook, WhatsApp and Meta's AI agent Muse hit by outage",
         "Thousands of US users reported problems; Meta said it was working to restore service as quickly as possible.", "Reuters", "https://www.reuters.com/technology/"),
     Story("TECHNOLOGY", "AI", "South Korea unveils free, government-backed AI service",
@@ -95,6 +99,64 @@ private val PRAYER_CITIES = listOf("Lahore", "Karachi", "Islamabad", "Peshawar",
 private val PRAYER_NAMES = listOf("Fajr", "Sunrise", "Zuhr", "Asr", "Maghrib", "Isha")
 private const val DAWN_PRAYERS = "https://www.dawn.com/prayers-timings"
 
+// ───────── Settings (Settings → Daily Hydrogen) ─────────
+
+/** User switches for the paper. Kept in Compose state so Home reacts the moment a switch is flipped. */
+object DailyNewsSettings {
+    var popup by mutableStateOf(true)
+    var paper by mutableStateOf(true)
+    val currencies = mutableStateListOf<String>()
+    private var loaded = false
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("daily_news", Context.MODE_PRIVATE)
+
+    fun ensureLoaded(ctx: Context) {
+        if (loaded) return
+        val p = prefs(ctx)
+        popup = p.getBoolean("popup_enabled", true)
+        paper = p.getBoolean("paper_enabled", true)
+        currencies.clear(); currencies.addAll(p.getString("custom_currencies", "").orEmpty().split(",").filter { it.length == 3 })
+        loaded = true
+    }
+    fun setPopup(ctx: Context, v: Boolean) { popup = v; prefs(ctx).edit().putBoolean("popup_enabled", v).apply() }
+    fun setPaper(ctx: Context, v: Boolean) { paper = v; prefs(ctx).edit().putBoolean("paper_enabled", v).apply() }
+    fun addCurrency(ctx: Context, code: String) {
+        if (code.length == 3 && code !in currencies) { currencies.add(code); saveCurrencies(ctx) }
+    }
+    fun removeCurrency(ctx: Context, code: String) { currencies.remove(code); saveCurrencies(ctx) }
+    private fun saveCurrencies(ctx: Context) { prefs(ctx).edit().putString("custom_currencies", currencies.joinToString(",")).apply() }
+}
+
+@Composable
+fun DailyHydrogenSection() {
+    val ctx = LocalContext.current
+    DailyNewsSettings.ensureLoaded(ctx)
+    var code by remember { mutableStateOf("") }
+    val known = remember(code) { code.length == 3 && runCatching { java.util.Currency.getInstance(code) }.isSuccess }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingSwitch("Daily Hydrogen pop-up", "Show the \"Daily Business News\" pop-up the first time you open Home each day.",
+            DailyNewsSettings.popup, { DailyNewsSettings.setPopup(ctx, it) }, enabled = DailyNewsSettings.paper)
+        SettingSwitch("Daily Hydrogen newspaper", "Turn this off to remove the newspaper completely: no pop-up and no button on Home.",
+            DailyNewsSettings.paper, { DailyNewsSettings.setPaper(ctx, it) })
+        Spacer(Modifier.height(8.dp))
+        Text("Custom currency", style = MaterialTheme.typography.titleSmall)
+        Text("Add any 3-letter currency code (for example AED, JPY or TRY) to the exchange-rate list in the paper.", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(code, { v -> code = v.filter { it.isLetter() }.take(3).uppercase() }, Modifier.weight(1f), singleLine = true, label = { Text("Currency code") })
+            Button({ DailyNewsSettings.addCurrency(ctx, code); code = "" }, enabled = known) { Text("Add") }
+        }
+        if (code.length == 3 && !known) Text("That isn't a recognised currency code.", style = MaterialTheme.typography.bodySmall)
+        DailyNewsSettings.currencies.toList().forEach { c ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(currencyLabel(c))
+                TextButton({ DailyNewsSettings.removeCurrency(ctx, c) }) { Text("Remove") }
+            }
+        }
+    }
+}
+
+private fun currencyLabel(code: String): String =
+    runCatching { java.util.Currency.getInstance(code).getDisplayName(Locale.ENGLISH) }.getOrNull()?.let { "$it ($code)" } ?: code
+
 // ───────── Data ─────────
 
 private data class Quote(val symbol: String, val name: String, val price: Double, val change: Double, val pct: Double)
@@ -105,6 +167,18 @@ private data class Markets(
     val prayers: Prayers, val prayerError: String?,
 )
 
+/** Raised for a non-2xx answer, so the 429 "rate limited" case can be told apart. */
+private class HttpStatusException(val code: Int) : Exception("HTTP $code")
+
+/** What the reader sees instead of an error number. */
+private fun friendly(e: Throwable, what: String): String =
+    if ((e as? HttpStatusException)?.code == 429 || e.message?.contains("429") == true) "Too many requests, check later."
+    else "$what unavailable right now."
+
+private class Cached(val at: Long, val custom: List<String>, val markets: Markets)
+private var cachedMarkets: Cached? = null
+private const val CACHE_MS = 5 * 60 * 1000L
+
 private fun httpGet(url: String): String {
     val c = URL(url).openConnection() as HttpURLConnection
     c.connectTimeout = 15_000; c.readTimeout = 20_000
@@ -112,18 +186,20 @@ private fun httpGet(url: String): String {
     try {
         val code = c.responseCode
         val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
-        if (code !in 200..299) error("HTTP $code")
+        if (code !in 200..299) throw HttpStatusException(code)
         return text
     } finally { c.disconnect() }
 }
 
-private suspend fun loadMarkets(): Markets = withContext(Dispatchers.IO) {
+private suspend fun loadMarkets(custom: List<String>): Markets = withContext(Dispatchers.IO) {
+    val now = System.currentTimeMillis()
+    cachedMarkets?.let { if (now - it.at < CACHE_MS && it.custom == custom) return@withContext it.markets }
     var quotes = emptyList<Quote>(); var qErr: String? = null
     if (BuildConfig.TWELVE_DATA_API_KEY.isBlank()) qErr = "Market data isn't set up in this build."
     else runCatching {
         val symbols = TICKERS.joinToString(",") { it.first }
         val root = JSONObject(httpGet("https://api.twelvedata.com/quote?symbol=$symbols&apikey=${BuildConfig.TWELVE_DATA_API_KEY}"))
-        if (root.optString("status") == "error") error(root.optString("message", "Market data unavailable"))
+        if (root.optString("status") == "error") { if (root.optInt("code") == 429) throw HttpStatusException(429) else error("error") }
         quotes = TICKERS.mapNotNull { (sym, name) ->
             val o = root.optJSONObject(sym) ?: return@mapNotNull null
             if (o.optString("status") == "error") return@mapNotNull null
@@ -131,19 +207,19 @@ private suspend fun loadMarkets(): Markets = withContext(Dispatchers.IO) {
             Quote(sym, name, close, o.optString("change").toDoubleOrNull() ?: 0.0, o.optString("percent_change").toDoubleOrNull() ?: 0.0)
         }
         if (quotes.isEmpty()) error("No quotes returned")
-    }.onFailure { qErr = it.message ?: "Market data unavailable" }
+    }.onFailure { qErr = friendly(it, "Market data") }
 
     var rates = emptyMap<String, Double>(); var rErr: String? = null
     if (BuildConfig.FX_API_KEY.isBlank()) rErr = "Exchange rates aren't set up in this build."
     else runCatching {
         val root = JSONObject(httpGet("https://v6.exchangerate-api.com/v6/${BuildConfig.FX_API_KEY}/latest/USD"))
-        if (root.optString("result") != "success") error(root.optString("error-type", "Rates unavailable"))
+        if (root.optString("result") != "success") { if (root.optString("error-type").contains("quota", true)) throw HttpStatusException(429) else error("error") }
         val cr = root.getJSONObject("conversion_rates")
         val m = mutableMapOf<String, Double>()
-        for (c in listOf("IRR", "SAR", "PKR", "CNY", "EUR", "INR", "GBP")) cr.optDouble(c).takeIf { !it.isNaN() }?.let { m[c] = it }
+        for (c in listOf("IRR", "SAR", "PKR", "CNY", "EUR", "INR", "GBP") + custom) cr.optDouble(c).takeIf { !it.isNaN() }?.let { m[c] = it }
         m["IRR"]?.let { m["TMN"] = it / 10.0 } // 1 Toman = 10 Rials
         rates = m
-    }.onFailure { rErr = it.message ?: "Rates unavailable" }
+    }.onFailure { rErr = friendly(it, "Exchange rates") }
 
     // Prayer times: Dawn's page has three tables in a fixed order (Jafariya, Hanafi, Shafi'i).
     var prayers: Prayers = emptyMap(); var pErr: String? = null
@@ -159,8 +235,10 @@ private suspend fun loadMarkets(): Markets = withContext(Dispatchers.IO) {
         val order = listOf("Jafariya", "Hanafi", "Shafi'i")
         prayers = order.mapIndexed { i, n -> n to parse(tables[i]) }.toMap().filterValues { it.isNotEmpty() }
         if (prayers.isEmpty()) error("No prayer rows")
-    }.onFailure { pErr = "Prayer times unavailable right now." }
-    Markets(quotes, rates, qErr, rErr, prayers, pErr)
+    }.onFailure { pErr = friendly(it, "Prayer times") }
+    val result = Markets(quotes, rates, qErr, rErr, prayers, pErr)
+    if (quotes.isNotEmpty() && rates.isNotEmpty()) cachedMarkets = Cached(now, custom, result)
+    result
 }
 
 // ───────── Once-a-day popup + the paper ─────────
@@ -171,9 +249,11 @@ private fun today(): String = LocalDate.now().toString()
 @Composable
 fun DailyNewsHost(paperOpen: Boolean, setPaperOpen: (Boolean) -> Unit, onOpenLink: (String) -> Unit = {}) {
     val ctx = LocalContext.current
+    DailyNewsSettings.ensureLoaded(ctx)
+    if (!DailyNewsSettings.paper) return
     val prefs = remember { ctx.getSharedPreferences("daily_news", Context.MODE_PRIVATE) }
     var popup by remember { mutableStateOf(prefs.getString("last_shown", "") != today()) }
-    if (popup) {
+    if (popup && DailyNewsSettings.popup) {
         // Marked as shown straight away so it appears once per day even if dismissed.
         LaunchedEffect(Unit) { prefs.edit().putString("last_shown", today()).apply() }
         Dialog(onDismissRequest = { popup = false }) {
@@ -222,7 +302,8 @@ private fun SectionBar(title: String) {
 @Composable
 private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
     var markets by remember { mutableStateOf<Markets?>(null) }
-    LaunchedEffect(Unit) { markets = loadMarkets() }
+    val custom = DailyNewsSettings.currencies.toList()
+    LaunchedEffect(custom) { markets = null; markets = loadMarkets(custom) }
     val dateLine = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.ENGLISH))
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -286,7 +367,7 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                     m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     m.rates.isEmpty() -> Text(m.rateError ?: "Exchange rates unavailable.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     else -> {
-                        RATE_ROWS.forEach { (code, label) ->
+                        (RATE_ROWS + custom.filter { c -> RATE_ROWS.none { it.first == c } }.map { it to currencyLabel(it) }).forEach { (code, label) ->
                             val r = m.rates[code] ?: return@forEach
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(label, Modifier.weight(1f), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)

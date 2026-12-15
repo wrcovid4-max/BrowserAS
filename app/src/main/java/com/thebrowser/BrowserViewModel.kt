@@ -75,7 +75,7 @@ enum class ManageSection(val label: String, val group: String) {
 
     Ai("AI", "AI & agents"), Agents("Agents", "AI & agents"), AgentCentre("Agent Centre", "AI & agents"),
 
-    Sync("Sync", "Devices & app"), About("About", "Devices & app"),
+    Sync("Sync", "Devices & app"), DailyHydrogen("Daily Hydrogen", "Devices & app"), About("About", "Devices & app"),
 }
 
 data class RoutePrompt(val url: String, val target: Space, val current: Space, val reuseTabId: String?)
