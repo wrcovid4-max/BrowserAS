@@ -1,5 +1,6 @@
 package com.thebrowser
 
+import com.thebrowser.ui.PageLoadBar
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -85,7 +86,7 @@ class LittleActivity : ComponentActivity() {
                                 finish()
                             }) { Text("Open in TheBrowser") }
                         }
-                        if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                        if (progress in 1..99) PageLoadBar(progress / 100f)
                         block?.let { b ->
                             AlertDialog(
                                 onDismissRequest = { b.back(); finish() }, title = { Text(b.title) },

@@ -1,5 +1,7 @@
 package com.thebrowser.ui
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material.icons.filled.Check
@@ -169,4 +171,12 @@ fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
         ),
     )
+}
+
+
+/** Page-loading bar in Material 3 Expressive style: the wavy ("zig-zag") linear progress indicator. [progress] is 0f..1f. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PageLoadBar(progress: Float, modifier: Modifier = Modifier) {
+    LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
 }

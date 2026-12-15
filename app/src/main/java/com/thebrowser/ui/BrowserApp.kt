@@ -232,8 +232,10 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                 Text(l, Modifier.fillMaxWidth().clickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (loading) LinearProgressIndicator(progress = { (vm.progress[id] ?: 0) / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
-            else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(Modifier.fillMaxWidth().height(10.dp), contentAlignment = Alignment.Center) {
+                if (loading) PageLoadBar((vm.progress[id] ?: 0) / 100f)
+                else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             if (vm.findOpen) FindBar(vm)
         }
     }

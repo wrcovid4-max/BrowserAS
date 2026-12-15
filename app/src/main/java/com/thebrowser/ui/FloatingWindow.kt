@@ -101,7 +101,7 @@ fun FloatingWindow(vm: BrowserViewModel, url: String) {
                     TextButton({ val u = current; vm.floating = null; vm.navigate(u, inNewTab = true) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Open as tab", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                     IconButton({ vm.floating = null }, Modifier.size(36.dp)) { Icon(Icons.Default.Close, "Close small window", Modifier.size(18.dp)) }
                 }
-                if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                if (progress in 1..99) PageLoadBar(progress / 100f)
                 block?.let { b ->
                     AlertDialog(
                         onDismissRequest = { b.back(); vm.floating = null }, title = { Text(b.title) },

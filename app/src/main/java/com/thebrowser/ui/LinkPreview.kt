@@ -93,7 +93,7 @@ fun LinkPreviewOverlay(vm: BrowserViewModel, url: String) {
                     TextButton({ val u = current; vm.linkPreview = null; vm.navigate(u, inNewTab = true) }) { Text("Open as tab") }
                     IconButton({ vm.linkPreview = null }) { Icon(Icons.Default.Close, "Close preview") }
                 }
-                if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                if (progress in 1..99) PageLoadBar(progress / 100f)
                 block?.let { b ->
                     AlertDialog(
                         onDismissRequest = { b.back(); vm.linkPreview = null }, title = { Text(b.title) },

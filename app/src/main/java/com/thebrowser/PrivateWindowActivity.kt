@@ -1,5 +1,6 @@
 package com.thebrowser
 
+import com.thebrowser.ui.PageLoadBar
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -110,7 +111,7 @@ class PrivateWindowActivity : ComponentActivity() {
                                 keyboardActions = KeyboardActions(onGo = { go() }),
                             )
                         }
-                        if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                        if (progress in 1..99) PageLoadBar(progress / 100f)
                         block?.let { b ->
                             AlertDialog(
                                 onDismissRequest = { b.back() }, title = { Text(b.title) },
