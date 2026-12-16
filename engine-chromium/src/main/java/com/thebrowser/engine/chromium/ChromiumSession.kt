@@ -378,6 +378,7 @@ internal class ChromiumSession(
         fun add(js: String, origins: Set<String>) { runCatching { scriptHandlers += WebViewCompat.addDocumentStartJavaScript(webView, js, origins) } }
         val s = shield
         if (s.enabled) add(ShieldScripts.pageScript(s), setOf("*"))
+        else if (s.gpc) add(ShieldScripts.gpcScript(s), setOf("*")) // "Do not sell or share my data" works even with the tracker shield off
         if (s.captureCredentials && !s.isPrivate) add(ShieldScripts.CREDENTIAL_SCRIPT, setOf("*"))
         engineSettings.contentScripts.forEach { add(it.js, it.originRules) } // never passed for private sessions
     }
@@ -421,7 +422,7 @@ internal class ChromiumSession(
 
     override fun load(url: String) {
         // Our own loads skip shouldOverrideUrlLoading, so run the same checks here.
-        if (!handle(decide(url))) webView.loadUrl(url, if (shield.gpc) mapOf("Sec-GPC" to "1", "DNT" to "1") else emptyMap())
+        if (!handle(decide(url))) webView.loadUrl(url, buildMap { if (shield.gpc) put("Sec-GPC", "1"); if (shield.dnt) put("DNT", "1") }) // each signal is its own setting
     }
 
     override fun goBack() = webView.goBack()

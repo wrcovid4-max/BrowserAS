@@ -64,13 +64,16 @@ object PasswordTools {
     fun fromCsv(text: String): List<Credential> {
         val rows = parseCsv(text)
         if (rows.isEmpty()) return emptyList()
-        val head = rows[0].map { it.lowercase() }
-        val iu = head.indexOf("url"); val iun = head.indexOf("username"); val ip = head.indexOf("password"); val inote = head.indexOf("note")
+        val head = rows[0].map { it.trim().trimStart('\uFEFF').lowercase() }
+        // Header names differ between Chrome, Safari, Firefox, Edge, Bitwarden and 1Password exports.
+        fun col(vararg names: String) = names.firstNotNullOfOrNull { n -> head.indexOf(n).takeIf { it >= 0 } } ?: -1
+        val iu = col("url", "login_uri", "website", "origin", "hostname"); val iun = col("username", "login_username", "user", "login"); val ip = col("password", "login_password"); val inote = col("note", "notes")
         if (iu < 0 || ip < 0) return emptyList()
         val now = System.currentTimeMillis()
         return rows.drop(1).mapNotNull { r ->
             val url = r.getOrNull(iu).orEmpty()
-            val origin = runCatching { java.net.URI(url).let { "${it.scheme}://${it.authority}" } }.getOrNull()
+            val fixed = if (url.contains("://")) url.trim() else "https://" + url.trim()
+            val origin = runCatching { java.net.URI(fixed).let { "${it.scheme}://${it.authority}" } }.getOrNull()
             if (origin == null || !origin.startsWith("http")) null
             else Credential(java.util.UUID.randomUUID().toString(), origin, r.getOrNull(iun).orEmpty(), r.getOrNull(ip).orEmpty(), r.getOrNull(inote).orEmpty(), now, now)
         }

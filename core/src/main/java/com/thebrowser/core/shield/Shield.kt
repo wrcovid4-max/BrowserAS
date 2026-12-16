@@ -327,6 +327,14 @@ object UrlSafety {
 object ShieldScripts {
     private fun q(s: String) = org.json.JSONObject.quote(s)
 
+    /**
+     * "Do not sell or share my data": only the Global Privacy Control signal, for when the tracker shield is switched off.
+     * (With the shield on, [pageScript] already includes it.) Sites in [ShieldConfig.siteOff] are left alone.
+     */
+    fun gpcScript(c: ShieldConfig): String =
+        "(function(){try{var off=${c.siteOff.joinToString(",", "[", "]") { q(it) }};if(off.indexOf(location.hostname)>=0)return;" +
+        "Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:function(){return true;},configurable:true});}catch(e){}})();"
+
     /** Hooks run at document start. Each reports to native ONLY when it actually changed an API result. */
     fun pageScript(c: ShieldConfig): String {
         val t = c.toggles

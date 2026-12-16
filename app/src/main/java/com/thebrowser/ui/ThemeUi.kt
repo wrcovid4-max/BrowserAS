@@ -102,6 +102,33 @@ fun AppearanceSection(vm: BrowserViewModel) {
             SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })
         } }
         appearanceExtraItems(vm, state.settings)
+        item { SettingCard("Search bar", "Choose where the address and search bar sits and how it looks. Bottom keeps it under your thumb. Compact is a slim bar with just the address, tabs and menu (everything else stays in the menu). Compact with page colour paints the bar in the colour of the website you are on; it reads that colour from the page on your device only.") {
+            Text("Position", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                listOf("top" to "Top", "bottom" to "Bottom").forEach { (id, label) -> HChip(state.settings.searchBarPosition == id, { vm.updateSettings { it.copy(searchBarPosition = id) } }, { Text(label) }) }
+            }
+            Text("Style", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                listOf("standard" to "Standard", "compact" to "Compact", "compact_color" to "Compact + page colour").forEach { (id, label) ->
+                    HChip(state.settings.searchBarStyle == id, { vm.updateSettings { it.copy(searchBarStyle = id) }; if (id == "compact_color") vm.refreshPageColor() }, { Text(label) })
+                }
+            }
+        } }
+        item { SettingCard("Loading bar colour", "The wavy bar that shows a page loading. Pick a colour or type your own hex code such as #1A73E8. Default follows your theme.") {
+            val current = state.settings.progressBarColor
+            val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)
+            fun hex(c: Long) = "#%06X".format(c and 0xFFFFFFL)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2), verticalAlignment = Alignment.CenterVertically) {
+                HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Default") })
+                presets.forEach { c -> Swatch(c, current.equals(hex(c), ignoreCase = true)) { vm.updateSettings { it.copy(progressBarColor = hex(c)) } } }
+            }
+            var custom by remember { mutableStateOf(if (current.startsWith("#")) current else "") }
+            val valid = Regex("^#[0-9A-Fa-f]{6}$").matches(custom)
+            OutlinedTextField(custom, { custom = it.trim().take(7); if (Regex("^#[0-9A-Fa-f]{6}$").matches(custom)) vm.updateSettings { s -> s.copy(progressBarColor = custom.uppercase()) } },
+                Modifier.fillMaxWidth().padding(top = HSpace.x2), singleLine = true, label = { Text("Custom colour (#RRGGBB)") }, isError = custom.isNotEmpty() && !valid)
+            Text("Preview", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PageLoadBar(0.6f, color = progressBarColorOf(current))
+        } }
         item { SettingCard("Toolbar (five buttons)", "On a phone the toolbar has five buttons. Any command from the menu can be one of them. Press and hold a command in the menu to pick it up, then tap the button it should replace. In edit mode, press and hold a button and drag it to change the order.") {
             OutlinedButton({ vm.manage = null; vm.startToolbarEdit(null) }) { Text("Edit toolbar") }
         } }

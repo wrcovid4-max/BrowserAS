@@ -66,7 +66,8 @@ class LittleActivity : ComponentActivity() {
             override fun onCredentialSubmitted(origin: String, username: String, password: String) {}
         }
         // Little windows honour the user's protection level (built-in lists; no password capture, no extensions).
-        val sh = container.stateStore.loadState().settings.shield
+        val loadedSettings = container.stateStore.loadState().settings
+        val sh = loadedSettings.shield
         val shield = ShieldConfig(sh.enabled, sh.effective(), sh.httpsMode, sh.webRtc, sh.gpc, sh.dnt, sh.siteOff.toSet(), FilterEngine(), java.util.UUID.randomUUID().toString(), isPrivate = false)
         val s = container.engine.createSession(this, DEFAULT_PROFILE_ID, EngineSettings(shield = shield, blockPopups = true), listener)
         session = s
@@ -86,7 +87,7 @@ class LittleActivity : ComponentActivity() {
                                 finish()
                             }) { Text("Open in TheBrowser") }
                         }
-                        if (progress in 1..99) PageLoadBar(progress / 100f)
+                        if (progress in 1..99) PageLoadBar(progress / 100f, color = com.thebrowser.ui.progressBarColorOf(loadedSettings.progressBarColor))
                         block?.let { b ->
                             AlertDialog(
                                 onDismissRequest = { b.back(); finish() }, title = { Text(b.title) },

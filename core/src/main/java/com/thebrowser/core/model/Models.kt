@@ -404,6 +404,9 @@ data class Settings(
     val autoArchiveDays: Int = 0,       // move tabs unused for this many days into the Archive; 0 = off
     val defaultApps: Map<String, String> = emptyMap(),
     val atcEnabled: Boolean = true,
+    val progressBarColor: String = "default", // page-loading bar: default (theme) | #RRGGBB
+    val searchBarPosition: String = "top",    // top | bottom
+    val searchBarStyle: String = "standard",  // standard | compact (slim, no colour) | compact_color (slim, takes the page's colour)
 )
 
 @Serializable

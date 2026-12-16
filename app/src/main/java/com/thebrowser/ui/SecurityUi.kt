@@ -119,7 +119,10 @@ fun SecuritySection(vm: BrowserViewModel) {
                 listOf("off" to "Off", "first" to "HTTPS-First", "strict" to "Strict").forEach { (id, l) -> HChip(sh.httpsMode == id, { vm.updateShield { it.copy(httpsMode = id) } }, { Text(l) }) }
             }
         }
-        item { Toggle("Send Global Privacy Control & Do Not Track", sh.gpc && sh.dnt) { v -> vm.updateShield { it.copy(gpc = v, dnt = v) } } }
+        item { H("Do not sell or share my data", "Tells every website you visit, with the Global Privacy Control signal, that you opt out of the sale or sharing of your personal data. Some privacy laws, such as California's, require websites to respect it. Websites elsewhere don't have to, and Hydrogen can't force them to.") }
+        item { Toggle("Do not sell or share my data", sh.gpc) { v -> vm.updateShield { it.copy(gpc = v) } } }
+        item { OutlinedButton({ vm.manage = null; vm.navigate("https://globalprivacycontrol.org/", inNewTab = true) }) { Text("Open the Global Privacy Control site to check") } }
+        item { Toggle("Send Do Not Track", sh.dnt) { v -> vm.updateShield { it.copy(dnt = v) } } }
         item {
             H("Hide my network address (WebRTC)", "WebRTC is used for calls and video chat, and it can reveal your address on your home network. Default leaves it as it is. Relay only sends calls through a middle server to hide it, but some calls may stop working. Disabled turns it off. Changes apply to pages you open next.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -222,7 +225,8 @@ fun SecuritySection(vm: BrowserViewModel) {
 }
 
 private val toggleText: Map<String, Pair<String, String>> = mapOf(
-    "Send Global Privacy Control & Do Not Track" to ("Ask websites not to track me" to "Sends a request asking sites not to sell or share your data. Websites don't have to obey it."),
+    "Do not sell or share my data" to ("Do not sell or share my data" to "Sends the Global Privacy Control signal with the pages you open and makes it visible to the website's own scripts. It works even if tracker blocking is off, and it skips websites you turned protection off for. Changes apply to pages you open next."),
+    "Send Do Not Track" to ("Send Do Not Track" to "An older request asking sites not to track you. Most websites ignore it. It is separate from Global Privacy Control."),
     "Third-party trackers" to ("Block trackers from other companies" to "Stops other companies on a page from following you around the web."),
     "Third-party ads" to ("Block ads from other companies" to "Stops ad networks from loading and following you."),
     "Social media trackers & embeds" to ("Block social media buttons and trackers" to "Stops Like and Share buttons from tracking you on other sites."),

@@ -40,9 +40,15 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrowserApp(vm: BrowserViewModel) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalProgressBarColor provides progressBarColorOf(st.settings.progressBarColor)) { BrowserAppContent(vm) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BrowserAppContent(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackBarState = remember { SnackbarHostState() }
     val rootView = androidx.compose.ui.platform.LocalView.current
@@ -105,11 +111,13 @@ fun BrowserApp(vm: BrowserViewModel) {
                         Sidebar(vm, compact = state.settings.sidebarCompact, onNavigate = {})
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
+                        val barAtBottom = state.settings.searchBarPosition == "bottom"
                         if (chromeShown) {
                             if (state.settings.tabLayout == "horizontal") TabStrip(vm)
-                            TopBar(vm, wide = true, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
+                            if (!barAtBottom) TopBar(vm, wide = true, atBottom = false, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
                         }
                         WebArea(vm, wide = true, modifier = Modifier.weight(1f))
+                        if (chromeShown && barAtBottom) TopBar(vm, wide = true, atBottom = true, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
                     }
                     if (vm.geminiOpen) {
                         Box(Modifier.width(380.dp).fillMaxHeight()) { GeminiPanel(vm) }
@@ -129,13 +137,17 @@ fun BrowserApp(vm: BrowserViewModel) {
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize()) {
+                            val barAtBottom = state.settings.searchBarPosition == "bottom"
                             androidx.compose.animation.AnimatedVisibility(chromeShown, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
                                 Column {
                                     if (state.settings.tabLayout == "horizontal") TabStrip(vm)
-                                    TopBar(vm, wide = false, onMenu = { scope.launch { drawer.open() } })
+                                    if (!barAtBottom) TopBar(vm, wide = false, atBottom = false, onMenu = { scope.launch { drawer.open() } })
                                 }
                             }
                             WebArea(vm, wide = false, modifier = Modifier.weight(1f))
+                            if (barAtBottom) androidx.compose.animation.AnimatedVisibility(chromeShown, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
+                                TopBar(vm, wide = false, atBottom = true, onMenu = { scope.launch { drawer.open() } })
+                            }
                         }
                         // Deliberate gesture only: a firm swipe right from the left edge opens the sidebar.
                         Box(Modifier.align(Alignment.CenterStart).width(18.dp).fillMaxHeight(0.5f).edgeSwipeToOpen { scope.launch { drawer.open() } })
@@ -181,7 +193,7 @@ fun BrowserApp(vm: BrowserViewModel) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
+private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMenu: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tab = state.activeTab
     val id = tab?.id
@@ -191,10 +203,38 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
     val hasPage = tab != null && tab.url.isNotBlank()
     val tabCount = state.tabs.count { it.spaceId == state.activeSpaceId }
 
-    Surface(color = MaterialTheme.colorScheme.background) {
+    // Search bar style: standard | compact (slim, no colour) | compact_color (slim, takes the colour of the page).
+    val style = state.settings.searchBarStyle
+    val compact = style != "standard"
+    LaunchedEffect(id, style) { if (style == "compact_color" && id != null && vm.pageColors[id] == null) vm.refreshPageColor() }
+    val pageArgb = if (style == "compact_color" && id != null && hasPage) vm.pageColors[id] else null
+    val themeBg = MaterialTheme.colorScheme.background
+    val barBg by androidx.compose.animation.animateColorAsState(pageArgb?.let { androidx.compose.ui.graphics.Color(it) } ?: themeBg, androidx.compose.animation.core.tween(250), label = "barBg")
+    val fg: androidx.compose.ui.graphics.Color? = pageArgb?.let { if (com.thebrowser.core.util.CssColor.isLight(it)) androidx.compose.ui.graphics.Color(0xFF1B1B1F) else androidx.compose.ui.graphics.Color.White }
+
+    val progressRow: @Composable () -> Unit = {
+        Box(Modifier.fillMaxWidth().height(if (compact) 4.dp else 10.dp), contentAlignment = Alignment.Center) {
+            if (loading) PageLoadBar((vm.progress[id] ?: 0) / 100f)
+            else HorizontalDivider(color = fg?.copy(alpha = 0.2f) ?: MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+
+    Surface(color = barBg, contentColor = fg ?: contentColorFor(themeBg)) {
         val hide = state.settings.toolbarHidden
         Column {
-            if (wide) {
+            if (atBottom) { progressRow(); if (vm.findOpen) FindBar(vm) }
+            if (compact) {
+                // Slim bar: sidebar, the address pill, tabs and the menu. Everything else stays in the menu.
+                Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onMenu, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Menu, "Sidebar") }
+                    AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp), compact = true, fg = fg)
+                    TabCounter(tabCount) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
+                    Box {
+                        IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.MoreVert, "More") }
+                        if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
+                    }
+                }
+            } else if (wide) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "Sidebar") }
                     if ("home" !in hide) IconButton(onClick = vm::goHome, modifier = Modifier.size(HSize.touch)) { Icon(Icons.Default.Home, "Home", Modifier.size(HSize.icon)) }
@@ -228,22 +268,18 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, onMenu: () -> Unit) {
                     },
                 )
             }
-            if ("speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
+            if (!compact && "speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
                 Text(l, Modifier.fillMaxWidth().clickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box(Modifier.fillMaxWidth().height(10.dp), contentAlignment = Alignment.Center) {
-                if (loading) PageLoadBar((vm.progress[id] ?: 0) / 100f)
-                else HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            if (vm.findOpen) FindBar(vm)
+            if (!atBottom) { progressRow(); if (vm.findOpen) FindBar(vm) }
         }
     }
 }
 
 /** Address field: shows the site, security state and reload/stop; tapping it opens the command bar (URL, search and all commands). */
 @Composable
-private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier) {
+private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, loading: Boolean, modifier: Modifier, compact: Boolean = false, fg: androidx.compose.ui.graphics.Color? = null) {
     val cs = MaterialTheme.colorScheme
     val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember(tab?.id) { mutableStateOf(false) }
@@ -262,12 +298,12 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             keyboard?.show()
         }
     }
-    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(HSize.touch), shape = androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control), color = cs.surfaceVariant) {
+    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(if (compact) 36.dp else HSize.touch), shape = androidx.compose.foundation.shape.RoundedCornerShape(if (compact) 18.dp else HRadius.control), color = fg?.copy(alpha = 0.14f) ?: cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
             if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true
                 Icon(if (secure) Icons.Default.Lock else Icons.Default.Warning, if (secure) "Secure connection. Tap for site details" else "Not secure. Tap for site details",
-                    Modifier.size(18.dp).clickable { vm.siteInfoOpen = true }, tint = if (secure) cs.onSurfaceVariant else cs.error)
+                    Modifier.size(18.dp).clickable { vm.siteInfoOpen = true }, tint = if (secure) (fg?.copy(alpha = 0.75f) ?: cs.onSurfaceVariant) else cs.error)
                 Spacer(Modifier.width(HSpace.x2))
             }
             if (tab?.isPrivate == true && !editing) { Text("Private", style = MaterialTheme.typography.labelMedium, color = cs.primary); Spacer(Modifier.width(HSpace.x2)) }
@@ -275,13 +311,13 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                 androidx.compose.foundation.text.BasicTextField(
                     value = address, onValueChange = { address = it },
                     modifier = Modifier.weight(1f).focusRequester(focus), singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = (fg ?: cs.onSurface)),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Go),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
                         if (address.text.isNotBlank()) vm.navigate(address.text)
                         vm.commandBarOpen = false; editing = false; focusManager.clearFocus()
                     }),
-                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
+                    decorationBox = { inner -> Box { if (address.text.isBlank()) Text("Search", color = (fg?.copy(alpha = 0.75f) ?: cs.onSurfaceVariant), style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); inner() } },
                 )
                 // Voice search: the recognized words are put in the address box so they can be corrected before searching.
                 val speech = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
@@ -301,10 +337,10 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
                         // Site name (etc.com), not the full address or a leading "www."; tapping still opens the full URL for editing.
                         tab?.url.orEmpty().let { u -> runCatching { u.toUri().host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() } ?: u },
                         Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge, color = cs.onSurface,
+                        style = MaterialTheme.typography.bodyLarge, color = fg ?: cs.onSurface,
                     ) else Text(
                         "Search", Modifier.fillMaxWidth(), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium, color = (fg?.copy(alpha = 0.75f) ?: cs.onSurfaceVariant),
                     )
                 }
             }
@@ -323,7 +359,7 @@ internal fun TabCounter(count: Int, onClick: () -> Unit) {
             .semantics { contentDescription = "$count tabs. Open tab switcher" },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).border(1.5.dp, LocalContentColor.current, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
             Text("$count", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp))
         }
     }

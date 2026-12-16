@@ -47,6 +47,9 @@ import com.thebrowser.core.state.AppJson
 import com.thebrowser.core.sync.Sync
 import com.thebrowser.core.sync.SyncScope
 import com.thebrowser.core.util.BookmarksIO
+import com.thebrowser.core.util.BrowserImport
+import com.thebrowser.core.util.BrowserImportResult
+import com.thebrowser.core.util.CssColor
 import com.thebrowser.core.util.Suggestions
 import com.thebrowser.core.util.UrlResolver
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +75,7 @@ enum class ManageSection(val label: String, val group: String) {
 
     Bookmarks("Bookmarks", "Your content"), Favourites("Favourites", "Your content"), History("History", "Your content"), Downloads("Downloads", "Your content"),
     Notes("Notes", "Your content"), Reading("Reading list", "Your content"), Archive("Archive", "Your content"), Collections("Collections", "Your content"), Library("Library", "Your content"),
+    Import("Import from another browser", "Your content"),
 
     Ai("AI", "AI & agents"), Agents("Agents", "AI & agents"), AgentCentre("Agent Centre", "AI & agents"),
 
@@ -243,6 +247,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     private var customViewHidden: (() -> Unit)? = null
     var suggestions by mutableStateOf<List<String>>(emptyList())
     val progress = mutableStateMapOf<String, Int>()
+    /** The colour each open page reports (theme-color or its background). Used only when the search bar is set to take the page's colour. */
+    val pageColors = mutableStateMapOf<String, Int>()
     val canBack = mutableStateMapOf<String, Boolean>()
     val canForward = mutableStateMapOf<String, Boolean>()
     val thumbs = mutableStateMapOf<String, Bitmap>()
@@ -577,7 +583,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         securityBlocks.remove(id)?.let { runCatching { it.back() } } // always resolve pending SSL / Safe Browsing handlers
         pageShield.remove(id)
         sessions.remove(id)?.destroy()
-        progress.remove(id); canBack.remove(id); canForward.remove(id); thumbs.remove(id)
+        progress.remove(id); pageColors.remove(id); canBack.remove(id); canForward.remove(id); thumbs.remove(id)
     }
 
     fun activeSession(): EngineSession? = state.value.activeTabId?.let { sessions[it] }
@@ -598,6 +604,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             applyHidden(tabId, url)
             applySpell(tabId)
             applyDocsFocus(tabId, url)
+            applyPageColor(tabId)
             // Capture thumbnails on demand (tab switcher / hover), not during page-finish.
             // Drawing a complex WebView synchronously here can stall the UI just as scrolling begins.
         }
@@ -1160,6 +1167,45 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         return incoming.size
     }
 
+    // ---- page colour for the search bar ----
+    private fun applyPageColor(tabId: String) {
+        if (state.value.settings.searchBarStyle != "compact_color") return
+        sessions[tabId]?.evaluate(PAGE_COLOR_JS) { raw ->
+            val css = raw?.trim()?.removeSurrounding("\"").orEmpty()
+            val argb = CssColor.parse(css)
+            if (argb != null) pageColors[tabId] = argb else pageColors.remove(tabId)
+        }
+    }
+    /** Re-reads the colour of the page on screen (after the setting changes or a tab is switched to). */
+    fun refreshPageColor() { state.value.activeTabId?.let(::applyPageColor) }
+
+    // ---- import from another browser ----
+    /** Everything is kept on the device. Nothing is sent anywhere. Duplicates already in this Profile are skipped. */
+    fun importFromBrowser(r: BrowserImportResult, bookmarks: Boolean, history: Boolean, passwords: Boolean) {
+        val s = state.value
+        val pid = s.activeSpace.profileId
+        val haveBm = s.bookmarks.filter { it.profileId == pid }.map { it.url }.toHashSet()
+        val newBm = if (bookmarks) r.bookmarks.filter { haveBm.add(it.url) } else emptyList()
+        val haveHist = s.history.filter { it.profileId == pid }.map { it.url to it.time / 60_000 }.toHashSet()
+        val newHist = if (history) r.history.filter { haveHist.add(it.url to it.time / 60_000) } else emptyList()
+        if (newBm.isNotEmpty() || newHist.isNotEmpty()) update { st ->
+            st.copy(bookmarks = st.bookmarks + newBm, history = (st.history + newHist).sortedByDescending { it.time }.take(HISTORY_CAP))
+        }
+        val pw = if (passwords) r.passwords else emptyList()
+        message = "Imported ${newBm.size} bookmarks and ${newHist.size} history entries." + if (pw.isNotEmpty()) " Saving ${pw.size} passwords…" else ""
+        if (pw.isNotEmpty()) importCredentials(pw, newBm.size, newHist.size)
+    }
+
+    private fun importCredentials(incoming: List<Credential>, bookmarkCount: Int, historyCount: Int) {
+        var added = 0
+        vaultOp({
+            val list = vault.load().toMutableList()
+            added = 0
+            incoming.forEach { n -> if (list.none { it.origin == n.origin && it.username == n.username }) { list.add(n.copy(id = newId(), created = now(), updated = now())); added++ } }
+            vault.save(list); list.toList()
+        }) { credentials = it; touchVault(); message = "Imported $bookmarkCount bookmarks, $historyCount history entries and $added passwords." }
+    }
+
     // ---- history (never recorded for private tabs) ----
     private fun addHistory(tabId: String, url: String, title: String) {
         val s = state.value
@@ -1168,7 +1214,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         val pid = s.profileIdOfSpace(tab.spaceId)
         val last = s.history.firstOrNull { it.profileId == pid }
         if (last != null && last.url == url && now() - last.time < 30_000) return
-        update { it.copy(history = (listOf(HistoryEntry(newId(), pid, url, title, now())) + it.history).take(2000)) }
+        update { it.copy(history = (listOf(HistoryEntry(newId(), pid, url, title, now())) + it.history).take(HISTORY_CAP)) }
     }
     fun deleteHistory(id: String) = update { s -> s.copy(history = s.history.filter { it.id != id }) }
     fun clearHistory(profileId: String, sinceMillis: Long?) = update { s -> s.copy(history = s.history.filterNot { it.profileId == profileId && (sinceMillis == null || it.time >= sinceMillis) }) }
@@ -1653,6 +1699,8 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     companion object {
         private const val MAX_LIVE = 6
         private const val THUMB_W = 360
+        private const val HISTORY_CAP = 5000
+        private const val PAGE_COLOR_JS = "(function(){try{var m=document.querySelector('meta[name=\"theme-color\"]');var c=m&&m.content;var t=function(x){return !x||x==='transparent'||x==='rgba(0, 0, 0, 0)'};if(t(c)){c=getComputedStyle(document.body||document.documentElement).backgroundColor}if(t(c)){c=getComputedStyle(document.documentElement).backgroundColor}return t(c)?'':c}catch(e){return ''}})()"
         private const val PAGE_JS = "(function(){return document.body?document.body.innerText:''})()"
         private const val SELECTION_JS = "(function(){return window.getSelection?window.getSelection().toString():''})()"
     }

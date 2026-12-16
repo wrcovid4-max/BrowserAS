@@ -165,3 +165,11 @@ Not compiled or device-tested here.
 - **Five-slot toolbar (phone):** hold a menu command → tap the slot to replace; in edit mode hold a slot and drag to reorder. "Customize toolbar" in the menu or Appearance. The menu button can't be removed (swap instead).
 - **Settings reorganised:** sections grouped (Look & feel / Browsing / Privacy & security / Your content / AI & agents / Devices & app). New "Browsing" section holds search, links, spelling and the summarise gesture; wallpaper colours and Wi-Fi speed moved to Appearance; Privacy keeps screenshots, private browsing, DNS, cookies. Nothing removed.
 - **Menu reordered:** page actions first; Organize tabs moved with tab actions; Downloads moved with browser actions.
+
+## Dec 2026 — browser-chrome update
+- **Loading bar colour** (Settings → Appearance): default, 10 presets or any #RRGGBB; used by main, Private and Little windows.
+- **Search bar** (Appearance): top or bottom; standard, compact, or compact with the page's colour (theme-color meta tag, else page background; read on-device by a tiny script).
+- **Import from another browser** (Settings → Import): bookmarks (HTML, Chromium, Firefox, Arc sidebar file), history (Takeout / Safari-style JSON), passwords (CSV) and ZIPs; preview before anything is added; duplicates skipped. Parsers are best effort and unit-tested with samples written from memory of each format; not checked against real exports.
+- **History**: removed the duplicate settings search bar; list rows are precomputed, drawn without intrinsic measuring, selection disabled, entrance animation is draw-phase only.
+- **Do not sell or share my data**: Global Privacy Control is now its own switch, separate from Do Not Track, and works with the tracker shield off.
+- Status: code written and unit tests added; not compiled or device-tested here (CI result recorded in the commit checks).

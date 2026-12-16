@@ -174,9 +174,17 @@ fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
 }
 
 
+/** The colour of the page-loading bar chosen in Settings → Appearance. Unspecified = the theme's own colour. */
+val LocalProgressBarColor = androidx.compose.runtime.compositionLocalOf { androidx.compose.ui.graphics.Color.Unspecified }
+
+/** Settings value ("default" or "#RRGGBB") → a colour, or Unspecified for the theme default. */
+fun progressBarColorOf(setting: String): androidx.compose.ui.graphics.Color =
+    com.thebrowser.core.util.CssColor.fromSetting(setting)?.let { androidx.compose.ui.graphics.Color(it) } ?: androidx.compose.ui.graphics.Color.Unspecified
+
 /** Page-loading bar in Material 3 Expressive style: the wavy ("zig-zag") linear progress indicator. [progress] is 0f..1f. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PageLoadBar(progress: Float, modifier: Modifier = Modifier) {
-    LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
+fun PageLoadBar(progress: Float, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalProgressBarColor.current) {
+    if (color == androidx.compose.ui.graphics.Color.Unspecified) LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
+    else LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth(), color = color)
 }

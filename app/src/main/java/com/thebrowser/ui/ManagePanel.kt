@@ -14,6 +14,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -87,12 +90,14 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                OutlinedTextField(
+                // History has its own "Search history" box, so the settings search is not shown there (two search bars were confusing).
+                val showSettingsSearch = section != ManageSection.History
+                if (showSettingsSearch) OutlinedTextField(
                     settingsQuery, { settingsQuery = it }, Modifier.fillMaxWidth().padding(horizontal = HSpace.x3, vertical = 6.dp), singleLine = true,
                     placeholder = { Text("Search settings") }, leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = { if (settingsQuery.isNotEmpty()) IconButton({ settingsQuery = "" }) { Icon(Icons.Default.Close, "Clear") } },
                 )
-                if (settingsQuery.isNotBlank()) SettingsSearchResults(settingsQuery) { vm.manage = it; settingsQuery = "" } else SelectionContainer {
+                if (showSettingsSearch && settingsQuery.isNotBlank()) SettingsSearchResults(settingsQuery) { vm.manage = it; settingsQuery = "" } else SelectionContainer {
                     Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)
@@ -104,13 +109,14 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Bookmarks -> BookmarksSection(vm)
                         ManageSection.Favourites -> FavouritesSection(vm)
                         ManageSection.DefaultApps -> DefaultAppsSection(vm)
-                        ManageSection.History -> HistorySection(vm)
+                        ManageSection.History -> androidx.compose.foundation.text.selection.DisableSelection { HistorySection(vm) } // selectable text on hundreds of rows made scrolling stutter
                         ManageSection.Downloads -> DownloadsSection(vm)
                         ManageSection.Notes -> NotesSection(vm)
                         ManageSection.Reading -> ReadingSection(vm)
                         ManageSection.Archive -> ArchiveSection(vm)
                         ManageSection.Collections -> FeedsSection(vm)
                         ManageSection.Library -> LibrarySection(vm)
+                        ManageSection.Import -> ImportSection(vm)
                         ManageSection.Extensions -> ExtensionsSection(vm)
                         ManageSection.Sync -> SyncSection(vm)
                         ManageSection.Privacy -> PrivacySection(vm)
@@ -195,8 +201,11 @@ private fun HistorySection(vm: BrowserViewModel) {
         AssistChip({ vm.clearHistory(pid, now - 7 * 86_400_000L) }, { Text("Clear 7 days") })
         AssistChip({ vm.clearHistory(pid, null) }, { Text("Clear all") })
     }
-    val list = state.history.filter { it.profileId == pid && (q.isBlank() || it.title.contains(q, true) || it.url.contains(q, true)) }.sortedByDescending { it.time }.take(300)
-    if (q.isNotBlank()) OutlinedButton({ vm.findInHistoryWithAi(q, state.history.filter { it.profileId == pid }.sortedByDescending { it.time }) }) { Text("Describe it to the AI instead") }
+    // Filtering and sorting happen once per change, not on every frame while scrolling.
+    val history = state.history
+    val mine = remember(history, pid) { history.filter { it.profileId == pid }.sortedByDescending { it.time } }
+    val list = remember(mine, q) { (if (q.isBlank()) mine else mine.filter { it.title.contains(q, true) || it.url.contains(q, true) }).take(300) }
+    if (q.isNotBlank()) OutlinedButton({ vm.findInHistoryWithAi(q, mine) }) { Text("Describe it to the AI instead") }
     HistoryTimeline(vm, list)
 }
 
@@ -525,34 +534,68 @@ private fun SyncSection(vm: BrowserViewModel) {
 }
 
 
-/** History as a timeline: days as headings, a rail with a dot per visit, entries that fade in. Tap to revisit. */
+/** One line of the history list: a day heading or a visit. Built once so scrolling never formats dates or groups lists. */
+private sealed interface HistoryRow {
+    data class Day(val key: String, val label: String) : HistoryRow
+    data class Visit(val id: String, val title: String, val detail: String, val url: String) : HistoryRow
+}
+
+/**
+ * History as a timeline: days as headings, a rail with a dot per visit, entries that fade in. Tap to revisit.
+ *
+ * Smoothness: rows are precomputed, the rail is drawn (no intrinsic-size measuring), and the entrance animation only changes
+ * alpha and offset in the draw phase, so it never forces the list to re-layout. It plays for the first rows only, not every
+ * time a row scrolls back into view.
+ */
 @Composable
 private fun HistoryTimeline(vm: BrowserViewModel, list: List<com.thebrowser.core.model.HistoryEntry>) {
-    val zone = java.time.ZoneId.systemDefault()
-    val today = java.time.LocalDate.now(zone)
-    val dayFmt = java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
-    val timeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-    val groups = list.groupBy { java.time.Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() }
+    val rows = remember(list) {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        val dayFmt = java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+        val timeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        val out = ArrayList<HistoryRow>(list.size + 16)
+        var lastDay: java.time.LocalDate? = null
+        for (h in list) {
+            val at = java.time.Instant.ofEpochMilli(h.time).atZone(zone)
+            val day = at.toLocalDate()
+            if (day != lastDay) {
+                out += HistoryRow.Day("day-$day", when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(dayFmt) })
+                lastDay = day
+            }
+            out += HistoryRow.Visit(h.id, h.title.ifBlank { h.url }, at.format(timeFmt) + " · " + h.url, h.url)
+        }
+        out
+    }
     val rail = MaterialTheme.colorScheme.outlineVariant
     val dot = MaterialTheme.colorScheme.primary
+    val dayColor = MaterialTheme.colorScheme.primary
+    val played = remember { HashSet<String>() }
     LazyColumn(Modifier.padding(top = 8.dp)) {
-        groups.forEach { (day, entries) ->
-            item(key = "day-$day") {
-                Text(when (day) { today -> "Today"; today.minusDays(1) -> "Yesterday"; else -> day.format(dayFmt) }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-            }
-            items(entries, key = { it.id }) { h ->
-                val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
-                androidx.compose.animation.AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable { vm.manage = null; vm.navigate(h.url, inNewTab = true) }) {
-                        Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                            Box(Modifier.width(2.dp).fillMaxHeight().background(rail))
-                            Box(Modifier.padding(top = 10.dp).size(9.dp).background(dot, androidx.compose.foundation.shape.CircleShape))
-                        }
+        itemsIndexed(rows, key = { _, r -> if (r is HistoryRow.Day) r.key else (r as HistoryRow.Visit).id }, contentType = { _, r -> r::class }) { index, row ->
+            when (row) {
+                is HistoryRow.Day -> Text(row.label, style = MaterialTheme.typography.titleSmall, color = dayColor, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                is HistoryRow.Visit -> {
+                    val intro = remember(row.id) { index < 14 && played.add(row.id) }
+                    val progress = remember(row.id) { androidx.compose.animation.core.Animatable(if (intro) 0f else 1f) }
+                    if (intro) LaunchedEffect(row.id) { progress.animateTo(1f, androidx.compose.animation.core.tween(220, delayMillis = index * 18)) }
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .graphicsLayer { alpha = progress.value; translationY = (1f - progress.value) * 14.dp.toPx() }
+                            .clickable { vm.manage = null; vm.navigate(row.url, inNewTab = true) }
+                            .drawBehind {
+                                val x = 11.dp.toPx()
+                                drawLine(rail, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                                drawCircle(dot, radius = 4.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, 15.dp.toPx()))
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(Modifier.width(22.dp))
                         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                            Text(h.title.ifBlank { h.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(java.time.Instant.ofEpochMilli(h.time).atZone(zone).format(timeFmt) + " · " + h.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(row.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(row.detail, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        IconButton({ vm.deleteHistory(h.id) }) { Icon(Icons.Default.Close, "Delete entry") }
+                        IconButton({ vm.deleteHistory(row.id) }) { Icon(Icons.Default.Close, "Delete entry") }
                     }
                 }
             }

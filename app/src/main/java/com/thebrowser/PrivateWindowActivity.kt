@@ -111,7 +111,7 @@ class PrivateWindowActivity : ComponentActivity() {
                                 keyboardActions = KeyboardActions(onGo = { go() }),
                             )
                         }
-                        if (progress in 1..99) PageLoadBar(progress / 100f)
+                        if (progress in 1..99) PageLoadBar(progress / 100f, color = com.thebrowser.ui.progressBarColorOf(settings.progressBarColor))
                         block?.let { b ->
                             AlertDialog(
                                 onDismissRequest = { b.back() }, title = { Text(b.title) },
