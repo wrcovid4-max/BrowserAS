@@ -206,7 +206,10 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
     // Search bar style: standard | compact (slim, no colour) | compact_color (slim, takes the colour of the page).
     val style = state.settings.searchBarStyle
     val compact = style != "standard"
-    LaunchedEffect(id, style) { if (style == "compact_color" && id != null && vm.pageColors[id] == null) vm.refreshPageColor() }
+    // Keep the bar in step with the page while it scrolls or repaints (a tiny 48-pixel look at the page edge, on this device only).
+    LaunchedEffect(id, style, state.settings.searchBarPosition, hasPage) {
+        if (style == "compact_color" && id != null && hasPage) while (true) { vm.refreshPageColor(); kotlinx.coroutines.delay(2500) }
+    }
     val pageArgb = if (style == "compact_color" && id != null && hasPage) vm.pageColors[id] else null
     val themeBg = MaterialTheme.colorScheme.background
     val barBg by androidx.compose.animation.animateColorAsState(pageArgb?.let { androidx.compose.ui.graphics.Color(it) } ?: themeBg, androidx.compose.animation.core.tween(250), label = "barBg")
@@ -219,7 +222,156 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
         }
     }
 
-    Surface(color = barBg, contentColor = fg ?: contentColorFor(themeBg)) {
+    // Compact = a floating oval over the page. Its strip stays see-through; only the oval takes the page's colour.
+    Surface(color = if (compact) androidx.compose.ui.graphics.Color.Transparent else barBg, contentColor = if (compact) contentColorFor(themeBg) else (fg ?: contentColorFor(themeBg))) {
+        val hide = state.settings.toolbarHidden
+        Column {
+            if (atBottom) { progressRow(); if (vm.findOpen) FindBar(vm) }
+            if (compact) {
+                val extras = state.settings.compactBarButtons
+                val capFill = pageArgb?.let { androidx.compose.ui.graphics.Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHigh
+                Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x2, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if ("sidebar" in extras) IconButton(onClick = onMenu, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Menu, "Sidebar") }
+                    if ("home" in extras) IconButton(onClick = vm::goHome, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.Home, "Home") }
+                    if ("back" in extras) IconButton(onClick = vm::back, enabled = id != null && vm.canBack[id] == true, modifier = Modifier.size(40.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    if ("forward" in extras) IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true, modifier = Modifier.size(40.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
+                    Surface(
+                        modifier = Modifier.weight(1f).widthIn(min = 112.dp), shape = androidx.compose.foundation.shape.CircleShape,
+                        color = capFill, contentColor = fg ?: MaterialTheme.colorScheme.onSurface, shadowElevation = 6.dp,
+                    ) {
+                        Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AddressField(vm, tab, hasPage, loading, Modifier.weight(1f), compact = true, fg = fg)
+                            // The menu always stays, so settings and the rest of the browser are never out of reach.
+                            Box {
+                                IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) { Icon(Icons.Default.MoreVert, "More") }
+                                if (menu) PageMenu(vm, wide, tab, loading, pdfOpen = { pdfPicker.launch(arrayOf("application/pdf")) }, onDismiss = { menu = false })
+                            }
+                        }
+                    }
+                    if ("tabs" in extras) TabCounter(tabCount) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
+                    if ("bookmark" in extras) IconButton(onClick = vm::toggleBookmark, enabled = hasPage, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Star, "Bookmark", tint = if (vm.isBookmarked(tab)) MaterialTheme.colorScheme.primary else LocalContentColor.current.copy(alpha = 0.7f))
+                    }
+                }
+            } else if (wide) {
+                Row(Modifier.fillMaxSize()) {
+                    if (vm.sidebarVisible) {
+                        Sidebar(vm, compact = state.settings.sidebarCompact, onNavigate = {})
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        val barAtBottom = state.settings.searchBarPosition == "bottom"
+                        if (chromeShown) {
+                            if (state.settings.tabLayout == "horizontal") TabStrip(vm)
+                            if (!barAtBottom) TopBar(vm, wide = true, atBottom = false, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
+                        }
+                        WebArea(vm, wide = true, modifier = Modifier.weight(1f))
+                        if (chromeShown && barAtBottom) TopBar(vm, wide = true, atBottom = true, onMenu = { vm.sidebarVisible = !vm.sidebarVisible })
+                    }
+                    if (vm.geminiOpen) {
+                        Box(Modifier.width(380.dp).fillMaxHeight()) { GeminiPanel(vm) }
+                    }
+                }
+            } else {
+                val drawer = rememberDrawerState(DrawerValue.Closed)
+                val scope = rememberCoroutineScope()
+                ModalNavigationDrawer(
+                    drawerState = drawer,
+                    gesturesEnabled = drawer.currentValue == DrawerValue.Open, // closing by swipe only; opening needs the button or the edge handle below
+                    drawerContent = {
+                        ModalDrawerSheet(Modifier.width(300.dp)) {
+                            Sidebar(vm, compact = false, onNavigate = { scope.launch { drawer.close() } })
+                        }
+                    },
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            val barAtBottom = state.settings.searchBarPosition == "bottom"
+                            androidx.compose.animation.AnimatedVisibility(chromeShown, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
+                                Column {
+                                    if (state.settings.tabLayout == "horizontal") TabStrip(vm)
+                                    if (!barAtBottom) TopBar(vm, wide = false, atBottom = false, onMenu = { scope.launch { drawer.open() } })
+                                }
+                            }
+                            WebArea(vm, wide = false, modifier = Modifier.weight(1f))
+                            if (barAtBottom) androidx.compose.animation.AnimatedVisibility(chromeShown, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
+                                TopBar(vm, wide = false, atBottom = true, onMenu = { scope.launch { drawer.open() } })
+                            }
+                        }
+                        // Deliberate gesture only: a firm swipe right from the left edge opens the sidebar.
+                        Box(Modifier.align(Alignment.CenterStart).width(18.dp).fillMaxHeight(0.5f).edgeSwipeToOpen { scope.launch { drawer.open() } })
+                    }
+                }
+                if (vm.geminiOpen) {
+                    ModalBottomSheet(onDismissRequest = { vm.geminiOpen = false }) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 640.dp)) { GeminiPanel(vm) }
+                    }
+                }
+            }
+        }
+
+        if (vm.hideMode) HideItemsBar(vm, Modifier.align(Alignment.BottomCenter))
+        else SnackbarHost(snackBarState, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+
+        vm.pdfFile?.let { com.thebrowser.pdf.PdfViewerDialog(vm, it) }
+        AgentDock(vm)
+        AgentBanner(vm)
+        vm.customView?.let { FullscreenVideo(vm, it) }
+        // Address editing is inline in the toolbar; tapping the field no longer opens a modal.
+        if (vm.tabSwitcherOpen) TabSwitcher(vm)
+        vm.permissionPrompt?.let { PermissionDialog(it) }
+        if (vm.siteInfoOpen) SiteInfoSheet(vm)
+        vm.savePrompt?.let { SavePasswordDialog(vm, it) }
+        vm.downloadWarning?.let { DownloadWarningDialog(vm, it) }
+        if (vm.fillChoices.isNotEmpty()) FillChooserDialog(vm, vm.fillChoices)
+        vm.extensionToApprove?.let { ExtensionApprovalDialog(vm, it) }
+        vm.manage?.let { ManagePanel(vm, it) }
+        vm.reader?.let { ReaderDialog(vm, it) }
+        vm.linkMenu?.let { LinkMenuDialog(vm, it) }
+        vm.floating?.let { FloatingWindow(vm, it) }
+        vm.organize?.let { OrganizeDialog(vm, it) }
+        vm.imageMenu?.let { ImageMenuDialog(vm, it) }
+        vm.groupShare?.let { GroupShareDialog(vm, it) }
+        vm.groupImport?.let { GroupImportDialog(vm, it) }
+        vm.writing?.let { WritingDialog(vm, it) }
+        vm.linkPreview?.let { LinkPreviewOverlay(vm, it) }
+        vm.routePrompt?.let { RoutePromptDialog(vm, it) }
+        vm.pendingSend?.let { ConsentDialog(vm, it) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMenu: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val tab = state.activeTab
+    val id = tab?.id
+    val loading = id != null && (vm.progress[id] ?: 100) < 100
+    var menu by remember { mutableStateOf(false) }
+    val pdfPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u -> u?.let(vm::openPdfUri) }
+    val hasPage = tab != null && tab.url.isNotBlank()
+    val tabCount = state.tabs.count { it.spaceId == state.activeSpaceId }
+
+    // Search bar style: standard | compact (slim, no colour) | compact_color (slim, takes the colour of the page).
+    val style = state.settings.searchBarStyle
+    val compact = style != "standard"
+    // Keep the bar in step with the page while it scrolls or repaints (a tiny 48-pixel look at the page edge, on this device only).
+    LaunchedEffect(id, style, state.settings.searchBarPosition, hasPage) {
+        if (style == "compact_color" && id != null && hasPage) while (true) { vm.refreshPageColor(); kotlinx.coroutines.delay(2500) }
+    }
+    val pageArgb = if (style == "compact_color" && id != null && hasPage) vm.pageColors[id] else null
+    val themeBg = MaterialTheme.colorScheme.background
+    val barBg by androidx.compose.animation.animateColorAsState(pageArgb?.let { androidx.compose.ui.graphics.Color(it) } ?: themeBg, androidx.compose.animation.core.tween(250), label = "barBg")
+    val fg: androidx.compose.ui.graphics.Color? = pageArgb?.let { if (com.thebrowser.core.util.CssColor.isLight(it)) androidx.compose.ui.graphics.Color(0xFF1B1B1F) else androidx.compose.ui.graphics.Color.White }
+
+    val progressRow: @Composable () -> Unit = {
+        Box(Modifier.fillMaxWidth().height(if (compact) 4.dp else 10.dp), contentAlignment = Alignment.Center) {
+            if (loading) PageLoadBar((vm.progress[id] ?: 0) / 100f)
+            else HorizontalDivider(color = fg?.copy(alpha = 0.2f) ?: MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+
+    // Compact = a floating oval over the page. Its strip stays see-through; only the oval takes the page's colour.
+    Surface(color = if (compact) androidx.compose.ui.graphics.Color.Transparent else barBg, contentColor = if (compact) contentColorFor(themeBg) else (fg ?: contentColorFor(themeBg))) {
         val hide = state.settings.toolbarHidden
         Column {
             if (atBottom) { progressRow(); if (vm.findOpen) FindBar(vm) }
@@ -298,7 +450,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             keyboard?.show()
         }
     }
-    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(if (compact) 36.dp else HSize.touch), shape = androidx.compose.foundation.shape.RoundedCornerShape(if (compact) 18.dp else HRadius.control), color = fg?.copy(alpha = 0.14f) ?: cs.surfaceVariant) {
+    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(if (compact) 40.dp else HSize.touch), shape = if (compact) androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control), color = if (compact) androidx.compose.ui.graphics.Color.Transparent else cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
             if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true

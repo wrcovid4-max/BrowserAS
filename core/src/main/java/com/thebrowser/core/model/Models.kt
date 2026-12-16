@@ -406,6 +406,7 @@ data class Settings(
     val atcEnabled: Boolean = true,
     val progressBarColor: String = "default", // page-loading bar: default (theme) | #RRGGBB
     val searchBarPosition: String = "top",    // top | bottom
+    val compactBarButtons: List<String> = listOf("back", "forward"), // buttons beside the floating compact bar: sidebar, home, back, forward, tabs, bookmark
     val searchBarStyle: String = "standard",  // standard | compact (slim, no colour) | compact_color (slim, takes the page's colour)
 )
 

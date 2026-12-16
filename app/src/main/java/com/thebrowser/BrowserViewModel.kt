@@ -1170,11 +1170,34 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     // ---- page colour for the search bar ----
     private fun applyPageColor(tabId: String) {
         if (state.value.settings.searchBarStyle != "compact_color") return
-        sessions[tabId]?.evaluate(PAGE_COLOR_JS) { raw ->
-            val css = raw?.trim()?.removeSurrounding("\"").orEmpty()
-            val argb = CssColor.parse(css)
-            if (argb != null) pageColors[tabId] = argb else pageColors.remove(tabId)
+        // What the person actually sees at the edge the bar sits against: sample the painted pixels (works for gradients, images
+        // and pages with no theme-color). Pages paint late, so look again shortly after. The page's own colour is the fallback.
+        viewModelScope.launch {
+            for (wait in longArrayOf(0, 400, 1400)) {
+                if (wait > 0) delay(wait)
+                val argb = sampleEdgeColor(tabId)
+                if (argb != null) pageColors[tabId] = argb
+            }
+            if (pageColors[tabId] == null) sessions[tabId]?.evaluate(PAGE_COLOR_JS) { raw ->
+                CssColor.parse(raw?.trim()?.removeSurrounding("\"").orEmpty())?.let { pageColors[tabId] = it }
+            }
         }
+    }
+
+    /** Average colour of the thin band of the page next to the search bar (bottom edge for a bottom bar, top edge otherwise). Never leaves the device. */
+    private fun sampleEdgeColor(tabId: String): Int? {
+        val bmp = sessions[tabId]?.snapshot(48) ?: return null
+        val h = bmp.height; val w = bmp.width
+        if (h < 2 || w < 1) return null
+        val band = (h * 0.04f).toInt().coerceIn(2, h)
+        val y0 = if (state.value.settings.searchBarPosition == "bottom") h - band else 0
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        for (y in y0 until y0 + band) for (x in 0 until w) {
+            val p = bmp.getPixel(x, y)
+            r += android.graphics.Color.red(p); g += android.graphics.Color.green(p); b += android.graphics.Color.blue(p); n++
+        }
+        if (n == 0) return null
+        return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
     }
     /** Re-reads the colour of the page on screen (after the setting changes or a tab is switched to). */
     fun refreshPageColor() { state.value.activeTabId?.let(::applyPageColor) }

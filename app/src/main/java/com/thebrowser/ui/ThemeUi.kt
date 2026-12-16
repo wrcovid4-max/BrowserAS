@@ -102,16 +102,26 @@ fun AppearanceSection(vm: BrowserViewModel) {
             SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })
         } }
         appearanceExtraItems(vm, state.settings)
-        item { SettingCard("Search bar", "Choose where the address and search bar sits and how it looks. Bottom keeps it under your thumb. Compact is a slim bar with just the address, tabs and menu (everything else stays in the menu). Compact with page colour paints the bar in the colour of the website you are on; it reads that colour from the page on your device only.") {
+        item { SettingCard("Search bar", "Choose where the address and search bar sits and how it looks. Bottom keeps it under your thumb. Compact is a floating oval with just the address and menu, plus the buttons you choose. Compact + page colour paints the oval in the colour of the website at the edge it sits against; that colour is read from the page on your device only.") {
             Text("Position", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                listOf("top" to "Top", "bottom" to "Bottom").forEach { (id, label) -> HChip(state.settings.searchBarPosition == id, { vm.updateSettings { it.copy(searchBarPosition = id) } }, { Text(label) }) }
+                listOf("top" to "Top", "bottom" to "Bottom").forEach { (id, label) -> HChip(state.settings.searchBarPosition == id, { vm.updateSettings { it.copy(searchBarPosition = id) }; vm.refreshPageColor() }, { Text(label) }) }
             }
             Text("Style", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 listOf("standard" to "Standard", "compact" to "Compact", "compact_color" to "Compact + page colour").forEach { (id, label) ->
                     HChip(state.settings.searchBarStyle == id, { vm.updateSettings { it.copy(searchBarStyle = id) }; if (id == "compact_color") vm.refreshPageColor() }, { Text(label) })
                 }
+            }
+            if (state.settings.searchBarStyle != "standard") {
+                Text("Buttons beside the compact bar", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                    listOf("sidebar" to "Sidebar", "home" to "Home", "back" to "Back", "forward" to "Forward", "tabs" to "Tabs", "bookmark" to "Star").forEach { (id, label) ->
+                        val on = id in state.settings.compactBarButtons
+                        HChip(on, { vm.updateSettings { s -> s.copy(compactBarButtons = if (on) s.compactBarButtons - id else s.compactBarButtons + id) } }, { Text(label) })
+                    }
+                }
+                Text("The menu (⋮) always stays inside the bar so nothing is out of reach.", Modifier.padding(top = HSpace.x1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } }
         item { SettingCard("Loading bar colour", "The wavy bar that shows a page loading. Pick a colour or type your own hex code such as #1A73E8. Default follows your theme.") {
