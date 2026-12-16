@@ -132,7 +132,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         item { SettingCard("Toolbar (five buttons)", "On a phone the toolbar has five buttons. Any command from the menu can be one of them. Press and hold a command in the menu to pick it up, then tap the button it should replace. In edit mode, press and hold a button and drag it to change the order.") {
             OutlinedButton({ vm.manage = null; vm.startToolbarEdit(null) }) { Text("Edit toolbar") }
         } }
-        item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, the engine name, AI and the star only show on wide screens.") {
+        item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, AI and the star only show on wide screens.") {
             val hidden = state.settings.toolbarHidden
             listOf("home" to "Home", "back_forward" to "Back and forward", "ai" to "AI button", "bookmark" to "Bookmark star", "speed" to "Wi-Fi speed").forEach { (id, label) ->
                 SettingSwitch(label, "Show or hide the $label button in the toolbar.", id !in hidden, { on -> vm.updateSettings { it.copy(toolbarHidden = if (on) it.toolbarHidden - id else (it.toolbarHidden + id).distinct()) } })
