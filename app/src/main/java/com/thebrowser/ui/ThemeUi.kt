@@ -134,7 +134,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, the engine name, AI and the star only show on wide screens.") {
             val hidden = state.settings.toolbarHidden
-            listOf("home" to "Home", "back_forward" to "Back and forward", "engine" to "Engine name", "ai" to "AI button", "bookmark" to "Bookmark star", "speed" to "Wi-Fi speed").forEach { (id, label) ->
+            listOf("home" to "Home", "back_forward" to "Back and forward", "ai" to "AI button", "bookmark" to "Bookmark star", "speed" to "Wi-Fi speed").forEach { (id, label) ->
                 SettingSwitch(label, "Show or hide the $label button in the toolbar.", id !in hidden, { on -> vm.updateSettings { it.copy(toolbarHidden = if (on) it.toolbarHidden - id else (it.toolbarHidden + id).distinct()) } })
             }
         } }

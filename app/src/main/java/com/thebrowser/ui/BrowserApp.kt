@@ -243,7 +243,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
                         IconButton(onClick = vm::forward, enabled = id != null && vm.canForward[id] == true) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Forward") }
                     }
                     AddressField(vm, tab, hasPage, loading, Modifier.weight(1f).widthIn(min = 112.dp))
-                        if ("engine" !in hide) Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
+                        Text(vm.engine.displayName.substringBefore(" ·").ifBlank { "Chromium" }, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = HSpace.x2), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if ("ai" !in hide) IconButton(onClick = { vm.geminiOpen = !vm.geminiOpen }) { Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
                         if ("bookmark" !in hide) IconButton(onClick = vm::toggleBookmark, enabled = hasPage) {
