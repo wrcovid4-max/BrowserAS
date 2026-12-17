@@ -44,7 +44,8 @@ fun Button(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = MaterialTheme.shapes.small,
     colors: ButtonColors = ButtonDefaults.buttonColors(), contentPadding: PaddingValues = ButtonPadding, content: @Composable RowScope.() -> Unit,
 ) {
-    androidx.compose.material3.Button(onClick, modifier.heightIn(min = HSize.button), enabled, shape, colors, contentPadding = contentPadding, content = content)
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.Button(onClick, modifier.springPress(src).heightIn(min = HSize.button), enabled, shape, colors, contentPadding = contentPadding, interactionSource = src, content = content)
 }
 
 @Composable
@@ -52,7 +53,8 @@ fun FilledTonalButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = MaterialTheme.shapes.small,
     colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(), contentPadding: PaddingValues = ButtonPadding, content: @Composable RowScope.() -> Unit,
 ) {
-    androidx.compose.material3.FilledTonalButton(onClick, modifier.heightIn(min = HSize.buttonMin), enabled, shape, colors, contentPadding = contentPadding, content = content)
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.FilledTonalButton(onClick, modifier.springPress(src).heightIn(min = HSize.buttonMin), enabled, shape, colors, contentPadding = contentPadding, interactionSource = src, content = content)
 }
 
 @Composable
@@ -60,9 +62,10 @@ fun OutlinedButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = MaterialTheme.shapes.small,
     colors: ButtonColors = ButtonDefaults.outlinedButtonColors(), contentPadding: PaddingValues = ButtonPadding, content: @Composable RowScope.() -> Unit,
 ) {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.OutlinedButton(
-        onClick, modifier.heightIn(min = HSize.buttonMin), enabled, shape, colors,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), contentPadding = contentPadding, content = content,
+        onClick, modifier.springPress(src).heightIn(min = HSize.buttonMin), enabled, shape, colors,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), contentPadding = contentPadding, interactionSource = src, content = content,
     )
 }
 
@@ -71,7 +74,8 @@ fun TextButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = MaterialTheme.shapes.small,
     colors: ButtonColors = ButtonDefaults.textButtonColors(), contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding, content: @Composable RowScope.() -> Unit,
 ) {
-    androidx.compose.material3.TextButton(onClick, modifier.heightIn(min = HSize.touch), enabled, shape, colors, contentPadding = contentPadding, content = content)
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.TextButton(onClick, modifier.springPress(src).heightIn(min = HSize.touch), enabled, shape, colors, contentPadding = contentPadding, interactionSource = src, content = content)
 }
 
 /** Small caps-style label above a group of settings (12sp, +0.4 spacing). */
@@ -162,8 +166,9 @@ fun SettingCard(title: String, info: String, content: @Composable ColumnScope.()
 /** A selectable chip whose chosen state is obvious in light and dark mode: filled with the accent colour and a check mark. */
 @Composable
 fun HChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     FilterChip(
-        selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
+        selected = selected, onClick = onClick, label = label, modifier = modifier.springPress(src, 0.93f), enabled = enabled, interactionSource = src,
         leadingIcon = if (selected) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,

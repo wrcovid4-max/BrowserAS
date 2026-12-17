@@ -576,12 +576,16 @@ private fun HistoryTimeline(vm: BrowserViewModel, list: List<com.thebrowser.core
             when (row) {
                 is HistoryRow.Day -> Text(row.label, style = MaterialTheme.typography.titleSmall, color = dayColor, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 is HistoryRow.Visit -> {
-                    val intro = remember(row.id) { index < 14 && played.add(row.id) }
+                    // Each row springs in the first time it appears (scale, fade and a small rise). Drawing only: no re-layout, so no lag.
+                    val intro = remember(row.id) { played.add(row.id) }
                     val progress = remember(row.id) { androidx.compose.animation.core.Animatable(if (intro) 0f else 1f) }
-                    if (intro) LaunchedEffect(row.id) { progress.animateTo(1f, androidx.compose.animation.core.tween(220, delayMillis = index * 18)) }
+                    if (intro) LaunchedEffect(row.id) {
+                        if (index < 12) kotlinx.coroutines.delay(index * 28L)
+                        progress.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 260f))
+                    }
                     Row(
                         Modifier.fillMaxWidth()
-                            .graphicsLayer { alpha = progress.value; translationY = (1f - progress.value) * 14.dp.toPx() }
+                            .graphicsLayer { val v = progress.value; alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * 22.dp.toPx(); val sc = 0.94f + 0.06f * v; scaleX = sc; scaleY = sc }
                             .clickable { vm.manage = null; vm.navigate(row.url, inNewTab = true) }
                             .drawBehind {
                                 val x = 11.dp.toPx()
