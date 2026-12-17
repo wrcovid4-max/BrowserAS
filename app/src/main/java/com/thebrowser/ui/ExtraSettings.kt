@@ -36,7 +36,7 @@ fun FavouritesSection(vm: BrowserViewModel) {
                 HCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f).padding(horizontal = HSpace.x3).clickable {
+                        Column(Modifier.weight(1f).padding(horizontal = HSpace.x3).springClickable {
                             vm.manage = null
                             vm.navigate(favourite.url, inNewTab = true)
                         }) {

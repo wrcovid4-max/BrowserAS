@@ -431,7 +431,7 @@ private fun CertificateDetails(report: CertificateReport) {
 private fun CertificateGroup(title: String, rows: List<Pair<String, String>>) {
     var expanded by remember(title) { mutableStateOf(title.startsWith("A.") || title.startsWith("B.")) }
     HCard {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().springClickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, if (expanded) "Collapse" else "Expand")
         }
@@ -611,7 +611,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
     LazyColumn(Modifier.heightIn(max = 300.dp)) {
         items(list, key = { it.id }) { c ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable { edit = c }) {
+                Column(Modifier.weight(1f).springClickable { edit = c }) {
                     Text(c.origin.substringAfter("://"), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(c.username.ifBlank { "(no username)" } + if (c.id in weak) " · weak" else "" + if (c.id in reused) " · reused" else "", fontSize = 11.sp, color = if (c.id in weak || c.id in reused) WARN else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     if (c.id in show) Text(c.password, fontSize = 12.sp)

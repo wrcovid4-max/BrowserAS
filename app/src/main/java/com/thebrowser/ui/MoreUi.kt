@@ -57,7 +57,7 @@ fun FeedsSection(vm: BrowserViewModel) {
                     }
                 }
                 items(f.items.take(30), key = { "${f.id}-${it.id}" }) { it2 ->
-                    Row(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(it2.link, inNewTab = true) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.navigate(it2.link, inNewTab = true) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (it2.isNew) Text("● ", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                         Text(it2.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
                     }
@@ -92,7 +92,7 @@ fun LibrarySection(vm: BrowserViewModel) {
             Triple("Archive", state.archived.size, ManageSection.Archive),
         )
         items(rows) { (label, count, section) ->
-            Row(Modifier.fillMaxWidth().clickable { vm.manage = section }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().springClickable { vm.manage = section }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f)); Text("$count", color = MaterialTheme.colorScheme.primary)
             }
         }

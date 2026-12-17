@@ -258,7 +258,7 @@ fun DailyNewsHost(paperOpen: Boolean, setPaperOpen: (Boolean) -> Unit, onOpenLin
         LaunchedEffect(Unit) { prefs.edit().putString("last_shown", today()).apply() }
         Dialog(onDismissRequest = { popup = false }) {
             Surface(
-                Modifier.clickable { popup = false; setPaperOpen(true) },
+                Modifier.springClickable { popup = false; setPaperOpen(true) },
                 shape = RoundedCornerShape(4.dp), color = Paper, border = BorderStroke(2.dp, Ink),
             ) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -323,7 +323,7 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                 STORIES.groupBy { it.group }.forEach { (group, list) ->
                     SectionBar(group)
                     list.forEachIndexed { i, st ->
-                        Column(Modifier.fillMaxWidth().clickable { onOpenLink(st.url) }) {
+                        Column(Modifier.fillMaxWidth().springClickable { onOpenLink(st.url) }) {
                             Text(st.section, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 2.sp, color = Down)
                             Text(st.headline, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (group == "TOP STORIES" && i == 0) 24.sp else 18.sp,
                                 lineHeight = if (group == "TOP STORIES" && i == 0) 28.sp else 22.sp, color = Ink)
@@ -404,7 +404,7 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
                         Text("Prayer Timings from Dawn Newspaper Pakistan", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Down,
-                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clickable { onOpenLink(DAWN_PRAYERS) })
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).springClickable { onOpenLink(DAWN_PRAYERS) })
                     }
                 }
 
@@ -423,7 +423,7 @@ private fun ChipRow(options: List<String>, selected: String, onSelect: (String) 
         options.forEach { o ->
             val on = o == selected
             Text(o, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (on) Paper else Ink,
-                modifier = Modifier.border(1.dp, Ink).background(if (on) Ink else Color.Transparent).clickable { onSelect(o) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                modifier = Modifier.border(1.dp, Ink).background(if (on) Ink else Color.Transparent).springClickable { onSelect(o) }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
     }
 }

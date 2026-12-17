@@ -44,7 +44,7 @@ fun LetterChip(title: String, size: Int = 28, onClick: (() -> Unit)? = null) {
     val color = SpaceColors[(title.hashCode().let { if (it < 0) -it else it }) % SpaceColors.size]
     Box(
         Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.3f).dp)).background(MaterialTheme.colorScheme.secondaryContainer)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+            .then(if (onClick != null) Modifier.springClickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center,
     ) { Text(letter, color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = (size * 0.45f).sp) }
 }
@@ -87,7 +87,7 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
         LazyColumn(Modifier.weight(1f)) {
             if (favouriteLinks.isNotEmpty()) item {
                 HGroupLabel("Favourites")
-                favouriteLinks.forEach { link -> Row(Modifier.fillMaxWidth().clickable { vm.navigate(link.url); onNavigate() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)); Text(link.title.ifBlank { link.url }, Modifier.weight(1f).padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) } }
+                favouriteLinks.forEach { link -> Row(Modifier.fillMaxWidth().springClickable { vm.navigate(link.url); onNavigate() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)); Text(link.title.ifBlank { link.url }, Modifier.weight(1f).padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) } }
             }
             if (favourites.isNotEmpty()) item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,7 +124,7 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
                             if (t == null || t.spaceId == sp.id) false
                             else { if (vm.profilesDiffer(t.spaceId, sp.id)) dropConsent = id to sp.id else vm.moveTabToSpace(id, sp.id); true }
                         }
-                        .clickable { vm.switchSpace(sp.id) },
+                        .springClickable { vm.switchSpace(sp.id) },
                     contentAlignment = Alignment.Center,
                 ) { Text(sp.emoji, fontSize = 16.sp) }
             }
@@ -293,7 +293,7 @@ private fun NewSpaceDialog(vm: BrowserViewModel, onDismiss: () -> Unit) {
 fun ColorRow(selected: Long, onPick: (Long) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpaceColors.forEach { c ->
-            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).clickable { onPick(c) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).springClickable { onPick(c) }, contentAlignment = Alignment.Center) {
                 if (c == selected) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
         }
@@ -304,7 +304,7 @@ fun ColorRow(selected: Long, onPick: (Long) -> Unit) {
 fun EmojiRow(selected: String, onPick: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpaceEmojis.forEach { e ->
-            Box(Modifier.size(34.dp).clip(CircleShape).background(if (e == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant).clickable { onPick(e) }, contentAlignment = Alignment.Center) { Text(e) }
+            Box(Modifier.size(34.dp).clip(CircleShape).background(if (e == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant).springClickable { onPick(e) }, contentAlignment = Alignment.Center) { Text(e) }
         }
     }
 }

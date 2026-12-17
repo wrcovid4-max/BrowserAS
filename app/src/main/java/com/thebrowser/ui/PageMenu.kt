@@ -129,7 +129,7 @@ private fun RowScope.Quick(icon: ImageVector, label: String, enabled: Boolean, h
         else -> MaterialTheme.colorScheme.onSurface
     }
     Column(
-        Modifier.width(70.dp).clip(RoundedCornerShape(HRadius.control)).clickable(enabled = enabled, onClick = onClick).padding(vertical = HSpace.x3),
+        Modifier.width(70.dp).clip(RoundedCornerShape(HRadius.control)).springClickable(enabled = enabled, onClick = onClick).padding(vertical = HSpace.x3),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, label, Modifier.size(24.dp), tint = tint)

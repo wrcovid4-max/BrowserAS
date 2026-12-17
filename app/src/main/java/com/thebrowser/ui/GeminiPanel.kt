@@ -114,7 +114,7 @@ fun GeminiPanel(vm: BrowserViewModel) {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 if (g.conversations.isEmpty()) item { Text("No conversations yet.") }
                 items(g.conversations.toList()) { c ->
-                    Row(Modifier.fillMaxWidth().clickable { g.open(c.id); showHistory = false }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().springClickable { g.open(c.id); showHistory = false }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(c.title.ifBlank { "Conversation" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton({ g.delete(c.id) }) { Icon(Icons.Default.Delete, "Delete") }
                     }
@@ -132,7 +132,7 @@ fun GeminiPanel(vm: BrowserViewModel) {
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(state.tabs.filter { it.url.isNotBlank() }) { t ->
-                        Row(Modifier.fillMaxWidth().clickable { picked = if (t.id in picked) picked - t.id else picked + t.id }, verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().springClickable { picked = if (t.id in picked) picked - t.id else picked + t.id }, verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(t.id in picked, { picked = if (it) picked + t.id else picked - t.id })
                             Text(t.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

@@ -95,7 +95,7 @@ internal fun SettingsSearchResults(query: String, onPick: (ManageSection) -> Uni
     }
     LazyColumn(Modifier.fillMaxSize()) {
         items(hits) { e ->
-            Column(Modifier.fillMaxWidth().clickable { onPick(e.section) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().springClickable { onPick(e.section) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(e.title, style = MaterialTheme.typography.bodyLarge)
                 Text("${e.section.group} › ${e.section.label}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
             }

@@ -40,7 +40,7 @@ fun SpacesList(vm: BrowserViewModel) {
             var menu by remember { mutableStateOf(false) }
             val profile = state.profiles.firstOrNull { it.id == sp.profileId }?.name.orEmpty()
             HCard {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(HRadius.control)).clickable { expanded = if (open) null else sp.id }, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(HRadius.control)).springClickable { expanded = if (open) null else sp.id }, verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(HRadius.control)).background(Color(sp.colorArgb).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                         Text(sp.emoji, fontSize = 20.sp)
                     }

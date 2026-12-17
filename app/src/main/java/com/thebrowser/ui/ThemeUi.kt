@@ -72,7 +72,7 @@ fun panelColor(vm: BrowserViewModel): Color {
 
 @Composable
 private fun Swatch(c: Long, selected: Boolean, onClick: () -> Unit) =
-    Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c)).clickable(onClick = onClick), contentAlignment = Alignment.Center) { if (selected) Text("✓", color = if (ThemePresets.isDark(c)) Color.White else Color.Black) }
+    Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c)).springClickable(onClick = onClick), contentAlignment = Alignment.Center) { if (selected) Text("✓", color = if (ThemePresets.isDark(c)) Color.White else Color.Black) }
 
 @Composable
 fun AppearanceSection(vm: BrowserViewModel) {
@@ -166,7 +166,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         if (t.mode == "gradient") item { SettingCard("Background gradient", "Choose a two-colour gradient preset for the browser chrome.") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                ThemePresets.gradients.forEach { g -> Box(Modifier.size(56.dp, 34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(g.a), Color(g.b)))).clickable { set { v -> v.copy(gradientA = g.a, gradientB = g.b) } }, contentAlignment = Alignment.Center) { if (t.gradientA == g.a && t.gradientB == g.b) Text("✓", color = Color.White) } }
+                ThemePresets.gradients.forEach { g -> Box(Modifier.size(56.dp, 34.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(g.a), Color(g.b)))).springClickable { set { v -> v.copy(gradientA = g.a, gradientB = g.b) } }, contentAlignment = Alignment.Center) { if (t.gradientA == g.a && t.gradientB == g.b) Text("✓", color = Color.White) } }
             }
         } }
         if (t.mode == "image") item { SettingCard("Background picture", "The selected picture is stored locally on this device and is only read by Hydrogen. Use the dimming control to keep interface text legible.") {

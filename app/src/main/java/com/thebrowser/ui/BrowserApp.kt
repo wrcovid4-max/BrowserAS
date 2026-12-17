@@ -288,7 +288,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
                 )
             }
             if (!compact && "speed" !in state.settings.toolbarHidden) vm.netSpeed.label?.let { l ->
-                Text(l, Modifier.fillMaxWidth().clickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
+                Text(l, Modifier.fillMaxWidth().springClickable(onClick = vm.netSpeed::retest).padding(bottom = 2.dp), fontSize = 11.sp, lineHeight = 12.sp, maxLines = 1, softWrap = false,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!atBottom) { progressRow(); if (vm.findOpen) FindBar(vm) }
@@ -322,7 +322,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true
                 Icon(if (secure) Icons.Default.Lock else Icons.Default.Warning, if (secure) "Secure connection. Tap for site details" else "Not secure. Tap for site details",
-                    Modifier.size(18.dp).clickable { vm.siteInfoOpen = true }, tint = if (secure) (fg?.copy(alpha = 0.75f) ?: cs.onSurfaceVariant) else cs.error)
+                    Modifier.size(18.dp).springClickable { vm.siteInfoOpen = true }, tint = if (secure) (fg?.copy(alpha = 0.75f) ?: cs.onSurfaceVariant) else cs.error)
                 Spacer(Modifier.width(HSpace.x2))
             }
             if (tab?.isPrivate == true && !editing) { Text("Private", style = MaterialTheme.typography.labelMedium, color = cs.primary); Spacer(Modifier.width(HSpace.x2)) }
@@ -374,7 +374,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
 @Composable
 internal fun TabCounter(count: Int, onClick: () -> Unit) {
     Box(
-        Modifier.size(HSize.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control)).clickable(onClick = onClick)
+        Modifier.size(HSize.touch).clip(androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control)).springClickable(onClick = onClick)
             .semantics { contentDescription = "$count tabs. Open tab switcher" },
         contentAlignment = Alignment.Center,
     ) {
@@ -632,7 +632,7 @@ private fun StartPage(vm: BrowserViewModel) {
         if (favourites.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                favourites.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).clickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
+                favourites.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).springClickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
             }
         }
         if (recent.isNotEmpty() && state.settings.showRecents) {
@@ -643,7 +643,7 @@ private fun StartPage(vm: BrowserViewModel) {
                 IconButton({ vm.updateSettings { it.copy(showRecents = false) } }, Modifier.size(28.dp)) { Icon(Icons.Default.Close, "Hide recent pages", Modifier.size(16.dp), tint = ink.copy(alpha = 0.65f)) }
             }
             recent.forEach { h ->
-                Text(h.title.ifBlank { h.url }, Modifier.widthIn(max = 520.dp).fillMaxWidth().clickable { vm.navigate(h.url) }.padding(vertical = 8.dp),
+                Text(h.title.ifBlank { h.url }, Modifier.widthIn(max = 520.dp).fillMaxWidth().springClickable { vm.navigate(h.url) }.padding(vertical = 8.dp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = ink)
             }
         }

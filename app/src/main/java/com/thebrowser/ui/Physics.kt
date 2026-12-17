@@ -6,7 +6,21 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MenuItemColors
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
@@ -75,5 +89,69 @@ fun AlertDialog(
         onDismissRequest = onDismissRequest, confirmButton = confirmButton, modifier = modifier.springEnter(), dismissButton = dismissButton,
         icon = icon, title = title, text = text, shape = shape, containerColor = containerColor, iconContentColor = iconContentColor,
         titleContentColor = titleContentColor, textContentColor = textContentColor, tonalElevation = tonalElevation, properties = properties,
+    )
+}
+
+// ───────────── menus, sheets, switches and tappable rows ─────────────
+
+/** Rise a little and settle on a spring while fading in (bottom sheets). */
+fun Modifier.springRise(distance: Dp = 40.dp): Modifier = composed {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 300f)) }
+    graphicsLayer { val v = a.value; alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * distance.toPx() }
+}
+
+/** A tappable row or tile that squashes slightly under the finger and springs back. Same arguments as Modifier.clickable(enabled, onClick). */
+fun Modifier.springClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
+    val src = remember { MutableInteractionSource() }
+    this
+        .springPress(src, 0.97f)
+        .clickable(interactionSource = src, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
+}
+
+@Composable
+fun DropdownMenu(
+    expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = Modifier, offset: DpOffset = DpOffset(0.dp, 0.dp),
+    scrollState: ScrollState = rememberScrollState(), properties: PopupProperties = PopupProperties(focusable = true),
+    shape: Shape = MenuDefaults.shape, containerColor: Color = MenuDefaults.containerColor,
+    tonalElevation: Dp = MenuDefaults.TonalElevation, shadowElevation: Dp = MenuDefaults.ShadowElevation,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    androidx.compose.material3.DropdownMenu(
+        expanded = expanded, onDismissRequest = onDismissRequest, modifier = modifier.springEnter(0.88f), offset = offset, scrollState = scrollState,
+        properties = properties, shape = shape, containerColor = containerColor, tonalElevation = tonalElevation, shadowElevation = shadowElevation, content = content,
+    )
+}
+
+@Composable
+fun DropdownMenuItem(
+    text: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier, leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null, enabled: Boolean = true, colors: MenuItemColors = MenuDefaults.itemColors(),
+    contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding, interactionSource: MutableInteractionSource? = null,
+) {
+    val src = interactionSource ?: remember { MutableInteractionSource() }
+    androidx.compose.material3.DropdownMenuItem(
+        text = text, onClick = onClick, modifier = modifier.springPress(src, 0.96f), leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+        enabled = enabled, colors = colors, contentPadding = contentPadding, interactionSource = src,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModalBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier) {
+        Column(Modifier.springRise()) { content() }
+    }
+}
+
+@Composable
+fun Switch(
+    checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, thumbContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true, colors: SwitchColors = SwitchDefaults.colors(), interactionSource: MutableInteractionSource? = null,
+) {
+    val src = interactionSource ?: remember { MutableInteractionSource() }
+    androidx.compose.material3.Switch(
+        checked = checked, onCheckedChange = onCheckedChange, modifier = modifier.springPress(src, 0.88f), thumbContent = thumbContent,
+        enabled = enabled, colors = colors, interactionSource = src,
     )
 }

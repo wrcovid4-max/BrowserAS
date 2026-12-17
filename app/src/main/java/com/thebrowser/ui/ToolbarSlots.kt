@@ -133,7 +133,7 @@ private fun ToolbarSlot(vm: BrowserViewModel, id: String, index: Int, cmd: Toolb
             }
         }
         // In edit mode taps place the picked-up command instead of running the button.
-        if (editing) Box(Modifier.matchParentSize().clickable { vm.onSlotTapped(index) })
+        if (editing) Box(Modifier.matchParentSize().springClickable { vm.onSlotTapped(index) })
     }
 }
 

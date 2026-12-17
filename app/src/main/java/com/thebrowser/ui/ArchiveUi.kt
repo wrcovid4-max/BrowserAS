@@ -33,7 +33,7 @@ fun ArchiveSection(vm: BrowserViewModel) {
         if (list.isEmpty()) InfoNote(title = "Archive", body = if (state.archived.isEmpty()) "Nothing is archived yet." else "Nothing matches your search.")
         LazyColumn {
             items(list, key = { it.tab.id }) { c ->
-                Row(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.restoreArchived(c.tab.id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.restoreArchived(c.tab.id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(c.tab.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(c.tab.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

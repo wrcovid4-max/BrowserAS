@@ -172,7 +172,7 @@ private fun BookmarksSection(vm: BrowserViewModel) {
     LazyColumn(Modifier.padding(top = 8.dp)) {
         if (list.isEmpty()) item { Text("No bookmarks in this Profile.") }
         items(list, key = { it.id }) { b ->
-            Row(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(b.url, inNewTab = true) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.navigate(b.url, inNewTab = true) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(b.url, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -390,7 +390,7 @@ private fun NotesSection(vm: BrowserViewModel) {
         Label("Research board — ${note.clips.size} clip(s)")
         LazyColumn {
             items(note.clips) { cl ->
-                Column(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(cl.url, inNewTab = true) }.padding(vertical = 6.dp)) {
+                Column(Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.navigate(cl.url, inNewTab = true) }.padding(vertical = 6.dp)) {
                     Text(cl.title.ifBlank { cl.url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (cl.text.isNotBlank()) Text("“${cl.text.take(160)}”", fontSize = 12.sp)
                     Text(cl.url, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -401,7 +401,7 @@ private fun NotesSection(vm: BrowserViewModel) {
         Button({ newNote = true }) { Text("New note") }
         LazyColumn(Modifier.padding(top = 8.dp)) {
             items(state.notes.filter { it.profileId == pid }, key = { it.id }) { n ->
-                Column(Modifier.fillMaxWidth().clickable { editing = n.id }.padding(vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().springClickable { editing = n.id }.padding(vertical = 8.dp)) {
                     Text(n.title, fontSize = 16.sp)
                     Text("${n.clips.size} clips · ${n.body.take(60)}", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -420,7 +420,7 @@ private fun ReadingSection(vm: BrowserViewModel) {
         val list = state.articles.filter { it.profileId == pid }
         if (list.isEmpty()) item { Text("Nothing saved yet.") }
         items(list, key = { it.id }) { a ->
-            Row(Modifier.fillMaxWidth().clickable { vm.manage = null; vm.openSaved(a.id) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.openSaved(a.id) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(a.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${a.wordCount} words · ${AirTrafficControlHost.of(a.url)}", fontSize = 11.sp)
@@ -523,7 +523,7 @@ private fun SyncSection(vm: BrowserViewModel) {
         Label("Tabs on your other devices")
         st.remoteTabs.groupBy { it.device }.forEach { (device, tabs) ->
             Text(device, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
-            tabs.forEach { t -> Text(t.title.ifBlank { t.url }, Modifier.fillMaxWidth().clickable { vm.manage = null; vm.navigate(t.url, inNewTab = true) }.padding(vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            tabs.forEach { t -> Text(t.title.ifBlank { t.url }, Modifier.fillMaxWidth().springClickable { vm.manage = null; vm.navigate(t.url, inNewTab = true) }.padding(vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
     Label("Shared tab group")
@@ -586,7 +586,7 @@ private fun HistoryTimeline(vm: BrowserViewModel, list: List<com.thebrowser.core
                     Row(
                         Modifier.fillMaxWidth()
                             .graphicsLayer { val v = progress.value; alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * 22.dp.toPx(); val sc = 0.94f + 0.06f * v; scaleX = sc; scaleY = sc }
-                            .clickable { vm.manage = null; vm.navigate(row.url, inNewTab = true) }
+                            .springClickable { vm.manage = null; vm.navigate(row.url, inNewTab = true) }
                             .drawBehind {
                                 val x = 11.dp.toPx()
                                 drawLine(rail, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), strokeWidth = 2.dp.toPx())

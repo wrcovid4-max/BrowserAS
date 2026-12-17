@@ -115,7 +115,7 @@ fun CommandBar(vm: BrowserViewModel) {
                 )
                 LazyColumn(Modifier.heightIn(max = 380.dp).padding(top = 8.dp)) {
                     items(results) { r ->
-                        Column(Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).clickable { r.run() }.padding(horizontal = HSpace.x3, vertical = HSpace.x2), verticalArrangement = Arrangement.Center) {
+                        Column(Modifier.fillMaxWidth().heightIn(min = HSize.menuRow).clip(RoundedCornerShape(HRadius.control)).springClickable { r.run() }.padding(horizontal = HSpace.x3, vertical = HSpace.x2), verticalArrangement = Arrangement.Center) {
                             Text(r.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                             if (r.sub.isNotEmpty()) Text(r.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -278,7 +278,7 @@ fun TabSwitcher(vm: BrowserViewModel) {
                 }
                 LazyVerticalGrid(GridCells.Adaptive(160.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     gridItems(tabs, key = { it.id }) { t ->
-                        Card(Modifier.clickable { vm.tabSwitcherOpen = false; vm.selectTab(t.id) }) {
+                        Card(Modifier.springClickable { vm.tabSwitcherOpen = false; vm.selectTab(t.id) }) {
                             Column {
                                 val hide = t.isPrivate && vm.privateLocked
                                 val bmp = if (hide) null else vm.thumbs[t.id]
