@@ -273,6 +273,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     private var vaultTimer: Job? = null
     private var statsJob: Job? = null
 
+    internal val sessions = LinkedHashMap<String, EngineSession>(16, 0.75f, true)
+
     init {
         engine.purgePrivateProfiles() // leftovers from a crash
         publishShortcuts()
@@ -535,8 +537,6 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---- engine sessions (live WebViews, LRU-capped for memory) ----
-    internal val sessions = LinkedHashMap<String, EngineSession>(16, 0.75f, true)
-
     private fun isActive(p: SitePermission) = p.expiresAt == 0L || p.expiresAt > System.currentTimeMillis()
 
     fun shieldConfigFor(tab: Tab?): ShieldConfig {
