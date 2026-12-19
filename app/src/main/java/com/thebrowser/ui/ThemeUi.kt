@@ -124,36 +124,40 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 Text("The menu (⋮) always stays inside the bar so nothing is out of reach.", Modifier.padding(top = HSpace.x1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } }
-        item { SettingCard("Loading indicator", "Bar is the wavy bar at the top of the page. Circle draws a wavy circle around the logo and the fun fact on the loading screen (the bar still shows for loads that have no loading screen).") {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                listOf("bar" to "Wavy bar", "circle" to "Circle on loading screen").forEach { (id, label) -> HChip(state.settings.progressStyle == id, { vm.updateSettings { it.copy(progressStyle = id) } }, { Text(label) }) }
+        item { SettingCard("Loading indicator", "How a page loading is shown, and its colour. Wavy bar sits at the top of the page. Circle draws a wavy circle around the logo and the fun fact on the loading screen (loads with no loading screen still use the bar). The preview below shows your choice.") {
+            val current = state.settings.progressBarColor
+            val circle = state.settings.progressStyle == "circle"
+            Text("Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                HChip(!circle, { vm.updateSettings { it.copy(progressStyle = "bar") } }, { Text("Wavy bar") })
+                HChip(circle, { vm.updateSettings { it.copy(progressStyle = "circle") } }, { Text("Circle") })
             }
+            Text("Colour", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)
+            fun hex(c: Long) = "#%06X".format(c and 0xFFFFFFL)
+            // Two tidy rows of five instead of a row that scrolls off the edge.
+            presets.chunked(5).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), horizontalArrangement = Arrangement.SpaceBetween) {
+                    row.forEach { c -> Swatch(c, current.equals(hex(c), ignoreCase = true)) { vm.updateSettings { it.copy(progressBarColor = hex(c)) } } }
+                }
+            }
+            var custom by remember(current) { mutableStateOf(if (current.startsWith("#")) current else "") }
+            Row(Modifier.fillMaxWidth().padding(top = HSpace.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                OutlinedTextField(custom, { custom = it.trim().take(7); if (Regex("^#[0-9A-Fa-f]{6}$").matches(custom)) vm.updateSettings { s -> s.copy(progressBarColor = custom.uppercase()) } },
+                    Modifier.weight(1f), singleLine = true, label = { Text("Custom (#RRGGBB)") }, isError = custom.isNotEmpty() && !Regex("^#[0-9A-Fa-f]{6}$").matches(custom))
+                HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Theme") })
+            }
+            Text("Preview", Modifier.padding(top = HSpace.x3, bottom = HSpace.x1), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LoadingStylePreview(circle, progressBarColorOf(current))
         } }
         item { SettingCard("Default page zoom", "Makes text bigger or smaller on every website, from 50% to 200%. It applies to open pages straight away. Pinch-zoom still works on top of it.") {
             var zoom by remember { mutableStateOf(state.settings.defaultZoom.toFloat()) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Slider(zoom, { zoom = it }, Modifier.weight(1f), valueRange = 50f..200f, steps = 29, onValueChangeFinished = { vm.updateSettings { s -> s.copy(defaultZoom = zoom.toInt()) } })
-                Text("${zoom.toInt()}%", Modifier.width(52.dp), style = MaterialTheme.typography.labelLarge)
+                Slider(zoom, { zoom = (it / 5f).toInt() * 5f }, Modifier.weight(1f), valueRange = 50f..200f, onValueChangeFinished = { vm.updateSettings { s -> s.copy(defaultZoom = zoom.toInt()) } })
+                Text("${zoom.toInt()}%", Modifier.width(56.dp), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            OutlinedButton({ zoom = 100f; vm.updateSettings { s -> s.copy(defaultZoom = 100) } }) { Text("Reset to 100%") }
-        } }
-        item { SettingCard("Loading bar colour", "The wavy bar that shows a page loading. Pick a colour or type your own hex code such as #1A73E8. Default follows your theme.") {
-            val current = state.settings.progressBarColor
-            val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)
-            fun hex(c: Long) = "#%06X".format(c and 0xFFFFFFL)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2), verticalAlignment = Alignment.CenterVertically) {
-                HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Default") })
-                presets.forEach { c -> Swatch(c, current.equals(hex(c), ignoreCase = true)) { vm.updateSettings { it.copy(progressBarColor = hex(c)) } } }
-            }
-            var custom by remember { mutableStateOf(if (current.startsWith("#")) current else "") }
-            val valid = Regex("^#[0-9A-Fa-f]{6}$").matches(custom)
-            OutlinedTextField(custom, { custom = it.trim().take(7); if (Regex("^#[0-9A-Fa-f]{6}$").matches(custom)) vm.updateSettings { s -> s.copy(progressBarColor = custom.uppercase()) } },
-                Modifier.fillMaxWidth().padding(top = HSpace.x2), singleLine = true, label = { Text("Custom colour (#RRGGBB)") }, isError = custom.isNotEmpty() && !valid)
-            Text("Preview", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PageLoadBar(0.6f, color = progressBarColorOf(current))
-        } }
-        item { SettingCard("Toolbar (five buttons)", "On a phone the toolbar has five buttons. Any command from the menu can be one of them. Press and hold a command in the menu to pick it up, then tap the button it should replace. In edit mode, press and hold a button and drag it to change the order.") {
-            OutlinedButton({ vm.manage = null; vm.startToolbarEdit(null) }) { Text("Edit toolbar") }
+            Text("Sample text at this size", fontSize = (16f * zoom / 100f).sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton({ zoom = 100f; vm.updateSettings { s -> s.copy(defaultZoom = 100) } }, Modifier.padding(top = HSpace.x2)) { Text("Reset to 100%") }
         } }
         item { SettingCard("Toolbar buttons", "Choose which buttons appear at the top of the browser. Turning one off only hides the button; the feature is still in the menu. Back and forward, AI and the star only show on wide screens.") {
             val hidden = state.settings.toolbarHidden

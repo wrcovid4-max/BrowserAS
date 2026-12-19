@@ -58,19 +58,25 @@ import java.util.Locale
 
 private data class Story(val group: String, val section: String, val headline: String, val summary: String, val source: String, val url: String)
 
-private const val EDITION_NOTE = "Test edition: headlines are placeholders refreshed with each app update."
+private const val EDITION_NOTE = "Edition of 18 December 2026. Headlines are refreshed with each app update; the other sections are older."
 
 private val STORIES = listOf(
-    Story("TOP STORIES", "GULF", "Second strike hits Riyadh's King Khalid airport in two days",
-        "A projectile hit the international airport on Sunday, days after Houthi strikes that killed people in the Saudi capital.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "DEFENCE", "NATO commander warns alliance would hit back 'anything and everything' if attacked",
-        "General Alexus Grynkewich spoke at the Warsaw Security Forum on Monday.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "MIDDLE EAST", "Iran offers to broker talks between Saudi Arabia and Yemen's Houthis",
-        "Tehran made the offer on Sunday; analysts ask what it stands to gain.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "CHINA", "Earthquake in northwest China kills at least 61",
-        "A magnitude 5.8 quake struck Gansu province, injuring more than 100 and damaging thousands of homes, state media reported.", "Al Jazeera", "https://www.aljazeera.com/"),
-    Story("TOP STORIES", "DIPLOMACY", "Trump hosts G20 leaders' summit in Miami amid controversy over excluded countries",
-        "World leaders gather as global conflicts loom large over the agenda.", "Al Jazeera", "https://www.aljazeera.com/"),
+    Story("TOP STORIES", "MIDDLE EAST", "Iran strikes eight ships in the Strait of Hormuz in a single day",
+        "Six were tankers; Iran says attacks will continue until the US agrees to a deal that ends the war, per a roundup of Thursday's events.", "Havana Times", "https://havanatimes.org/news/international-news-briefs-for-friday-december-18-2026/"),
+    Story("TOP STORIES", "LEBANON", "UN Security Council sets out UNIFIL peacekeepers' withdrawal from Lebanon during 2027",
+        "The 15-member council voted for terms proposed by France after talks with the US and others, ending nearly five decades of the mission.", "Reuters via Yahoo News", "https://www.yahoo.com/news/world/articles/latest-news-bulletin-december-18th-170026246.html"),
+    Story("TOP STORIES", "US POLITICS", "Congress overrides Trump's veto of the Epstein files bill",
+        "The Senate vote was 98-1; the Justice Department says it will ask courts to block enforcement.", "Anadolu Agency", "https://aa.com.tr/en/world/morning-briefing-dec-18-2026/4163354"),
+    Story("TOP STORIES", "JAPAN", "Japan says it will prepare military, industry and society for prolonged conflict",
+        "A new national security strategy calls for spending above ¥66.3 trillion over five years, drawing lessons from the war in Ukraine.", "Reuters via Yahoo News", "https://sg.news.yahoo.com/latest-news-bulletin-december-18th-110015430.html"),
+    Story("TOP STORIES", "UKRAINE", "Ukrainian missiles strike the bridge linking occupied Crimea to Russia",
+        "The Crimean Bridge was targeted again, with three people reported killed in a strike on occupied territory.", "Morning Star / Euronews", "https://morningstaronline.co.uk/article/world-brief-december-18"),
+    Story("TOP STORIES", "EUROPE", "Hungary lifts its veto on Ukraine's EU accession",
+        "Euronews analysis says Moldova may be the real winner of the move.", "Euronews", "https://www.euronews.com/video/2026/12/18/latest-news-bulletin-december-18th-2026-evening"),
+    Story("TOP STORIES", "PHILIPPINES", "Philippine Senate convicts Vice President Sara Duterte in impeachment trial",
+        "The case concerned unexplained wealth.", "Anadolu Agency", "https://aa.com.tr/en/world/morning-briefing-dec-18-2026/4163354"),
+    Story("TOP STORIES", "MIGRATION", "At least 15 die in refugee shipwreck off an Italian island",
+        "Deaths in the central Mediterranean have reached 1,180 so far in 2026.", "Morning Star", "https://morningstaronline.co.uk/article/world-brief-december-18"),
     Story("TECHNOLOGY", "SOCIAL MEDIA", "Instagram, Facebook, WhatsApp and Meta's AI agent Muse hit by outage",
         "Thousands of US users reported problems; Meta said it was working to restore service as quickly as possible.", "Reuters", "https://www.reuters.com/technology/"),
     Story("TECHNOLOGY", "AI", "South Korea unveils free, government-backed AI service",

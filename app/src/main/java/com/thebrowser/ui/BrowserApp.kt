@@ -131,7 +131,7 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
                     gesturesEnabled = drawer.currentValue == DrawerValue.Open, // closing by swipe only; opening needs the button or the edge handle below
                     drawerContent = {
                         ModalDrawerSheet(Modifier.width(300.dp)) {
-                            Sidebar(vm, compact = false, onNavigate = { scope.launch { drawer.close() } })
+                            Sidebar(vm, compact = false, onNavigate = { scope.launch { drawer.close() } }, onClose = { scope.launch { drawer.close() } })
                         }
                     },
                 ) {

@@ -50,7 +50,7 @@ fun LetterChip(title: String, size: Int = 28, onClick: (() -> Unit)? = null) {
 }
 
 @Composable
-fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
+fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit, onClose: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val space = state.activeSpace
     val hiddenTabs = state.tabs.filter { it.spaceId == space.id && it.hidden && !it.isPrivate }
@@ -72,8 +72,9 @@ fun Sidebar(vm: BrowserViewModel, compact: Boolean, onNavigate: () -> Unit) {
             if (!compact) {
                 Text("${space.emoji} ${space.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton({ vm.updateSettings { it.copy(sidebarCompact = !compact) } }, Modifier.size(36.dp)) {
-                Icon(if (compact) Icons.Default.KeyboardArrowRight else Icons.Default.KeyboardArrowLeft, "Toggle compact sidebar")
+            // In the phone drawer the arrow closes the drawer; beside the page (tablet / wide) it narrows or widens the sidebar.
+            IconButton({ if (onClose != null) onClose() else vm.updateSettings { it.copy(sidebarCompact = !compact) } }, Modifier.size(36.dp)) {
+                Icon(if (compact) Icons.Default.KeyboardArrowRight else Icons.Default.KeyboardArrowLeft, if (onClose != null) "Close sidebar" else "Toggle compact sidebar")
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

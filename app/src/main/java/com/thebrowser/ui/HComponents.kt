@@ -193,3 +193,14 @@ fun PageLoadBar(progress: Float, modifier: Modifier = Modifier, color: androidx.
     if (color == androidx.compose.ui.graphics.Color.Unspecified) LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
     else LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth(), color = color)
 }
+
+
+/** A small live example of the chosen loading style, for Settings. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun LoadingStylePreview(circle: Boolean, color: androidx.compose.ui.graphics.Color) {
+    if (circle) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (color == androidx.compose.ui.graphics.Color.Unspecified) CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp))
+        else CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp), color = color)
+    } else PageLoadBar(0.65f, color = color)
+}
