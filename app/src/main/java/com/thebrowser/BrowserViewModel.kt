@@ -249,6 +249,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     val progress = mutableStateMapOf<String, Int>()
     /** The colour each open page reports (theme-color or its background). Used only when the search bar is set to take the page's colour. */
     val pageColors = mutableStateMapOf<String, Int>()
+    /** True while the full-screen loading cover is on screen (the circle loading style draws there instead of the top bar). */
+    var loadingCoverVisible by mutableStateOf(false)
     val canBack = mutableStateMapOf<String, Boolean>()
     val canForward = mutableStateMapOf<String, Boolean>()
     val thumbs = mutableStateMapOf<String, Bitmap>()
@@ -563,7 +565,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         sessions[tab.id]?.let { return it }
         val s = state.value
         val scripts = if (tab.isPrivate) emptyList() else c.extensions.scripts(s.extensions) // extensions never run in private tabs
-        val session = engine.createSession(context, profileOf(tab), EngineSettings(shieldConfigFor(tab), s.settings.blockPopups, scripts, s.settings.passkeys, s.settings.forceDarkWeb), listenerFor(tab.id))
+        val session = engine.createSession(context, profileOf(tab), EngineSettings(shieldConfigFor(tab), s.settings.blockPopups, scripts, s.settings.passkeys, s.settings.forceDarkWeb, s.settings.defaultZoom), listenerFor(tab.id))
         sessions[tab.id] = session
         if (tab.url.isNotBlank()) session.load(tab.url)
         evict()
@@ -1242,7 +1244,13 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun deleteHistory(id: String) = update { s -> s.copy(history = s.history.filter { it.id != id }) }
     fun clearHistory(profileId: String, sinceMillis: Long?) = update { s -> s.copy(history = s.history.filterNot { it.profileId == profileId && (sinceMillis == null || it.time >= sinceMillis) }) }
 
-    fun updateSettings(f: (Settings) -> Settings) { val before = _state.value.settings.netSpeed; update { it.copy(settings = f(it.settings)) }; if (_state.value.settings.netSpeed != before) netSpeed.apply() }
+    fun updateSettings(f: (Settings) -> Settings) {
+        val before = _state.value.settings.netSpeed; val zoomBefore = _state.value.settings.defaultZoom
+        update { it.copy(settings = f(it.settings)) }
+        if (_state.value.settings.netSpeed != before) netSpeed.apply()
+        val zoom = _state.value.settings.defaultZoom
+        if (zoom != zoomBefore) sessions.values.forEach { it.setTextZoom(zoom) }   // every open page, at once
+    }
     fun setPermissionDefault(kind: String, mode: String) = updateSettings { it.copy(permissionDefaults = it.permissionDefaults + (kind to mode)) }
 
     // ---- search suggestions (opt-in) ----

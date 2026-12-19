@@ -217,7 +217,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
 
     val progressRow: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth().height(if (compact) 4.dp else 10.dp), contentAlignment = Alignment.Center) {
-            if (loading) PageLoadBar((vm.progress[id] ?: 0) / 100f)
+            if (loading && !(state.settings.progressStyle == "circle" && vm.loadingCoverVisible)) PageLoadBar((vm.progress[id] ?: 0) / 100f)
             else HorizontalDivider(color = fg?.copy(alpha = 0.2f) ?: MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -465,9 +465,11 @@ private fun WebArea(vm: BrowserViewModel, wide: Boolean, modifier: Modifier) {
 }
 
 /** Themed placeholder shown while a page from the start page is still starting; fades in quickly and out slowly. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
     val state by vm.state.collectAsStateWithLifecycle()
+    SideEffect { vm.loadingCoverVisible = visible }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
@@ -481,14 +483,23 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
                 label = "pulse",
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 32.dp)) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
-                if (state.settings.funFacts) {
-                    val fact = remember { FunFacts.random() }
-                    Spacer(Modifier.height(18.dp))
-                    Text("Did you know?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(4.dp))
-                    Text(fact, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            val circle = state.settings.progressStyle == "circle"
+            val pct = (vm.progress[state.activeTabId] ?: 0) / 100f
+            Box(contentAlignment = Alignment.Center) {
+                // Circle style: a wavy Material 3 Expressive circle runs around the logo and the fun fact.
+                if (circle) CircularWavyProgressIndicator(
+                    progress = { pct.coerceIn(0.04f, 1f) }, modifier = Modifier.size(300.dp),
+                    color = LocalProgressBarColor.current.let { if (it == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.primary else it },
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = if (circle) 210.dp else 320.dp).padding(horizontal = if (circle) 0.dp else 32.dp)) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
+                    if (state.settings.funFacts) {
+                        val fact = remember { FunFacts.random() }
+                        Spacer(Modifier.height(if (circle) 12.dp else 18.dp))
+                        Text("Did you know?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(4.dp))
+                        Text(fact, style = if (circle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = if (circle) 6 else Int.MAX_VALUE)
+                    }
                 }
             }
         }

@@ -124,6 +124,19 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 Text("The menu (⋮) always stays inside the bar so nothing is out of reach.", Modifier.padding(top = HSpace.x1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } }
+        item { SettingCard("Loading indicator", "Bar is the wavy bar at the top of the page. Circle draws a wavy circle around the logo and the fun fact on the loading screen (the bar still shows for loads that have no loading screen).") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                listOf("bar" to "Wavy bar", "circle" to "Circle on loading screen").forEach { (id, label) -> HChip(state.settings.progressStyle == id, { vm.updateSettings { it.copy(progressStyle = id) } }, { Text(label) }) }
+            }
+        } }
+        item { SettingCard("Default page zoom", "Makes text bigger or smaller on every website, from 50% to 200%. It applies to open pages straight away. Pinch-zoom still works on top of it.") {
+            var zoom by remember { mutableStateOf(state.settings.defaultZoom.toFloat()) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Slider(zoom, { zoom = it }, Modifier.weight(1f), valueRange = 50f..200f, steps = 29, onValueChangeFinished = { vm.updateSettings { s -> s.copy(defaultZoom = zoom.toInt()) } })
+                Text("${zoom.toInt()}%", Modifier.width(52.dp), style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton({ zoom = 100f; vm.updateSettings { s -> s.copy(defaultZoom = 100) } }) { Text("Reset to 100%") }
+        } }
         item { SettingCard("Loading bar colour", "The wavy bar that shows a page loading. Pick a colour or type your own hex code such as #1A73E8. Default follows your theme.") {
             val current = state.settings.progressBarColor
             val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)

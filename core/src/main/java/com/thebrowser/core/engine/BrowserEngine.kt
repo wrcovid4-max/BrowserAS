@@ -63,6 +63,8 @@ data class EngineSettings(
     val passkeys: Boolean = true,
     /** Ask the engine to darken pages that have no dark theme of their own. */
     val forceDark: Boolean = false,
+    /** Default text zoom for every site, in percent (100 = normal). */
+    val textZoom: Int = 100,
 )
 
 /** What the engine can honestly report about its own protections. Unknowns are null, never guessed. */
@@ -93,6 +95,8 @@ interface EngineSession {
     fun clearFind()
     fun print(jobName: String)
     fun updateShield(config: ShieldConfig)
+    /** Scales text on every page (percent). Engines that cannot do this leave it as is. */
+    fun setTextZoom(percent: Int) {}
     fun fillCredential(user: String, pass: String, callback: (Boolean) -> Unit)
     fun snapshot(maxWidth: Int): Bitmap?
     fun pause()

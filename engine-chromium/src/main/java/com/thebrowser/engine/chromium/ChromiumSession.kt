@@ -351,6 +351,7 @@ internal class ChromiumSession(
         webView.webViewClient = client
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             runCatching { androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, engineSettings.forceDark) }
+            webView.settings.textZoom = engineSettings.textZoom.coerceIn(50, 300)
         }
         webView.setOnLongClickListener {
             val r = webView.hitTestResult
@@ -405,6 +406,8 @@ internal class ChromiumSession(
             }
         }
     }
+
+    override fun setTextZoom(percent: Int) { webView.settings.textZoom = percent.coerceIn(50, 300) }
 
     override fun updateShield(config: ShieldConfig) {
         shield = config

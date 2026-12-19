@@ -407,6 +407,8 @@ data class Settings(
     val progressBarColor: String = "default", // page-loading bar: default (theme) | #RRGGBB
     val searchBarPosition: String = "top",    // top | bottom
     val compactBarButtons: List<String> = listOf("back", "forward"), // buttons beside the floating compact bar: sidebar, home, back, forward, tabs, bookmark
+    val progressStyle: String = "bar",        // bar (wavy bar) | circle (wavy circle around the logo on the loading screen)
+    val defaultZoom: Int = 100,               // percent, every website
     val searchBarStyle: String = "standard",  // standard | compact (slim, no colour) | compact_color (slim, takes the page's colour)
 )
 
