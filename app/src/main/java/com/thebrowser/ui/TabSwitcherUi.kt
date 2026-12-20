@@ -83,10 +83,10 @@ fun TabSwitcher(vm: BrowserViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ vm.tabSwitcherOpen = false }) { Icon(Icons.Default.Close, "Close") }
                     Text(if (selection.active) "${selection.ids.size} selected" else "${state.activeSpace.emoji} ${state.activeSpace.name} · ${tabs.size} ${if (tabs.size == 1) "tab" else "tabs"}", Modifier.weight(1f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton({ vm.updateFeatures { it.copy(tabSwitcherView = if (grid) "list" else "grid") } }) { Icon(if (grid) Icons.Default.ViewList else Icons.Default.GridView, if (grid) "Switch to list" else "Switch to grid") }
+                    IconButton({ vm.updateFeatures { it.copy(tabSwitcherView = if (grid) "list" else "grid") } }) { if (grid) Icon(Icons.Default.List, "Switch to list") else Text("▦", fontSize = 20.sp) }
                     var sortOpen by remember { mutableStateOf(false) }
                     Box {
-                        IconButton({ sortOpen = true }) { Icon(Icons.Default.SwapVert, "Sort tabs") }
+                        IconButton({ sortOpen = true }) { Text("⇅", fontSize = 20.sp) }
                         DropdownMenu(sortOpen, { sortOpen = false }) {
                             listOf("recent" to "Most recent", "title" to "Title", "domain" to "Website", "opened" to "Order opened").forEach { (id, label) ->
                                 DropdownMenuItem({ Text(if (f.tabSwitcherSort == id) "✓ $label" else label) }, { vm.updateFeatures { it.copy(tabSwitcherSort = id) }; sortOpen = false })
@@ -164,7 +164,7 @@ private fun TabCard(vm: BrowserViewModel, t: Tab, grid: Boolean, active: Boolean
             Text(if (hide) "" else domain, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
         if (t.isPrivate) Text("Private", fontSize = 11.sp, color = cs.primary)
-        if (t.pinned) Icon(Icons.Default.PushPin, "Pinned", Modifier.size(16.dp))
+        if (t.pinned) Text("📌", fontSize = 14.sp)
         Box { IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Tab actions") }; Menu() }
         IconButton({ vm.closeTab(t.id) }) { Icon(Icons.Default.Close, "Close tab") }
     }

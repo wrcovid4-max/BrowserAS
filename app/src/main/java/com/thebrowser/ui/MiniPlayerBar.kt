@@ -28,9 +28,9 @@ fun MiniPlayerBar(vm: BrowserViewModel, modifier: Modifier = Modifier) {
             }
             LinearProgressIndicator(progress = { m.fraction }, Modifier.fillMaxWidth().padding(horizontal = HSpace.x2))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ vm.mediaSeek(-10) }) { Icon(Icons.Default.Replay10, "Back 10 seconds") }
-                IconButton({ vm.mediaToggle() }) { Icon(if (m.playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (m.playing) "Pause" else "Play") }
-                IconButton({ vm.mediaSeek(10) }) { Icon(Icons.Default.Forward10, "Forward 10 seconds") }
+                TextButton({ vm.mediaSeek(-10) }) { Text("−10 s") }
+                IconButton({ vm.mediaToggle() }) { if (m.playing) Text("❚❚", fontSize = 18.sp) else Icon(Icons.Default.PlayArrow, "Play") }
+                TextButton({ vm.mediaSeek(10) }) { Text("+10 s") }
             }
         }
     }

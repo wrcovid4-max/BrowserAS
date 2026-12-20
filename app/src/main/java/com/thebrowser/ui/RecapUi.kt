@@ -130,19 +130,19 @@ fun StoryPlayer(title: String, slides: List<Slide>, onExit: () -> Unit, onFinish
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                    IconButton({ paused = !paused }) { Icon(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, if (paused) "Resume animations" else "Pause animations", tint = Color.White) }
+                    IconButton({ paused = !paused }) { if (paused) Icon(Icons.Default.PlayArrow, "Resume animations", tint = Color.White) else Text("❚❚", color = Color.White, fontSize = 16.sp) }
                     IconButton({ jumpOpen = true }) { Icon(Icons.Default.Menu, "Jump to a section", tint = Color.White) }
-                    IconButton({ replayKey++; scope.launch { pager.scrollToPage(0) } }) { Icon(Icons.Default.Replay, "Replay recap", tint = Color.White) }
+                    IconButton({ replayKey++; scope.launch { pager.scrollToPage(0) } }) { Icon(Icons.Default.Refresh, "Replay recap", tint = Color.White) }
                     IconButton(onExit) { Icon(Icons.Default.Close, "Exit recap", tint = Color.White) }
                 }
             }
             // controls
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } }, enabled = pager.currentPage > 0) { Icon(Icons.Default.ChevronLeft, "Previous", tint = Color.White) }
+                IconButton({ scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } }, enabled = pager.currentPage > 0) { Icon(Icons.Default.KeyboardArrowLeft, "Previous", tint = Color.White) }
                 TextButton({ scope.launch { pager.scrollToPage(slides.lastIndex) } }) { Text("Skip recap", color = Color.White) }
                 Spacer(Modifier.weight(1f))
                 if (cards.isNotEmpty() && pager.currentPage == slides.lastIndex) TextButton({ pickCard = true }) { Text("Share…", color = Color.White) }
-                IconButton({ scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(slides.lastIndex)) } }, enabled = pager.currentPage < slides.lastIndex) { Icon(Icons.Default.ChevronRight, "Next", tint = Color.White) }
+                IconButton({ scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(slides.lastIndex)) } }, enabled = pager.currentPage < slides.lastIndex) { Icon(Icons.Default.KeyboardArrowRight, "Next", tint = Color.White) }
             }
             if (pickCard) AlertDialog(onDismissRequest = { pickCard = false }, confirmButton = { TextButton({ pickCard = false }) { Text("Cancel") } }, title = { Text("Share a card") }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) { cards.forEach { c -> TextButton({ pickCard = false; shareThis = c }) { Text(c.title) } } }
