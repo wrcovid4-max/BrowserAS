@@ -199,7 +199,7 @@ widgets, manifest, resources) was written but never compiled. Expect some compil
 - Import preview (new vs already-here counts, folders, sample list) is in the Import screen; import now skips duplicates by normalised address + folder.
 - Mini Player: floating play/pause, ±10 s, speed for the media on the current page (reads the page's own player; `MiniPlayer.parse` is unit-tested).
 - Per-site blocking: trackers, ads, cookie banners, third-party cookies, pop-ups and scripts overrides are folded into each tab's Shield config (refreshed when a page finishes loading). "Protection off" uses the existing site shield switch.
-- 19 launcher icon variations in total (3 glitter/cosmic added).
+- 25 launcher icon variations in total (glitter, cosmic, titanium, purple, valentine, pink, heart added).
 
 ### Still partial / not done
 - A site's blocking overrides apply from when its first page finishes loading; the very first request to a new site uses the previous config.
