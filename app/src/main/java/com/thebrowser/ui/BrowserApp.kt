@@ -169,6 +169,7 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         AgentBanner(vm)
         vm.customView?.let { FullscreenVideo(vm, it) }
         // Address editing is inline in the toolbar; tapping the field no longer opens a modal.
+        MiniPlayerBar(vm, Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp, start = 12.dp, end = 12.dp))
         if (vm.tabSwitcherOpen) TabSwitcher(vm)
         if (vm.shortcutsOpen) ShortcutsSheet { vm.shortcutsOpen = false }
         vm.permissionPrompt?.let { PermissionDialog(it) }

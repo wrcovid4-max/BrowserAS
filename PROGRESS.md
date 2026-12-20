@@ -194,14 +194,21 @@ widgets, manifest, resources) was written but never compiled. Expect some compil
 - **Icons**: 16 new launcher icon variations (aliases + picker).
 - **Shortcuts**: reference sheet (Ctrl+/), extra shortcuts, left-handed toolbar order, pinch-in summarise option.
 
-### Partial / not done
-- Weekly/annual notifications appear when Hydrogen is next opened (no background scheduler).
+### Follow-up pass (also written, app code not compiled)
+- Recap notifications now fire from a daily inexact alarm (about 9 AM) plus boot rescheduling; the same check runs on app start. Opt-in, three separate switches, nothing leaves the device. Core rule `RecapNotify.due` is unit-tested.
+- Import preview (new vs already-here counts, folders, sample list) is in the Import screen; import now skips duplicates by normalised address + folder.
+- Mini Player: floating play/pause, ±10 s, speed for the media on the current page (reads the page's own player; `MiniPlayer.parse` is unit-tested).
+- Per-site blocking: trackers, ads, cookie banners, third-party cookies, pop-ups and scripts overrides are folded into each tab's Shield config (refreshed when a page finishes loading). "Protection off" uses the existing site shield switch.
+- 19 launcher icon variations in total (3 glitter/cosmic added).
+
+### Still partial / not done
+- A site's blocking overrides apply from when its first page finishes loading; the very first request to a new site uses the previous config.
+- Weekly/annual notifications depend on the phone allowing alarms and notifications; some makers delay inexact alarms.
+
 - Home Screen "profile menu" entries: there is no avatar menu in this app; entries are in the command bar and Settings.
 - Favicons in the tab switcher: letter avatars (the engine exposes no favicons).
 - Left-handed mode only mirrors the toolbar buttons. Trackpad gesture setting is stored but no new gesture handling.
 - Foldable posture: layout logic is in core; the WindowManager/FoldingFeature feed is not connected (width-based only).
-- Import: duplicate-detection logic exists in core (`ImportTools.preview`); the preview screen is not wired into the Import UI. Tab-group import not added.
-- Per-site blocking flags beyond Shield's existing per-site on/off are stored but only "protection off" reaches the engine.
+- Import: tab-group import not added.
 - App-link preference stored; not yet consulted when opening links.
-- Mini Player does not exist in this app: speed control lives in the command bar.
 - Not Android: Mac extension/companion, Apple Shortcuts, Spotlight, iOS share pinning, Apple Intelligence, iPhone Duo.

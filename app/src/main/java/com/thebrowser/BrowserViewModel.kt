@@ -301,6 +301,25 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         return t.contains(' ') || !(t.contains('.') || l.startsWith("localhost"))
     }
     var shortcutsOpen by mutableStateOf(false)
+
+    // ---- Mini Player: controls for the media on the current page (polls only while the page has media and the setting is on) ----
+    var media by mutableStateOf<com.thebrowser.core.features.MediaInfo?>(null)
+        private set
+    private var mediaJob: Job? = null
+    fun startMediaWatch() {
+        if (mediaJob?.isActive == true) return
+        mediaJob = viewModelScope.launch {
+            while (true) {
+                delay(1500)
+                val s = state.value
+                val sess = s.activeTabId?.let { sessions[it] }
+                if (!s.settings.features.miniPlayer || sess == null || s.activeTab?.url.isNullOrBlank() || manage != null) { media = null; continue }
+                sess.evaluate(com.thebrowser.core.features.MiniPlayer.POLL_JS) { raw -> media = com.thebrowser.core.features.MiniPlayer.parse(raw) }
+            }
+        }
+    }
+    fun mediaToggle() { activeSession()?.evaluate(com.thebrowser.core.features.MiniPlayer.TOGGLE_JS) { }; media = media?.copy(playing = !media!!.playing) }
+    fun mediaSeek(seconds: Int) { activeSession()?.evaluate(com.thebrowser.core.features.MiniPlayer.seekJs(seconds)) { } }
     /** "weekly" | "annual" | "achievements": asks Settings → Recaps to open that screen as soon as it is shown. */
     var recapJump by mutableStateOf<String?>(null)
 
@@ -326,22 +345,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     // ---- recap notifications (all opt-in; shown when Hydrogen is next opened, see RecapNotifier) ----
-    fun recapNotifyCheck() {
-        val ctx = app.applicationContext
-        val f = state.value.settings.features
-        val today = java.time.LocalDate.now()
-        if (!recap.enabled || !RecapNotifier.allowed(ctx)) return
-        val week = RecapEngine.latestCompletedWeekStart(today)
-        if (f.recapNotifyWeekly && recap.notifiedWeek != week.toString() && RecapEngine.statsFor(recap, week, week.plusDays(6)).hasData) {
-            RecapNotifier.post(ctx, 9001, "Your Hydrogen Weekly is ready. See what you explored this week.", "weekly")
-            recapChange { it.copy(notifiedWeek = week.toString()) }
-        }
-        val y = RecapEngine.annualPeriodYear(today)
-        if (f.recapNotifyAnnual && y != null && recap.notifiedAnnual != y && RecapEngine.statsFor(recap, java.time.LocalDate.of(y, 1, 1), java.time.LocalDate.of(y, 12, 31)).hasData) {
-            RecapNotifier.post(ctx, 9002, "Your Hydrogen Annual is here. Every visit tells a story.", "annual")
-            recapChange { it.copy(notifiedAnnual = y) }
-        }
-    }
+    /** Same check the daily alarm runs; also done when the app opens so nothing waits for 9 AM. */
+    fun recapNotifyCheck() { viewModelScope.launch(Dispatchers.IO) { runCatching { RecapNotifier.checkNow(app.applicationContext); RecapNotifier.schedule(app.applicationContext) } } }
 
     fun updateFeatures(f: (FeatureSettings) -> FeatureSettings) = updateSettings { it.copy(features = f(it.features)) }
 
@@ -412,6 +417,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     internal val sessions = LinkedHashMap<String, EngineSession>(16, 0.75f, true)
 
     init {
+        startMediaWatch()
         engine.purgePrivateProfiles() // leftovers from a crash
         publishShortcuts()
         maintainPermissions()
@@ -723,11 +729,26 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         val pid = tab?.let(::profileOf) ?: DEFAULT_PROFILE_ID
         val rules = if (priv) emptyList() else st.permissions.filter { it.profileId == pid && isActive(it) }
         fun hosts(kind: String, mode: String) = rules.filter { it.kind == kind && it.mode == mode }.mapNotNull { AirTrafficControl.hostOf(it.origin) }.toSet()
+        // Per-site blocking overrides (Settings → Website appearance & site settings) are folded into this tab's config, for the page it is on now.
+        val f = st.settings.features
+        val host = tab?.url?.let { AirTrafficControl.hostOf(it) }?.lowercase()
+        if (f.blockCookieBanners) t = t.copy(consent = true)
+        var jsBlocked = hosts("javascript", "block"); var popupAllowed = hosts("popups", "allow")
+        if (host != null && !priv) {
+            val c = com.thebrowser.core.features.SiteBlocking.controlsFor(f, host)
+            if (c != null) {
+                val e = com.thebrowser.core.features.SiteBlocking.effective(
+                    com.thebrowser.core.features.EffectiveBlocking(t.trackers, t.ads, t.consent, popups = true, scripts = false, thirdPartyCookies = t.thirdPartyCookies, off = false), c)
+                t = t.copy(trackers = e.trackers, ads = e.ads, consent = e.cookieBanners, thirdPartyCookies = e.thirdPartyCookies)
+                if (e.scripts) jsBlocked = jsBlocked + host
+                if (!e.popups) popupAllowed = popupAllowed + host
+            }
+        }
         return ShieldConfig(
             enabled = sh.enabled, toggles = t, httpsMode = sh.httpsMode, webRtc = sh.webRtc, gpc = sh.gpc, dnt = sh.dnt,
             siteOff = sh.siteOff.map { it.lowercase() }.toSet(), filters = filterEngine, seed = shieldSeed + if (priv) privateProfileId else "",
-            isPrivate = priv, jsBlockedHosts = hosts("javascript", "block"), thirdPartyCookiesAllowedHosts = hosts("third_party_cookies", "allow"),
-            popupAllowedHosts = hosts("popups", "allow"), captureCredentials = st.settings.passwordManager && !priv,
+            isPrivate = priv, jsBlockedHosts = jsBlocked, thirdPartyCookiesAllowedHosts = hosts("third_party_cookies", "allow"),
+            popupAllowedHosts = popupAllowed, captureCredentials = st.settings.passwordManager && !priv,
         )
     }
 
@@ -780,6 +801,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             addHistory(tabId, url, title)
             recapVisit(tabId, url)
             applySiteAppearance(tabId, url)
+            state.value.tabs.firstOrNull { it.id == tabId }?.let { sessions[tabId]?.updateShield(shieldConfigFor(it)) } // per-site blocking follows the page
             finishUnblockedReload(tabId)
             applyHidden(tabId, url)
             applySpell(tabId)
@@ -1397,8 +1419,10 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun importFromBrowser(r: BrowserImportResult, bookmarks: Boolean, history: Boolean, passwords: Boolean) {
         val s = state.value
         val pid = s.activeSpace.profileId
-        val haveBm = s.bookmarks.filter { it.profileId == pid }.map { it.url }.toHashSet()
-        val newBm = if (bookmarks) r.bookmarks.filter { haveBm.add(it.url) } else emptyList()
+        // same address + folder counts as the same bookmark (http/https, www and a trailing slash are ignored), matching the preview
+        fun bmKey(b: Bookmark) = com.thebrowser.core.features.SharedSync.normalUrl(b.url) + "|" + b.folder.lowercase()
+        val haveBm = s.bookmarks.filter { it.profileId == pid }.map(::bmKey).toHashSet()
+        val newBm = if (bookmarks && PrivacyRules.mayAddBookmark(s.settings.features, false)) r.bookmarks.filter { haveBm.add(bmKey(it)) } else emptyList()
         val haveHist = s.history.filter { it.profileId == pid }.map { it.url to it.time / 60_000 }.toHashSet()
         val newHist = if (history) r.history.filter { haveHist.add(it.url to it.time / 60_000) } else emptyList()
         if (newBm.isNotEmpty() || newHist.isNotEmpty()) update { st ->

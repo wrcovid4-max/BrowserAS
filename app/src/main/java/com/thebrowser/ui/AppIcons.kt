@@ -22,6 +22,9 @@ internal val NEW_APP_ICONS = listOf(
     AppIconChoice("IconSky", "Sky", R.drawable.icon_sky),
     AppIconChoice("IconAutumn", "Autumn", R.drawable.icon_autumn),
     AppIconChoice("IconOrange", "Orange", R.drawable.icon_orange),
+    AppIconChoice("IconTealGlitter", "Teal Glitter", R.drawable.icon_teal_glitter),
+    AppIconChoice("IconStarryBlueGlow", "Starry Blue Glow", R.drawable.icon_starry_blue_glow),
+    AppIconChoice("IconNebulaGoldGlow", "Nebula Gold Glow", R.drawable.icon_nebula_gold_glow),
 )
 
 /** Aliases for the two original icons (kept as they were). */

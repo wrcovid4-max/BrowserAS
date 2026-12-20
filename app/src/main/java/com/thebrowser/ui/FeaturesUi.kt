@@ -54,7 +54,7 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var cleanup by remember { mutableStateOf(setOf<ImportTools.Storage>()) }
     var kw by remember { mutableStateOf("") }; var nm by remember { mutableStateOf("") }; var tpl by remember { mutableStateOf("") }
-    fun upd(g: (FeatureSettings) -> FeatureSettings) = vm.updateFeatures(g)
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
@@ -88,12 +88,12 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
         item { SettingCard("Reader & media", "Reader mode text and the speed of video and audio.") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("default" to "Default", "serif" to "Serif", "mono" to "Monospace").forEach { (id, l) -> HChip(f.readerFont == id, { upd { it.copy(readerFont = id) } }, { Text(l) }) } }
             SettingSwitch("Justified reader text", "Even left and right edges in Reader mode.", f.readerJustify, { v -> upd { it.copy(readerJustify = v) } })
+            SettingSwitch("Mini Player", "Shows play/pause, 10-second skips and speed for the video or audio on the page you are viewing. It only reads the page's own player.", f.miniPlayer, { v -> upd { it.copy(miniPlayer = v) } })
             Text("Playback speed", Modifier.padding(top = 8.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { PlaybackSpeed.options.forEach { sp -> HChip(f.playbackSpeed == sp, { upd { it.copy(playbackSpeed = sp) }; vm.reapplySiteAppearance() }, { Text(PlaybackSpeed.label(sp)) }) } }
         } }
         item { SettingCard("Blocking", "Extra blocking on top of your protection level. Per-site choices are in Website appearance & site settings.") {
             SettingSwitch("Block cookie banners", "Hides cookie consent pop-ups where possible.", f.blockCookieBanners, { v -> upd { it.copy(blockCookieBanners = v) } })
-            SettingSwitch("Block scripts on untrusted sites", "Stricter: turns off scripts on sites you have not trusted. Many sites break.", f.blockScriptsOnUntrusted, { v -> upd { it.copy(blockScriptsOnUntrusted = v) } })
             Text("Long-press Reload (or Ctrl + Shift + R) to reload a page once without blocking.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
         item { SettingCard("Links", "What happens when a link could open in another app.") {
@@ -165,10 +165,10 @@ fun SiteLookSection(vm: BrowserViewModel) {
                 Tri("Trackers", c.blockTrackers) { v -> site { it.copy(blockTrackers = v) } }
                 Tri("Ads", c.blockAds) { v -> site { it.copy(blockAds = v) } }
                 Tri("Cookie banners", c.blockCookieBanners) { v -> site { it.copy(blockCookieBanners = v) } }
-                Tri("Pop-ups", c.blockPopups) { v -> site { it.copy(blockPopups = v) } }
+                Tri("Block pop-ups", c.blockPopups) { v -> site { it.copy(blockPopups = v) } }
                 Tri("Scripts", c.blockScripts) { v -> site { it.copy(blockScripts = v) } }
                 Tri("Third-party cookies", c.blockThirdPartyCookies) { v -> site { it.copy(blockThirdPartyCookies = v) } }
-                SettingSwitch("Protection off for this site", "Turns Hydrogen's blocking off here.", c.protectionOff, { v -> site { it.copy(protectionOff = v) }; if (vm.siteShieldOn(host) == v) vm.toggleSiteShield(host) })
+                SettingSwitch("Protection off for this site", "Turns Hydrogen's blocking off on this site (the same switch as the shield menu).", !vm.siteShieldOn(host), { vm.toggleSiteShield(host) })
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text("Permissions", style = MaterialTheme.typography.titleSmall)
                 PermissionKinds.all.filter { it.support != "unsupported" }.forEach { k ->

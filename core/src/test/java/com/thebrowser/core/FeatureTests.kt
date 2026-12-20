@@ -138,6 +138,16 @@ class FeatureTests {
         assertTrue(ReaderStyle.fontCss("mono").contains("monospace")); assertTrue(ReaderStyle.justifyCss(true).contains("justify")); assertEquals("", ReaderStyle.justifyCss(false))
     }
 
+    @Test fun miniPlayerParsesPageReports() {
+        val raw = "{\"p\":true,\"t\":\"Cats & dogs\",\"s\":1.5,\"c\":30,\"d\":120}"
+        val m = MiniPlayer.parse(raw)!!
+        assertTrue(m.playing); assertEquals("Cats & dogs", m.title); assertEquals(1.5f, m.speed, 0.001f); assertEquals(0.25f, m.fraction, 0.001f)
+        val wrapped = MiniPlayer.parse("\"" + raw.replace("\"", "\\\"") + "\"")!!     // evaluateJavascript wraps the string in quotes
+        assertEquals(120.0, wrapped.duration, 0.001)
+        assertNull(MiniPlayer.parse("")); assertNull(MiniPlayer.parse("null")); assertNull(MiniPlayer.parse("\"\"")); assertNull(MiniPlayer.parse(null))
+        assertTrue(MiniPlayer.seekJs(-10).contains("(-10)")); assertTrue(MiniPlayer.TOGGLE_JS.contains("pause"))
+    }
+
     @Test fun appLinksAndSharing() {
         assertEquals(AppLinks.Decision.Ask, AppLinks.decision("ask")); assertEquals(AppLinks.Decision.OpenInApp, AppLinks.effective("stay_in_browser", mapOf("youtube.com" to "open_in_app"), "www.youtube.com"))
         assertEquals("https://a.com/x", AppLinks.firstLink("look (https://a.com/x), nice")); assertNull(AppLinks.firstLink("no link")); assertEquals("T\nhttps://a.com", AppLinks.shareText("T", "https://a.com"))

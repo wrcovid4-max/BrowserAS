@@ -105,6 +105,18 @@ fun ImportSection(vm: BrowserViewModel) {
                     if (r.bookmarks.isNotEmpty()) SettingSwitch("Bookmarks (${r.bookmarks.size})", "Folders are kept.", wantBookmarks, { wantBookmarks = it })
                     if (r.history.isNotEmpty()) SettingSwitch("History (${r.history.size})", "Newest 5,000 entries are kept in total.", wantHistory, { wantHistory = it })
                     if (r.passwords.isNotEmpty()) SettingSwitch("Passwords (${r.passwords.size})", "Saved into Hydrogen's encrypted password vault. You may be asked to confirm it is you. Password files are plain text: delete the file after importing.", wantPasswords, { wantPasswords = it })
+                    if (r.bookmarks.isNotEmpty() || r.history.isNotEmpty()) {
+                        val pv = remember(r, state.bookmarks, state.history, pid) {
+                            com.thebrowser.core.features.ImportTools.preview(r, state.bookmarks.filter { it.profileId == pid }, state.history.filter { it.profileId == pid }.map { it.url to it.time / 60_000 }.toSet())
+                        }
+                        HorizontalDivider(Modifier.padding(vertical = HSpace.x2))
+                        Text("Preview for $spaceName", style = MaterialTheme.typography.titleSmall)
+                        Text("${pv.newBookmarks.size} new bookmarks, ${pv.duplicateBookmarks.size} already here (skipped)", style = MaterialTheme.typography.bodySmall)
+                        Text("${pv.historyNew} new history entries, ${pv.historyDuplicates} already here (skipped)", style = MaterialTheme.typography.bodySmall)
+                        if (pv.folders.isNotEmpty()) Text("Folders: ${pv.folders.take(8).joinToString()}${if (pv.folders.size > 8) "…" else ""}", style = MaterialTheme.typography.bodySmall)
+                        pv.newBookmarks.take(5).forEach { Text("+ ${it.title.ifBlank { it.url }}", Modifier.padding(top = 2.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        if (pv.newBookmarks.size > 5) Text("…and ${pv.newBookmarks.size - 5} more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     r.notes.distinct().forEach { Text("• $it", Modifier.padding(top = HSpace.x1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     if (!r.isEmpty) Button(
                         { vm.importFromBrowser(r, wantBookmarks, wantHistory, wantPasswords); result = null },

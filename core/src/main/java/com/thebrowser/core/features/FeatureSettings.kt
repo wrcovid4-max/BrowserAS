@@ -65,6 +65,7 @@ data class FeatureSettings(
     val readerFont: String = "default",            // default | serif | mono
     val readerJustify: Boolean = false,
     val playbackSpeed: Float = 1f,
+    val miniPlayer: Boolean = true,                // controls for the video/audio playing on the current page
     // app & ecosystem
     val appLinks: String = "ask",                  // ask | open_in_app | stay_in_browser
     // sync (what to include in the shared format)

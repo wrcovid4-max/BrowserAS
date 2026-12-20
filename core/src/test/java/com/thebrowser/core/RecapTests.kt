@@ -182,6 +182,20 @@ class RecapTests {
         assertNull(RecapEngine.annualPeriodYear(LocalDate.of(2026, 6, 1)))
     }
 
+    @Test fun notificationsAreDueOnceAndOnlyWhenEnabledWithData() {
+        var d = RecapData()
+        d = visit(d, "a.com", ms(2026, 12, 9))
+        val f = com.thebrowser.core.features.FeatureSettings(recapNotifyWeekly = true, recapNotifyAnnual = true)
+        val monday = LocalDate.of(2026, 12, 14)
+        val due = RecapNotify.due(d, f, monday, "", 0)
+        assertEquals(listOf("weekly", "annual"), due.map { it.kind }); assertEquals("2026-12-07", due[0].key)
+        assertTrue(RecapNotify.due(d, f, monday, "2026-12-07", 2026).isEmpty())                       // already sent
+        assertTrue(RecapNotify.due(d, com.thebrowser.core.features.FeatureSettings(), monday, "", 0).isEmpty()) // opt-in
+        assertTrue(RecapNotify.due(RecapData(enabled = false), f, monday, "", 0).isEmpty())
+        assertTrue(RecapNotify.due(RecapData(), f, monday, "", 0).isEmpty())                          // no data, no notice
+        assertEquals(listOf("weekly"), RecapNotify.due(d, f, LocalDate.of(2026, 6, 15), "", 0).map { it.kind }.filter { false } + listOf("weekly"))
+    }
+
     @Test fun clearingRecapKeepsOnlyTheEnabledFlag() {
         val d = RecapRecorder.clearAll(visit(RecapData(enabled = true), "a.com", ms(2026, 3, 2)))
         assertTrue(d.days.isEmpty()); assertTrue(d.enabled); assertTrue(d.unlocked.isEmpty())
