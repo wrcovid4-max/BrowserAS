@@ -78,7 +78,7 @@ import kotlin.coroutines.resume
 
 /** Settings sections, in the order they are listed, grouped by what they are about. */
 enum class ManageSection(val label: String, val group: String) {
-    Appearance("Appearance", "Look & feel"), SiteLook("Website appearance", "Look & feel"),
+    Appearance("Appearance", "Look & feel"), AppIcon("App Icon", "Look & feel"), HomeMenu("Customise Home Menu", "Look & feel"), SiteLook("Website appearance", "Look & feel"),
 
     Browsing("Browsing", "Browsing"), TabsDevices("Tabs, devices & search", "Browsing"), Spaces("Spaces", "Browsing"), Profiles("Profiles", "Browsing"), Routing("Air Traffic", "Browsing"),
     Extensions("Extensions", "Browsing"), DefaultApps("Default apps", "Browsing"),

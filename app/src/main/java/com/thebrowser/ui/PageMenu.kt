@@ -45,7 +45,8 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         Unit
     }
 
-    val groups = menuGroups(vm, state, tab, hasPage, wide, pdfOpen, share, hidden)
+    // On Home (no page open) the menu is the one the person customised; on a website it is the full menu.
+    val groups = if (!hasPage) listOf(homeMenuSpecs(vm, state, tab, pdfOpen, share)) else menuGroups(vm, state, tab, hasPage, wide, pdfOpen, share, hidden)
 
     if (wide) {
         DropdownMenu(

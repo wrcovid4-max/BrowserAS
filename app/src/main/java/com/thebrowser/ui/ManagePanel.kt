@@ -128,6 +128,8 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.DailyHydrogen -> DailyHydrogenSection()
                         ManageSection.About -> AboutSection(vm)
                         ManageSection.Recap -> RecapSection(vm)
+                        ManageSection.AppIcon -> AppIconScreen(vm)
+                        ManageSection.HomeMenu -> HomeMenuEditor(vm)
                         ManageSection.SiteLook -> SiteLookSection(vm)
                         ManageSection.TabsDevices -> TabsDevicesSection(vm)
                     }

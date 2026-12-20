@@ -17,6 +17,9 @@ internal data class SettingEntry(val title: String, val keywords: String, val se
 
 private val INDEX = listOf(
     // --- added with the missing-features pass ---
+    SettingEntry("App Icon", "launcher icon logo preview apply rename colour gallery", ManageSection.AppIcon),
+    SettingEntry("Customise Home menu", "home page three dot menu notes archives privacy appearance control centre plus minus reorder", ManageSection.HomeMenu),
+    SettingEntry("Expand long links automatically", "address bar multi line expand url long paste edit", ManageSection.Appearance),
     SettingEntry("Tab switcher view", "grid list tabs thumbnails sort search open tabs duplicate multi select", ManageSection.TabsDevices),
     SettingEntry("Always Private Mode", "private incognito every tab", ManageSection.TabsDevices),
     SettingEntry("Disable History", "history do not record", ManageSection.TabsDevices),

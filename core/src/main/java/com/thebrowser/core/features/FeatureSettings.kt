@@ -78,6 +78,13 @@ data class FeatureSettings(
     val recapNotifyAnnual: Boolean = false,
     val recapNotifyAchievements: Boolean = false,
     val appLinkOverrides: Map<String, String> = emptyMap(), // host → ask | open_in_app | stay_in_browser
+    // address bar
+    val autoExpandAddressBar: Boolean = true,      // expand the address bar by itself when a long link or text is pasted or typed
+    // home menu (the three-dot menu on the Home page): null = the default list
+    val homeMenuIncluded: List<String>? = null,
+    // app icon names and colour tags the person chose (alias → value)
+    val iconNames: Map<String, String> = emptyMap(),
+    val iconColours: Map<String, String> = emptyMap(),
     // import
     val cleanupKeepPasswords: Boolean = true,      // always true in practice: cleanup never touches the vault; shown for clarity
 )

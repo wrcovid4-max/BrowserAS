@@ -102,6 +102,15 @@ fun AppearanceSection(vm: BrowserViewModel) {
             SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })
         } }
         appearanceExtraItems(vm, state.settings)
+        item { SettingCard("Address bar editing", "Tap the address bar once to select the whole address. Tap again to open a roomy multi-line editor that shows the full link, including everything after the question mark. It closes when you are done.") {
+            SettingSwitch("Expand long links automatically", "Opens the multi-line editor by itself when you paste or type a long link or text.", state.settings.features.autoExpandAddressBar, { v -> vm.updateFeatures { it.copy(autoExpandAddressBar = v) } })
+        } }
+        item { SettingCard("App icon", "Pick the Hydrogen launcher icon on its own page, with a preview, before you apply it.") {
+            AppIconLink(vm)
+        } }
+        item { SettingCard("Home menu", "Choose what the three-dot menu shows on the Home page, and in what order.") {
+            Button({ vm.manage = com.thebrowser.ManageSection.HomeMenu }) { Text("Customise Home menu") }
+        } }
         item { SettingCard("Search bar", "Choose where the address and search bar sits and how it looks. Bottom keeps it under your thumb. Compact is a floating oval with just the address and menu, plus the buttons you choose. Compact + page colour paints the oval in the colour of the website at the edge it sits against; that colour is read from the page on your device only.") {
             Text("Position", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {

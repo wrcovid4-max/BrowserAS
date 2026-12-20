@@ -214,6 +214,29 @@ class FeatureTests {
         assertEquals(listOf(ImportTools.Storage.WebCache), ImportTools.sanitise(listOf(ImportTools.Storage.WebCache, ImportTools.Storage.SavedPasswords, ImportTools.Storage.Passkeys)))
     }
 
+    @Test fun homeMenuDefaultsAddRemoveAndReorder() {
+        assertEquals(HomeMenu.existing, HomeMenu.included(null)); assertEquals(HomeMenu.added, HomeMenu.available(HomeMenu.included(null)))
+        var l = HomeMenu.included(null)
+        l = HomeMenu.add(l, "notes"); assertEquals("notes", l.last()); assertEquals(l, HomeMenu.add(l, "notes"))
+        assertEquals(l, HomeMenu.add(l, "not_an_option")); assertFalse("notes" in HomeMenu.available(l))
+        l = HomeMenu.remove(l, "downloads"); assertTrue("downloads" in HomeMenu.available(l))
+        val moved = HomeMenu.move(listOf("a", "b", "c"), 0, 2); assertEquals(listOf("b", "c", "a"), moved)
+        assertEquals(listOf("a", "b", "c"), HomeMenu.move(listOf("a", "b", "c"), 1, 1)); assertEquals(listOf("c", "a", "b"), HomeMenu.move(listOf("a", "b", "c"), 2, -5))
+        assertEquals(listOf("settings", "notes"), HomeMenu.included(listOf("settings", "gone_in_an_update", "notes", "settings")))   // unknown dropped, repeats dropped
+        assertEquals(1, HomeMenu.rowsCrossed(70f, 56f)); assertEquals(-1, HomeMenu.rowsCrossed(-60f, 56f)); assertEquals(0, HomeMenu.rowsCrossed(30f, 56f))
+        assertTrue(HomeMenu.catalogue.toSet().size == HomeMenu.catalogue.size)
+    }
+
+    @Test fun iconRenameAndColourTag() {
+        var f = FeatureSettings()
+        assertEquals("Teal Glitter", IconLabels.name(f, "IconTealGlitter", "Teal Glitter"))
+        f = IconLabels.rename(f, "IconTealGlitter", "  Work  "); assertEquals("Work", IconLabels.name(f, "IconTealGlitter", "Teal Glitter"))
+        f = IconLabels.recolour(f, "IconTealGlitter", "#1e9e55"); assertEquals("#1E9E55", f.iconColours["IconTealGlitter"])
+        assertEquals(f, IconLabels.recolour(f, "IconTealGlitter", "red;}"))                // an invalid colour is ignored and the old one is kept
+        f = IconLabels.rename(f, "IconTealGlitter", "   "); assertEquals("Teal Glitter", IconLabels.name(f, "IconTealGlitter", "Teal Glitter"))
+        assertTrue(IconLabels.reset(f, "IconTealGlitter").iconColours.isEmpty())
+    }
+
     @Test fun oldSavedStateStillLoadsDefaults() {
         val f = FeatureSettings(); assertEquals("grid", f.tabSwitcherView); assertFalse(f.alwaysPrivate); assertTrue(f.excludeAdultFromHistory); assertEquals(5, f.siteSearchShortcuts.size)
         assertEquals(FeatureSettings(), Settings().features)

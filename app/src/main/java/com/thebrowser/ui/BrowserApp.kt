@@ -12,6 +12,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -304,6 +306,10 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
     val cs = MaterialTheme.colorScheme
     val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember(tab?.id) { mutableStateOf(false) }
+    // Safari-style: the first tap selects the whole address, a second tap grows the bar into a multi-line editor.
+    var expanded by remember(tab?.id) { mutableStateOf(false) }
+    val autoExpand = state.settings.features.autoExpandAddressBar
+    LaunchedEffect(editing) { if (!editing) expanded = false }   // collapses again when editing is finished
     var address by remember(tab?.id, tab?.url) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(tab?.url.orEmpty())) }
     val focus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -319,7 +325,7 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             keyboard?.show()
         }
     }
-    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.height(if (compact) 40.dp else HSize.touch), shape = if (compact) androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control), color = if (compact) androidx.compose.ui.graphics.Color.Transparent else cs.surfaceVariant) {
+    Surface(onClick = { vm.commandBarOpen = true }, modifier = modifier.animateContentSize(androidx.compose.animation.core.tween(220)).heightIn(min = if (compact) 40.dp else HSize.touch), shape = if (expanded) androidx.compose.foundation.shape.RoundedCornerShape(HRadius.card) else if (compact) androidx.compose.foundation.shape.CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(HRadius.control), color = if (compact) androidx.compose.ui.graphics.Color.Transparent else cs.surfaceVariant) {
         Row(Modifier.padding(start = HSpace.x3), verticalAlignment = Alignment.CenterVertically) {
             if (hasPage && !editing) {
                 val secure = tab?.url?.startsWith("https://") == true
@@ -330,8 +336,11 @@ private fun AddressField(vm: BrowserViewModel, tab: Tab?, hasPage: Boolean, load
             if (tab?.isPrivate == true && !editing) { Text("Private", style = MaterialTheme.typography.labelMedium, color = cs.primary); Spacer(Modifier.width(HSpace.x2)) }
             if (editing) {
                 androidx.compose.foundation.text.BasicTextField(
-                    value = address, onValueChange = { address = it },
-                    modifier = Modifier.weight(1f).focusRequester(focus), singleLine = true,
+                    value = address,
+                    // Pasting or typing something long opens the editor by itself (if that setting is on); selection and cursor are kept as they are.
+                    onValueChange = { nv -> if (autoExpand && nv.text != address.text && nv.text.length >= 60) expanded = true; address = nv },
+                    modifier = Modifier.weight(1f).focusRequester(focus).onTapObserved { if (!expanded) expanded = true },
+                    singleLine = !expanded, minLines = if (expanded) 3 else 1, maxLines = if (expanded) 7 else 1,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = (fg ?: cs.onSurface)),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Go),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
@@ -714,4 +723,14 @@ private val MicIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
             .toNodes(),
         fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
     ).build()
+}
+
+
+/** Sees a tap without consuming it, so the text field still places the cursor and keeps its selection. */
+private fun Modifier.onTapObserved(onTap: () -> Unit): Modifier = this.pointerInput(Unit) {
+    androidx.compose.foundation.gestures.awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+        val up = androidx.compose.foundation.gestures.waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+        if (up != null && (up.position - down.position).getDistance() < viewConfiguration.touchSlop) onTap()
+    }
 }
