@@ -170,6 +170,7 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         vm.customView?.let { FullscreenVideo(vm, it) }
         // Address editing is inline in the toolbar; tapping the field no longer opens a modal.
         if (vm.tabSwitcherOpen) TabSwitcher(vm)
+        if (vm.shortcutsOpen) ShortcutsSheet { vm.shortcutsOpen = false }
         vm.permissionPrompt?.let { PermissionDialog(it) }
         if (vm.siteInfoOpen) SiteInfoSheet(vm)
         vm.savePrompt?.let { SavePasswordDialog(vm, it) }
@@ -537,11 +538,19 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                 var startY = 0f
                 var moved = false
                 var gestureMode = "off"
+                // Pinch-in to summarise: only when the person chose "Pinch in" in Settings. It shares the touch with the page's own zoom.
+                var pinchTotal = 1f
+                val pinch = android.view.ScaleGestureDetector(session.view.context, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(d: android.view.ScaleGestureDetector): Boolean { pinchTotal *= d.scaleFactor; return false }
+                    override fun onScaleEnd(d: android.view.ScaleGestureDetector) { if (pinchTotal < 0.7f) vm.summarisePageNow(); pinchTotal = 1f }
+                })
                 session.view.setOnTouchListener { view, event ->
+                    if (vm.state.value.settings.summaryGesture == "pinch") pinch.onTouchEvent(event)
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             vm.hub.onHumanInteraction()
                             gestureMode = vm.state.value.settings.summaryGesture
+                            pinchTotal = 1f
                             maxFingers = 1
                             gestureStart = event.eventTime
                             startX = event.x
@@ -646,6 +655,7 @@ private fun StartPage(vm: BrowserViewModel) {
                 favourites.take(6).forEach { b -> Column(Modifier.widthIn(max = 88.dp).springClickable { vm.navigate(b.url) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary); Text(b.title.ifBlank { b.url }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, color = ink) } }
             }
         }
+        RecapHomeCards(vm, ink)
         if (recent.isNotEmpty() && state.settings.showRecents) {
             Spacer(Modifier.height(24.dp))
             Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

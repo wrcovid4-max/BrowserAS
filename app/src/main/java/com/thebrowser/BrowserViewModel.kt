@@ -52,6 +52,18 @@ import com.thebrowser.core.util.BrowserImportResult
 import com.thebrowser.core.util.CssColor
 import com.thebrowser.core.util.Suggestions
 import com.thebrowser.core.util.UrlResolver
+import com.thebrowser.core.util.KnownSites
+import com.thebrowser.core.features.FeatureSettings
+import com.thebrowser.core.features.PrivacyRules
+import com.thebrowser.core.features.SiteSearch
+import com.thebrowser.core.features.TabSwitcher
+import com.thebrowser.core.features.PlaybackSpeed
+import com.thebrowser.core.features.SiteAppearanceCss
+import com.thebrowser.core.recap.RecapEngine
+import com.thebrowser.core.recap.Achievements
+import com.thebrowser.core.recap.BadgeDef
+import com.thebrowser.core.recap.RecapData
+import com.thebrowser.core.recap.RecapRecorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -66,16 +78,16 @@ import kotlin.coroutines.resume
 
 /** Settings sections, in the order they are listed, grouped by what they are about. */
 enum class ManageSection(val label: String, val group: String) {
-    Appearance("Appearance", "Look & feel"),
+    Appearance("Appearance", "Look & feel"), SiteLook("Website appearance", "Look & feel"),
 
-    Browsing("Browsing", "Browsing"), Spaces("Spaces", "Browsing"), Profiles("Profiles", "Browsing"), Routing("Air Traffic", "Browsing"),
+    Browsing("Browsing", "Browsing"), TabsDevices("Tabs, devices & search", "Browsing"), Spaces("Spaces", "Browsing"), Profiles("Profiles", "Browsing"), Routing("Air Traffic", "Browsing"),
     Extensions("Extensions", "Browsing"), DefaultApps("Default apps", "Browsing"),
 
     Security("Security", "Privacy & security"), Privacy("Privacy", "Privacy & security"), Permissions("Permissions", "Privacy & security"), Passwords("Passwords", "Privacy & security"),
 
     Bookmarks("Bookmarks", "Your content"), Favourites("Favourites", "Your content"), History("History", "Your content"), Downloads("Downloads", "Your content"),
     Notes("Notes", "Your content"), Reading("Reading list", "Your content"), Archive("Archive", "Your content"), Collections("Collections", "Your content"), Library("Library", "Your content"),
-    Import("Import from another browser", "Your content"),
+    Import("Import from another browser", "Your content"), Recap("Recaps & achievements", "Your content"),
 
     Ai("AI", "AI & agents"), Agents("Agents", "AI & agents"), AgentCentre("Agent Centre", "AI & agents"),
 
@@ -95,7 +107,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     val secrets get() = c.secrets
     val gemini = GeminiController(viewModelScope, c.gemini, c.stateStore) { builtInModel() }
     val geminiClient get() = c.gemini
-    val downloads = DownloadCenter(app, viewModelScope, c.stateStore, { pid, u -> c.engine.cookiesFor(pid, u) }, { state.value.settings.downloadTreeUri })
+    val downloads = DownloadCenter(app, viewModelScope, c.stateStore, { pid, u -> c.engine.cookiesFor(pid, u) }, { state.value.settings.downloadTreeUri },
+        onDone = { item -> if (!item.isPrivate && !state.value.settings.features.disableHistory) recapChange { RecapRecorder.download(it, now()) } })
 
     private val _state = MutableStateFlow(prune(c.stateStore.loadState()))
     val state: StateFlow<BrowserState> = _state
@@ -239,6 +252,129 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var vaultError by mutableStateOf<String?>(null)
     var credentials by mutableStateOf<List<Credential>?>(null) // decrypted only while unlocked
     var stats by mutableStateOf(c.stateStore.loadStats())
+
+    // ---- recaps: Hydrogen Weekly / Annual (real counters from real events; private tabs never reach this) ----
+    var recap by mutableStateOf(c.stateStore.loadRecap())
+        private set
+    /** Badges unlocked since the last time the person saw them; the achievements screen clears it. */
+    var recapFresh by mutableStateOf<List<BadgeDef>>(emptyList())
+    private var recapSaveJob: Job? = null
+    private var lastBadgeCheck = 0L
+
+    private fun recapChange(f: (RecapData) -> RecapData) {
+        var next = f(recap)
+        if (next === recap) return
+        val t = now()
+        if (t - lastBadgeCheck > 30_000) {       // badge conditions scan all days; once every 30 s is plenty
+            lastBadgeCheck = t
+            val (withBadges, fresh) = Achievements.unlockNew(next, t, java.time.LocalDate.now())
+            next = withBadges
+            if (fresh.isNotEmpty()) {
+                recapFresh = recapFresh + fresh; message = "Achievement unlocked: ${fresh.first().name}"
+                if (state.value.settings.features.recapNotifyAchievements && RecapNotifier.allowed(app.applicationContext)) RecapNotifier.post(app.applicationContext, 9003, "A new chapter unlocked: ${fresh.first().name}.", "achievements")
+            }
+        }
+        recap = next
+        recapSaveJob?.cancel()
+        recapSaveJob = viewModelScope.launch { delay(3000); val snap = recap; withContext(Dispatchers.IO) { c.stateStore.saveRecap(snap) } }
+    }
+    fun recapSetEnabled(on: Boolean) = recapChange { it.copy(enabled = on) }
+    fun recapClear() { recap = RecapRecorder.clearAll(recap); recapFresh = emptyList(); viewModelScope.launch(Dispatchers.IO) { c.stateStore.saveRecap(recap) } }
+    fun recapCloseIdle() = recapChange { RecapRecorder.closeIdle(it, now()) }
+    fun recapMarkWeeklyOpened(weekKey: String, year: Int) = recapChange { RecapRecorder.markWeeklyOpened(it, weekKey, year) }
+    fun recapMarkAnnualOpened(year: Int) { lastBadgeCheck = 0; recapChange { RecapRecorder.markAnnualOpened(it, year) } }
+    fun recapHideAnnualCard(year: Int) = recapChange { it.copy(annualHidden = year) }
+    fun recapMarkAnnounced(weekKey: String) = recapChange { it.copy(weeklyAnnounced = weekKey) }
+
+    private fun recapVisit(tabId: String, url: String) {
+        val s = state.value
+        val tab = s.tabs.firstOrNull { it.id == tabId } ?: return
+        if (!url.startsWith("http")) return
+        val host = AirTrafficControl.hostOf(url) ?: return
+        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, host)) return
+        val open = s.tabs.count { !it.isPrivate }
+        recapChange { RecapRecorder.visit(it, host, open, now()) }
+    }
+    private fun isSearchInput(input: String): Boolean {
+        val t = input.trim(); val l = t.lowercase()
+        if (t.isEmpty() || l.startsWith("http://") || l.startsWith("https://") || l.startsWith("about:") || l.startsWith("data:")) return false
+        return t.contains(' ') || !(t.contains('.') || l.startsWith("localhost"))
+    }
+    var shortcutsOpen by mutableStateOf(false)
+    /** "weekly" | "annual" | "achievements": asks Settings → Recaps to open that screen as soon as it is shown. */
+    var recapJump by mutableStateOf<String?>(null)
+
+    // ---- website appearance (fonts, colours, dark pages) and playback speed, applied after every page load ----
+    private val appearanceApplied = HashSet<String>()
+    internal fun applySiteAppearance(tabId: String, url: String) {
+        val host = AirTrafficControl.hostOf(url) ?: return
+        val f = state.value.settings.features
+        val css = SiteAppearanceCss.css(SiteAppearanceCss.forHost(f, host))
+        if (css.isNotEmpty() || tabId in appearanceApplied) {
+            sessions[tabId]?.evaluate(SiteAppearanceCss.installJs(css)) { }
+            if (css.isEmpty()) appearanceApplied.remove(tabId) else appearanceApplied.add(tabId)
+        }
+        if (f.playbackSpeed != 1f) sessions[tabId]?.evaluate(PlaybackSpeed.js(f.playbackSpeed)) { }
+    }
+    /** Call after changing appearance settings: every open tab picks the change up without reloading. */
+    fun reapplySiteAppearance() = state.value.tabs.forEach { applySiteAppearance(it.id, it.url) }
+    fun cyclePlaybackSpeed() {
+        val next = PlaybackSpeed.next(state.value.settings.features.playbackSpeed)
+        updateFeatures { it.copy(playbackSpeed = next) }
+        activeSession()?.evaluate(PlaybackSpeed.js(next)) { }
+        message = "Playback speed ${PlaybackSpeed.label(next)}"
+    }
+
+    // ---- recap notifications (all opt-in; shown when Hydrogen is next opened, see RecapNotifier) ----
+    fun recapNotifyCheck() {
+        val ctx = app.applicationContext
+        val f = state.value.settings.features
+        val today = java.time.LocalDate.now()
+        if (!recap.enabled || !RecapNotifier.allowed(ctx)) return
+        val week = RecapEngine.latestCompletedWeekStart(today)
+        if (f.recapNotifyWeekly && recap.notifiedWeek != week.toString() && RecapEngine.statsFor(recap, week, week.plusDays(6)).hasData) {
+            RecapNotifier.post(ctx, 9001, "Your Hydrogen Weekly is ready. See what you explored this week.", "weekly")
+            recapChange { it.copy(notifiedWeek = week.toString()) }
+        }
+        val y = RecapEngine.annualPeriodYear(today)
+        if (f.recapNotifyAnnual && y != null && recap.notifiedAnnual != y && RecapEngine.statsFor(recap, java.time.LocalDate.of(y, 1, 1), java.time.LocalDate.of(y, 12, 31)).hasData) {
+            RecapNotifier.post(ctx, 9002, "Your Hydrogen Annual is here. Every visit tells a story.", "annual")
+            recapChange { it.copy(notifiedAnnual = y) }
+        }
+    }
+
+    fun updateFeatures(f: (FeatureSettings) -> FeatureSettings) = updateSettings { it.copy(features = f(it.features)) }
+
+    // ---- reload without blocking (long-press Reload): the site's protection is off for this one load, then restored ----
+    private val unblockedReloads = HashMap<String, String>() // tabId → host
+    fun reloadWithoutBlocking() {
+        val tab = state.value.activeTab ?: return
+        val host = AirTrafficControl.hostOf(tab.url)?.lowercase() ?: run { reload(); return }
+        if (!siteShieldOn(host)) { reload(); return }
+        updateShield { sh -> sh.copy(siteOff = sh.siteOff + host) }
+        unblockedReloads[tab.id] = host
+        message = "Reloading $host without blocking, once."
+        activeSession()?.reload()
+        viewModelScope.launch { delay(60_000); finishUnblockedReload(tab.id) }   // safety net if the page never finishes
+    }
+    private fun finishUnblockedReload(tabId: String) {
+        val host = unblockedReloads.remove(tabId) ?: return
+        updateShield { sh -> sh.copy(siteOff = sh.siteOff - host) }
+    }
+
+    // ---- tab switcher helpers ----
+    fun duplicateTab(id: String): String? {
+        val t = tabOf(id) ?: return null
+        if (t.isPrivate && !engine.supportsIsolatedProfiles) return null
+        val copy = TabSwitcher.duplicate(t, newId(), now())
+        update { s ->
+            val i = s.tabs.indexOfFirst { it.id == id }
+            s.copy(tabs = s.tabs.toMutableList().also { it.add(i + 1, copy) }, activeTabId = copy.id, activeSpaceId = copy.spaceId)
+        }
+        return copy.id
+    }
+    fun closeTabs(ids: Set<String>) = ids.forEach { closeTab(it) }
+    fun pinTabs(ids: Set<String>, pinned: Boolean) = update { s -> s.copy(tabs = s.tabs.map { if (it.id in ids) it.copy(pinned = pinned) else it }) }
     val pageShield = mutableStateMapOf<String, PageShield>()
     val securityBlocks = mutableStateMapOf<String, SecurityBlock>()
     /** Hook set by MainActivity: shows the system biometric / device-credential prompt. */
@@ -402,6 +538,45 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             cr.openOutputStream(u, "wt")?.use { it.write(exportSync(scope, pass).toByteArray()) } ?: return "Couldn't write to the sync file."
             "Synced. $status"
         }.getOrElse { "Sync failed: ${it.message}" }
+    }
+
+    // ---- shared sync format (Android side of the Android / iOS / macOS document; no server involved) ----
+    fun sharedSyncNow(): String {
+        val f = state.value.settings.features
+        val u = f.sharedSyncUri?.let { android.net.Uri.parse(it) } ?: return "Choose a shared sync file first."
+        return runCatching {
+            val cr = app.contentResolver
+            val existing = cr.openInputStream(u)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val (mine, ledger) = com.thebrowser.core.features.SharedSync.export(state.value, f, c.stateStore.loadSyncLedger(), c.stateStore.deviceId(), now())
+            var note = "No other device has written to this file yet."
+            var out = mine
+            if (existing.isNotBlank()) {
+                val remote = com.thebrowser.core.features.SharedSync.parse(existing)
+                val r = com.thebrowser.core.features.SharedSync.merge(mine, remote)
+                out = r.doc
+                update { com.thebrowser.core.features.SharedSync.apply(it, r.doc, f) }
+                note = "${r.conflicts.size} conflict${if (r.conflicts.size == 1) "" else "s"} resolved (newest change wins), ${r.duplicatesRemoved} duplicate${if (r.duplicatesRemoved == 1) "" else "s"} prevented."
+            }
+            cr.openOutputStream(u, "wt")?.use { it.write(com.thebrowser.core.features.SharedSync.toJson(out).toByteArray()) } ?: return "Couldn't write to the sync file."
+            c.stateStore.saveSyncLedger(ledger)
+            "Synced. $note"
+        }.getOrElse { if (it is com.thebrowser.core.features.SharedSync.Incompatible) it.message ?: "Incompatible sync file." else "Sync failed: ${it.message}" }
+    }
+
+    // ---- storage cleanup: never touches saved passwords, passkeys or logins ----
+    fun cleanupStorage(items: Collection<com.thebrowser.core.features.ImportTools.Storage>): String {
+        val safe = com.thebrowser.core.features.ImportTools.sanitise(items)
+        safe.forEach {
+            when (it) {
+                com.thebrowser.core.features.ImportTools.Storage.WebCache -> runCatching { android.webkit.WebView(app).apply { clearCache(true); destroy() } }
+                com.thebrowser.core.features.ImportTools.Storage.Thumbnails -> thumbs.clear()
+                com.thebrowser.core.features.ImportTools.Storage.DownloadsList -> { downloads.items.removeAll { d -> d.status in listOf("done", "failed", "cancelled") }; c.stateStore.saveDownloads(downloads.items.toList()) }
+                com.thebrowser.core.features.ImportTools.Storage.RecapData -> recapClear()
+                com.thebrowser.core.features.ImportTools.Storage.Cookies -> state.value.profiles.forEach { p -> runCatching { c.engine.clearCookies(p.id) } }
+                else -> Unit
+            }
+        }
+        return "Cleaned ${safe.size} item${if (safe.size == 1) "" else "s"}. Saved passwords and logins were not touched."
     }
 
     // ---- Shared tab groups: a copy you send; whoever opens it gets their own copy ----
@@ -603,6 +778,9 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onNavState(canGoBack: Boolean, canGoForward: Boolean) { canBack[tabId] = canGoBack; canForward[tabId] = canGoForward }
         override fun onPageFinished(url: String, title: String) {
             addHistory(tabId, url, title)
+            recapVisit(tabId, url)
+            applySiteAppearance(tabId, url)
+            finishUnblockedReload(tabId)
             applyHidden(tabId, url)
             applySpell(tabId)
             applyDocsFocus(tabId, url)
@@ -778,12 +956,14 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---- tabs ----
     fun newTab(url: String = "", spaceId: String = state.value.activeSpaceId, openCommandBar: Boolean = true, private: Boolean = false): String? {
+        val private = PrivacyRules.newTabIsPrivate(state.value.settings.features, private, spaceId) // Always Private Mode and Private Spaces
         if (private && !engine.supportsIsolatedProfiles) {
             message = "Private tabs need a newer \"Android System WebView\". Please update it in the Play Store."
             return null
         }
         val t = Tab(newId(), spaceId, url, lastActive = now(), isPrivate = private)
         update { s -> s.copy(tabs = s.tabs + t, activeTabId = t.id, activeSpaceId = spaceId) }
+        if (!private) recapChange { RecapRecorder.tabOpened(it, state.value.tabs.count { x -> !x.isPrivate }, now()) }
         if (url.isBlank() && openCommandBar) commandBarOpen = true
         return t.id
     }
@@ -1016,9 +1196,16 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     // ---- opening links / navigation ----
     fun navigate(input: String, inNewTab: Boolean = false) {
         val s = state.value
-        val resolved = (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
+        val f = s.settings.features
+        val shortcut = SiteSearch.resolve(input, f.siteSearchShortcuts)
+        val resolved = shortcut ?: (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
         val url = if (s.settings.blockAiOverviews) googleWithoutAiOverview(resolved) ?: resolved else resolved
         if (url.isBlank()) return
+        val activeIsPrivate = s.activeTab?.isPrivate == true
+        if (!activeIsPrivate && !f.disableHistory) {
+            if (shortcut != null) recapChange { RecapRecorder.search(it, f.siteSearchShortcuts.firstOrNull { sc -> input.trim().lowercase().startsWith(sc.keyword + " ") }?.name ?: "site search", now()) }
+            else if (isSearchInput(input) && KnownSites.destination(input) == null) recapChange { RecapRecorder.search(it, s.settings.searchEngine, now()) }
+        }
         val active = s.activeTab
         if (inNewTab || active == null || active.url.isBlank()) openLink(url, reuseTabId = active?.takeIf { it.url.isBlank() }?.id, private = active?.isPrivate == true && active.url.isBlank())
         else loadInTab(active.id, url)
@@ -1156,7 +1343,8 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         if (tab.url.isBlank()) return
         val pid = s.profileIdOfSpace(tab.spaceId)
         if (isBookmarked(tab)) update { it.copy(bookmarks = it.bookmarks.filterNot { b -> b.profileId == pid && b.url == tab.url }) }
-        else update { it.copy(bookmarks = it.bookmarks + Bookmark(newId(), pid, tab.url, tab.displayTitle)) }
+        else if (!PrivacyRules.mayAddBookmark(s.settings.features, tab.isPrivate)) message = (if (tab.isPrivate) "Private tabs can't be bookmarked." else "Bookmarks are turned off in Settings.")
+        else { update { it.copy(bookmarks = it.bookmarks + Bookmark(newId(), pid, tab.url, tab.displayTitle)) }; recapChange { RecapRecorder.bookmark(it, now()) } }
     }
     fun removeBookmark(id: String) = update { s -> s.copy(bookmarks = s.bookmarks.filter { it.id != id }) }
     fun moveBookmarkToFolder(id: String, folder: String) = update { s -> s.copy(bookmarks = s.bookmarks.map { if (it.id == id) it.copy(folder = folder) else it }) }
@@ -1235,7 +1423,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     private fun addHistory(tabId: String, url: String, title: String) {
         val s = state.value
         val tab = s.tabs.firstOrNull { it.id == tabId } ?: return
-        if (tab.isPrivate) return
+        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, AirTrafficControl.hostOf(url) ?: "")) return
         val pid = s.profileIdOfSpace(tab.spaceId)
         val last = s.history.firstOrNull { it.profileId == pid }
         if (last != null && last.url == url && now() - last.time < 30_000) return
@@ -1575,6 +1763,9 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun onAppBackgrounded() {
         if (state.value.settings.privateAutoLock) lockPrivate()
         lockVault()
+        recapSaveJob?.cancel()
+        val snap = recap
+        viewModelScope.launch(Dispatchers.IO) { c.stateStore.saveRecap(snap) } // recap counters are flushed whenever the app leaves the screen
     }
 
     // ---- password manager ----
@@ -1699,12 +1890,26 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
             }
         }
         if (!e.isCtrlPressed) {
-            if (e.keyCode == KeyEvent.KEYCODE_ESCAPE && (commandBarOpen || findOpen || manage != null || reader != null || tabSwitcherOpen)) {
-                commandBarOpen = false; findOpen = false; manage = null; reader = null; tabSwitcherOpen = false; return true
+            if (e.keyCode == KeyEvent.KEYCODE_ESCAPE && (shortcutsOpen || commandBarOpen || findOpen || manage != null || reader != null || tabSwitcherOpen)) {
+                shortcutsOpen = false; commandBarOpen = false; findOpen = false; manage = null; reader = null; tabSwitcherOpen = false; return true
             }
             return false
         }
         val shift = e.isShiftPressed
+        if (state.value.settings.features.keyboardShortcuts) {
+            when (e.keyCode) {
+                KeyEvent.KEYCODE_D -> if (e.isAltPressed) { state.value.activeTabId?.let { duplicateTab(it) }; return true }
+                KeyEvent.KEYCODE_R -> if (shift) { reloadWithoutBlocking(); return true }
+                KeyEvent.KEYCODE_E -> { captureThumbs(); tabSwitcherOpen = true; return true }
+                KeyEvent.KEYCODE_H -> { manage = ManageSection.History; return true }
+                KeyEvent.KEYCODE_SLASH -> { shortcutsOpen = !shortcutsOpen; return true }
+                KeyEvent.KEYCODE_S -> if (shift) { summarisePageNow(); return true }
+                KeyEvent.KEYCODE_Y -> if (shift) { recapJump = "weekly"; manage = ManageSection.Recap; return true }
+                KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_PLUS -> { updateSettings { it.copy(defaultZoom = (it.defaultZoom + 10).coerceAtMost(300)) }; return true }
+                KeyEvent.KEYCODE_MINUS -> { updateSettings { it.copy(defaultZoom = (it.defaultZoom - 10).coerceAtLeast(50)) }; return true }
+                KeyEvent.KEYCODE_0 -> { updateSettings { it.copy(defaultZoom = 100) }; return true }
+            }
+        }
         return when (e.keyCode) {
             KeyEvent.KEYCODE_T -> { if (shift) reopenClosed() else newTab(); true }
             KeyEvent.KEYCODE_N -> { if (shift) openPrivateWindow(); shift }

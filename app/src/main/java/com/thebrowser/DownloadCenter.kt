@@ -33,6 +33,7 @@ class DownloadCenter(
     private val store: StateStore,
     private val cookies: (profileId: String, url: String) -> String?,
     private val treeUri: () -> String?,
+    private val onDone: (DownloadItem) -> Unit = {},
 ) {
     val items = mutableStateListOf<DownloadItem>().apply {
         // A download that was running when the app died comes back paused, ready to resume.
@@ -104,6 +105,7 @@ class DownloadCenter(
                 val uri = publish(item, file)
                 file.delete()
                 set(id, { it.copy(status = "done", received = received, total = received, savedUri = uri?.toString()) })
+                onDone(item)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

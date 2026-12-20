@@ -9,4 +9,8 @@
     <string name="shortcut_downloads">Downloads</string>
     <string name="shortcut_reading">Reading list</string>
     <string name="shortcut_package" translatable="false">com.thebrowser</string>
+    <string name="widget_search_desc">Search or open an address in Hydrogen</string>
+    <string name="widget_bookmarks_desc">Your favourite bookmarks</string>
+    <string name="widget_frequent_desc">Websites you visit most</string>
+    <string name="widget_actions_desc">New tab, private tab, search and downloads</string>
 </resources>

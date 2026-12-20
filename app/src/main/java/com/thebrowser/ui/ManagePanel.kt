@@ -127,6 +127,9 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Appearance -> AppearanceSection(vm)
                         ManageSection.DailyHydrogen -> DailyHydrogenSection()
                         ManageSection.About -> AboutSection(vm)
+                        ManageSection.Recap -> RecapSection(vm)
+                        ManageSection.SiteLook -> SiteLookSection(vm)
+                        ManageSection.TabsDevices -> TabsDevicesSection(vm)
                     }
                     }
                 }
@@ -287,7 +290,7 @@ private fun BrowsingSection(vm: BrowserViewModel) {
         item { Label("Summarise with a gesture") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold").forEach { (id, l) -> HChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
+                listOf("off" to "Off", "three_tap" to "Three-finger tap", "two_long" to "Two-finger hold", "pinch" to "Pinch in").forEach { (id, l) -> HChip(s.summaryGesture == id, { vm.updateSettings { it.copy(summaryGesture = id) } }, { Text(l) }) }
             }
         }
         item { InfoNote(title = "Summarise with a gesture", body = "Touch the page with three fingers at once, or hold two fingers still for a moment, to get a short summary from the AI assistant. It sends the page text to your chosen AI company, and you will see what is sent first. It does not work in private tabs.") }

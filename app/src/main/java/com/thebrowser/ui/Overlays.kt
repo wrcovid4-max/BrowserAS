@@ -77,6 +77,12 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("Organize tabs by topic", "Tabs") { vm.organizeTabs(); close() },
             Cmd("Reader view") { vm.openReader(); close() },
             Cmd("Tab switcher") { vm.captureThumbs(); vm.tabSwitcherOpen = true; close() },
+            Cmd("Playback speed: ${com.thebrowser.core.features.PlaybackSpeed.label(state.settings.features.playbackSpeed)} (tap to change)") { vm.cyclePlaybackSpeed(); close() },
+            Cmd("Reload without blocking") { vm.reloadWithoutBlocking(); close() },
+            Cmd("Hydrogen Weekly") { vm.recapJump = "weekly"; vm.manage = ManageSection.Recap; close() },
+            Cmd("Hydrogen Annual") { vm.recapJump = "annual"; vm.manage = ManageSection.Recap; close() },
+            Cmd("My Achievements") { vm.recapJump = "achievements"; vm.manage = ManageSection.Recap; close() },
+            Cmd("Keyboard shortcuts") { vm.shortcutsOpen = true; close() },
             Cmd("Find in page") { vm.findOpen = true; close() },
             Cmd("Toggle sidebar") { vm.sidebarVisible = !vm.sidebarVisible; close() },
             Cmd("Open Hydrogen AI", "AI assistant") { vm.geminiOpen = true; close() },
@@ -108,8 +114,17 @@ fun CommandBar(vm: BrowserViewModel) {
         Surface(Modifier.padding(16.dp).widthIn(max = 640.dp).fillMaxWidth(), shape = RoundedCornerShape(HRadius.dialog), tonalElevation = 0.dp, shadowElevation = 6.dp) {
             Column(Modifier.padding(HSpace.x3)) {
                 OutlinedTextField(
-                    q, { q = it }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+                    q, { v ->
+                        val f = state.settings.features
+                        q = (if (f.doubleTapSpaceSiteSearch) com.thebrowser.core.features.SiteSearch.armOnDoubleSpace(v, f.siteSearchShortcuts)?.second else null) ?: v
+                    }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
                     placeholder = { Text("Search, enter address, or type a command") },
+                    supportingText = {
+                        val f = state.settings.features
+                        val kw = q.trimStart().substringBefore(' ').lowercase()
+                        val s = if (q.contains(' ')) f.siteSearchShortcuts.firstOrNull { it.keyword == kw } else null
+                        if (s != null) Text("Searching ${s.name}")
+                    },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { results.firstOrNull()?.run?.invoke() }),
                 )
@@ -203,8 +218,12 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
                     TextButton({ vm.updateSettings { it.copy(readerFontSp = (it.readerFontSp + 2).coerceAtMost(32)) } }) { Text("A+") }
                     TextButton({ vm.updateSettings { it.copy(readerLineHeight = if (it.readerLineHeight >= 2f) 1.4f else it.readerLineHeight + 0.2f) } }) { Text("↕") }
                     TextButton({ vm.updateSettings { it.copy(readerMarginDp = if (it.readerMarginDp >= 48) 8 else it.readerMarginDp + 16) } }) { Text("↔") }
-                    TextButton({ vm.updateSettings { it.copy(readerTheme = when (it.readerTheme) { "light" -> "sepia"; "sepia" -> "dark"; else -> "light" }) } }) {
-                        Text(when (s.readerTheme) { "light" -> "☀"; "sepia" -> "📜"; else -> "🌙" })
+                    TextButton({ vm.updateFeatures { f -> f.copy(readerFont = when (f.readerFont) { "default" -> "serif"; "serif" -> "mono"; else -> "default" }) } }) {
+                        Text(when (s.features.readerFont) { "mono" -> "Mono"; "serif" -> "Serif"; else -> "Aa" })
+                    }
+                    TextButton({ vm.updateFeatures { f -> f.copy(readerJustify = !f.readerJustify) } }) { Text(if (s.features.readerJustify) "Justified" else "Left") }
+                    TextButton({ vm.updateSettings { it.copy(readerTheme = com.thebrowser.core.features.ReaderStyle.nextTheme(it.readerTheme)) } }) {
+                        Text(when (s.readerTheme) { "light" -> "☀"; "sepia" -> "📜"; "dark" -> "🌙"; else -> "🌑" })
                     }
                     TextButton(::toggleSpeak) { Text(if (speaking) "⏹" else "🔊") }
                     }
@@ -246,9 +265,10 @@ fun FullscreenVideo(vm: BrowserViewModel, view: android.view.View) {
     }
 }
 
-/** Visual tab switcher with page thumbnails (captured when you leave a tab or the app). */
+/** The original grid-only switcher, kept for reference. The live one is in TabSwitcherUi.kt. */
+@Suppress("unused")
 @Composable
-fun TabSwitcher(vm: BrowserViewModel) {
+fun LegacyTabSwitcher(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tabs = state.tabs.filter { (it.spaceId == state.activeSpaceId || it.isPrivate) && !it.hidden }
     LaunchedEffect(tabs.map { it.id }) {

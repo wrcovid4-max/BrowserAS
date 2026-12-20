@@ -61,26 +61,34 @@ fun TabsAndPageSettings(vm: BrowserViewModel) {
         }
     }
 }
-/** Two home-screen icons: the H on white or on black. Done by enabling one of two launcher aliases in the manifest. */
+/** Home-screen icons: the original white and black H, plus the 16 logo variations. Done by enabling exactly one launcher alias. */
 @Composable
 private fun AppIconSettings(vm: BrowserViewModel) {
     val ctx = LocalContext.current
     val pm = ctx.packageManager
     fun comp(name: String) = ComponentName(ctx.packageName, "com.thebrowser.$name")
-    fun blackOn(): Boolean = pm.getComponentEnabledSetting(comp("IconBlack")) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-    var black by remember { mutableStateOf(blackOn()) }
-    fun choose(toBlack: Boolean) {
+    fun current(): String = ALL_ICON_ALIASES.firstOrNull { pm.getComponentEnabledSetting(comp(it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED } ?: "IconWhite"
+    var selected by remember { mutableStateOf(current()) }
+    fun choose(alias: String) {
         runCatching {
             // Enable the new icon first so there is never a moment with no launcher entry.
-            pm.setComponentEnabledSetting(comp(if (toBlack) "IconBlack" else "IconWhite"), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-            pm.setComponentEnabledSetting(comp(if (toBlack) "IconWhite" else "IconBlack"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-            black = toBlack
+            pm.setComponentEnabledSetting(comp(alias), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            ALL_ICON_ALIASES.filter { it != alias }.forEach { pm.setComponentEnabledSetting(comp(it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }
+            selected = alias
             vm.message = "Icon changed. Your launcher can take a few seconds to update."
         }.onFailure { vm.message = "Couldn't change the icon on this device." }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x3)) {
-        IconChoice("White", R.drawable.ic_launcher_fg_white, Color.White, !black, Modifier.weight(1f)) { choose(false) }
-        IconChoice("Black", R.drawable.ic_launcher_fg_black, Color.Black, black, Modifier.weight(1f)) { choose(true) }
+    Column(verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x3)) {
+            IconChoice("White", R.drawable.ic_launcher_fg_white, Color.White, selected == "IconWhite", Modifier.weight(1f)) { choose("IconWhite") }
+            IconChoice("Black", R.drawable.ic_launcher_fg_black, Color.Black, selected == "IconBlack", Modifier.weight(1f)) { choose("IconBlack") }
+        }
+        NEW_APP_ICONS.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x3)) {
+                row.forEach { ic -> IconChoice(ic.label, ic.preview, Color.Transparent, selected == ic.alias, Modifier.weight(1f)) { choose(ic.alias) } }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

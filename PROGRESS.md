@@ -173,3 +173,35 @@ Not compiled or device-tested here.
 - **History**: removed the duplicate settings search bar; list rows are precomputed, drawn without intrinsic measuring, selection disabled, entrance animation is draw-phase only.
 - **Do not sell or share my data**: Global Privacy Control is now its own switch, separate from Do Not Track, and works with the tracker shield off.
 - Status: code written and unit tests added; not compiled or device-tested here (CI result recorded in the commit checks).
+
+## Missing-features pass + Hydrogen Weekly / Annual (status: WRITTEN, NOT COMPILED)
+
+**Verification honesty.** No Android SDK or Gradle could be downloaded in the environment that wrote this. The pure-Kotlin
+`core` logic (recap engine, badges, personalities, awards, tab switcher logic, shared sync merge, site appearance CSS,
+privacy rules, blocking resolution, import preview) WAS compiled with kotlinc and its 41 unit tests were run on the JVM:
+all passed (`core/src/test/.../RecapTests.kt`, `FeatureTests.kt`). Everything under `app/` (Compose UI, ViewModel hooks,
+widgets, manifest, resources) was written but never compiled. Expect some compile fixes on the first Android Studio build.
+
+### Done (code written)
+- **Recaps**: separate local aggregate store (`recap.json`), session/dwell recording, Weekly (9 story cards, comparison only when last week has data), Annual (13 slides, 10 awards), 12 personalities from measurable patterns (needs 25 pages), 34 badges with 5 rarities, progress, unlock animation, archive, PNG/text/copy share cards with hide switches, home cards, opt-in notifications, privacy controls (off switch, clear data, private tabs never counted).
+- **Tabs**: grid/list switcher, search, sort, multi-select, Duplicate Tab, keyboard navigation, tablet columns.
+- **Privacy**: Always Private, independent Disable History/Bookmarks, Private Spaces, adult-site history exclusion, Reload Without Blocking (command bar, Ctrl+Shift+R).
+- **Website appearance**: font, scale, minimum size, colours, dark pages (media re-inverted), per-site overrides, reset. Separate from Hydrogen UI theme.
+- **Search/settings**: site search shortcuts, double-space arming in the command bar, Site settings page (blocking + permissions per site), searchable index extended (`ui/SettingsIndex.kt`).
+- **Reader/media**: Night theme, serif/mono, justified; playback speed (command bar), applied to all media on page load.
+- **Sync**: versioned shared document with newest-wins merge, conflict report, duplicate prevention, manual "Sync now" through a file.
+- **Widgets**: search, bookmarks, frequent sites, quick actions; resizable; light/dark; per-widget accent.
+- **Icons**: 16 new launcher icon variations (aliases + picker).
+- **Shortcuts**: reference sheet (Ctrl+/), extra shortcuts, left-handed toolbar order, pinch-in summarise option.
+
+### Partial / not done
+- Weekly/annual notifications appear when Hydrogen is next opened (no background scheduler).
+- Home Screen "profile menu" entries: there is no avatar menu in this app; entries are in the command bar and Settings.
+- Favicons in the tab switcher: letter avatars (the engine exposes no favicons).
+- Left-handed mode only mirrors the toolbar buttons. Trackpad gesture setting is stored but no new gesture handling.
+- Foldable posture: layout logic is in core; the WindowManager/FoldingFeature feed is not connected (width-based only).
+- Import: duplicate-detection logic exists in core (`ImportTools.preview`); the preview screen is not wired into the Import UI. Tab-group import not added.
+- Per-site blocking flags beyond Shield's existing per-site on/off are stored but only "protection off" reaches the engine.
+- App-link preference stored; not yet consulted when opening links.
+- Mini Player does not exist in this app: speed control lives in the command bar.
+- Not Android: Mac extension/companion, Apple Shortcuts, Spotlight, iOS share pinning, Apple Intelligence, iPhone Duo.

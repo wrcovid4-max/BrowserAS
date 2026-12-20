@@ -410,6 +410,7 @@ data class Settings(
     val progressStyle: String = "bar",        // bar (wavy bar) | circle (wavy circle around the logo on the loading screen)
     val defaultZoom: Int = 100,               // percent, every website
     val searchBarStyle: String = "standard",  // standard | compact (slim, no colour) | compact_color (slim, takes the page's colour)
+    val features: com.thebrowser.core.features.FeatureSettings = com.thebrowser.core.features.FeatureSettings(), // tabs, privacy, device, search, site appearance, reader, sync toggles
 )
 
 @Serializable

@@ -86,8 +86,10 @@ internal fun PhoneToolbarRow(
 ) {
     val slots = state.settings.toolbarSlots.fixedSlots()
     Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x1, vertical = HSpace.x1), verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0..4) {
-            if (i == 2) address()
+        val left = state.settings.features.leftHanded // left-handed mode mirrors the order of the buttons
+        for (j in 0..4) {
+            val i = if (left) 4 - j else j
+            if (j == 2) address()
             key(slots[i]) { ToolbarSlot(vm, slots[i], i, cmds[slots[i]], tab, loading, tabCount, moreButton) }
         }
     }

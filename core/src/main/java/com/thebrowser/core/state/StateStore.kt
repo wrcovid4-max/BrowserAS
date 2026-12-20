@@ -28,6 +28,28 @@ class StateStore(context: Context) {
     @Synchronized
     fun saveStats(s: com.thebrowser.core.stats.ProtectionStats) = writeAtomic(statsFile, AppJson.encodeToString(com.thebrowser.core.stats.ProtectionStats.serializer(), s))
 
+    private val recapFile = File(context.filesDir, "recap.json")
+
+    /** Recap counters live in their own file: they survive "clear history" and never contain private-tab activity. */
+    fun loadRecap(): com.thebrowser.core.recap.RecapData = runCatching {
+        if (recapFile.exists()) AppJson.decodeFromString(com.thebrowser.core.recap.RecapData.serializer(), recapFile.readText()) else com.thebrowser.core.recap.RecapData()
+    }.getOrDefault(com.thebrowser.core.recap.RecapData())
+
+    @Synchronized
+    fun saveRecap(d: com.thebrowser.core.recap.RecapData) = writeAtomic(recapFile, AppJson.encodeToString(com.thebrowser.core.recap.RecapData.serializer(), d))
+
+    private val ledgerFile = File(context.filesDir, "shared_sync_ledger.json")
+    private val deviceFile = File(context.filesDir, "device_id.txt")
+
+    /** A random id for this install, used to break ties the same way on every device. It identifies nothing about the person. */
+    @Synchronized fun deviceId(): String = runCatching { if (deviceFile.exists()) deviceFile.readText().trim() else "" }.getOrDefault("").ifBlank {
+        java.util.UUID.randomUUID().toString().also { id -> runCatching { deviceFile.writeText(id) } }
+    }
+    fun loadSyncLedger(): com.thebrowser.core.features.SharedSync.Ledger = runCatching {
+        if (ledgerFile.exists()) AppJson.decodeFromString(com.thebrowser.core.features.SharedSync.Ledger.serializer(), ledgerFile.readText()) else com.thebrowser.core.features.SharedSync.Ledger()
+    }.getOrDefault(com.thebrowser.core.features.SharedSync.Ledger())
+    @Synchronized fun saveSyncLedger(l: com.thebrowser.core.features.SharedSync.Ledger) = writeAtomic(ledgerFile, AppJson.encodeToString(com.thebrowser.core.features.SharedSync.Ledger.serializer(), l))
+
     fun filterFile(id: String) = File(filterDir, "$id.txt")
 
     fun loadState(): BrowserState = runCatching {

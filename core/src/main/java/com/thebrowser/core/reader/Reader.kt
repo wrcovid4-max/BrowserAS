@@ -68,14 +68,15 @@ object Reader {
         val (bg, fg, link) = when (s.readerTheme) {
             "dark" -> Triple("#16161a", "#e6e6ea", "#9d8cff")
             "sepia" -> Triple("#f4ecd8", "#433422", "#8a4b08")
+            "night" -> Triple("#000000", "#b8b8bd", "#8fa2ff") // true black, softened text: easy on the eyes and OLED screens
             else -> Triple("#ffffff", "#1c1c1e", "#4a3fd1")
         }
         return """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'">
 <style>
-body{margin:0;padding:${s.readerMarginDp}px;background:$bg;color:$fg;font:${s.readerFontSp}px/${s.readerLineHeight} Georgia,serif;
-  max-width:42em;margin-left:auto;margin-right:auto;word-wrap:break-word}
+body{margin:0;padding:${s.readerMarginDp}px;background:$bg;color:$fg;font:${s.readerFontSp}px/${s.readerLineHeight} ${com.thebrowser.core.features.ReaderStyle.fontCss(s.features.readerFont)};
+  max-width:42em;margin-left:auto;margin-right:auto;word-wrap:break-word;${com.thebrowser.core.features.ReaderStyle.justifyCss(s.features.readerJustify)}}
 h1{font-size:1.5em;line-height:1.25}a{color:$link}img{max-width:100%;height:auto}
 .meta{opacity:.65;font:0.7em sans-serif;margin-bottom:1.2em}pre,code{white-space:pre-wrap}
 blockquote{border-left:3px solid $link;margin-left:0;padding-left:1em;opacity:.9}

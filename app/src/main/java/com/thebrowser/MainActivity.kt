@@ -48,6 +48,11 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) handle(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.recapNotifyCheck()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -67,6 +72,7 @@ class MainActivity : FragmentActivity() {
     private fun handle(i: Intent?) {
         i ?: return
         if (i.getBooleanExtra(EXTRA_STANDALONE, false)) vm.standalone = true
+        i.getStringExtra("recap")?.let { vm.recapJump = it; vm.manage = ManageSection.Recap } // from a recap notification
         when (i.action) {
             Intent.ACTION_VIEW -> vm.handleExternalIntent(i.dataString)
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::handleSharedText)
