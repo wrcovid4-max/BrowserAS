@@ -105,10 +105,10 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
             SettingSwitch("Compatible settings", "Include only settings that mean the same on every platform.", f.syncSettings, { v -> upd { it.copy(syncSettings = v) } })
             Text(f.sharedSyncUri?.let { "File chosen." } ?: "No file chosen.", fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ pick.launch(arrayOf("application/json", "*/*")) }) { Text("Choose file") }
-                OutlinedButton({ create.launch("hydrogen-sync.json") }) { Text("New file") }
-                Button({ vm.message = vm.sharedSyncNow() }, enabled = f.sharedSyncUri != null) { Text("Sync now") }
+                OutlinedButton({ pick.launch(arrayOf("application/json", "*/*")) }, Modifier.weight(1f)) { Text("Choose file", maxLines = 1) }
+                OutlinedButton({ create.launch("hydrogen-sync.json") }, Modifier.weight(1f)) { Text("New file", maxLines = 1) }
             }
+            Button({ vm.message = vm.sharedSyncNow() }, Modifier.fillMaxWidth(), enabled = f.sharedSyncUri != null) { Text("Sync now") }
         } }
         item { SettingCard("Clean up storage", "Frees space. Saved passwords, passkeys and logins are never removed.") {
             listOf(ImportTools.Storage.WebCache, ImportTools.Storage.Thumbnails, ImportTools.Storage.DownloadsList, ImportTools.Storage.RecapData, ImportTools.Storage.Cookies).forEach { s ->

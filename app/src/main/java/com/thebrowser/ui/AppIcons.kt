@@ -47,12 +47,22 @@ internal val ALL_ICON_ENTRIES: List<IconEntry> = listOf(
 
 private fun comp(ctx: android.content.Context, alias: String) = android.content.ComponentName(ctx.packageName, "com.thebrowser.$alias")
 
-internal fun currentAppIcon(ctx: android.content.Context): String =
-    ALL_ICON_ALIASES.firstOrNull { ctx.packageManager.getComponentEnabledSetting(comp(ctx, it)) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED } ?: "IconWhite"
+/** Alias class names are fixed ("com.thebrowser.IconX") whatever the build's application id (debug adds a suffix), because the manifest uses relative names. */
+private fun aliasEnabled(ctx: android.content.Context, alias: String): Boolean = runCatching {
+    when (ctx.packageManager.getComponentEnabledSetting(comp(ctx, alias))) {
+        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> alias == "IconWhite"   // the manifest enables only this one by default
+        else -> false
+    }
+}.getOrDefault(false)
 
-/** Enables the chosen launcher alias first, then disables the others, so there is never a moment with no launcher entry. */
+internal fun currentAppIcon(ctx: android.content.Context): String = ALL_ICON_ALIASES.firstOrNull { aliasEnabled(ctx, it) } ?: "IconWhite"
+
+/** Turns the new icon on first, then turns off only the one(s) that were on, so there is never a moment without a launcher entry and the system is not flooded with changes. */
 internal fun applyAppIcon(ctx: android.content.Context, alias: String): Boolean = runCatching {
     val pm = ctx.packageManager
-    pm.setComponentEnabledSetting(comp(ctx, alias), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
-    ALL_ICON_ALIASES.filter { it != alias }.forEach { pm.setComponentEnabledSetting(comp(ctx, it), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP) }
+    val wasOn = ALL_ICON_ALIASES.filter { it != alias && aliasEnabled(ctx, it) }
+    if (!aliasEnabled(ctx, alias) || pm.getComponentEnabledSetting(comp(ctx, alias)) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        pm.setComponentEnabledSetting(comp(ctx, alias), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+    wasOn.forEach { pm.setComponentEnabledSetting(comp(ctx, it), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP) }
 }.isSuccess

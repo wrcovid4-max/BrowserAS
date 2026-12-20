@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -95,7 +97,7 @@ fun TabSwitcher(vm: BrowserViewModel) {
                     }
                 }
                 if (selection.active) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton({ selection = selection.selectAll(tabs) }) { Text("Select all") }
                         TextButton({ vm.pinTabs(selection.ids, true); selection = selection.clear() }) { Text("Pin") }
                         TextButton({ vm.pinTabs(selection.ids, false); selection = selection.clear() }) { Text("Unpin") }
@@ -103,8 +105,8 @@ fun TabSwitcher(vm: BrowserViewModel) {
                         TextButton({ selection = selection.clear() }) { Text("Done") }
                     }
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(query, { query = it; focused = 0 }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Search open tabs") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+                    OutlinedTextField(query, { query = it; focused = 0 }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search open tabs") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ vm.tabSwitcherOpen = false; vm.organizeTabs() }) { Text("Organize") }
                         TextButton({ vm.tabSwitcherOpen = false; vm.newTab() }) { Text("+ Tab") }
                         TextButton({ vm.tabSwitcherOpen = false; vm.openPrivateWindow() }) { Text("+ Private") }

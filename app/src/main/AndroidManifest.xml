@@ -139,7 +139,7 @@
 
         <!-- App icon choices. Exactly one is enabled; Settings → Appearance → App icon switches them. -->
         <activity-alias
-            android:name="${applicationId}.IconWhite"
+            android:name=".IconWhite"
             android:targetActivity=".MainActivity"
             android:enabled="true"
             android:exported="true"
@@ -152,7 +152,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconBlack"
+            android:name=".IconBlack"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -165,7 +165,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconYellowBlue"
+            android:name=".IconYellowBlue"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -178,7 +178,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconBlackTwinkles"
+            android:name=".IconBlackTwinkles"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -191,7 +191,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconOffwhiteHplus"
+            android:name=".IconOffwhiteHplus"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -204,7 +204,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconOffwhiteHminus"
+            android:name=".IconOffwhiteHminus"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -217,7 +217,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconGreen"
+            android:name=".IconGreen"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -230,7 +230,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconChristmas"
+            android:name=".IconChristmas"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -243,7 +243,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconGoogleDesign"
+            android:name=".IconGoogleDesign"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -256,7 +256,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconDisco"
+            android:name=".IconDisco"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -269,7 +269,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconSkeuomorphic"
+            android:name=".IconSkeuomorphic"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -282,7 +282,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconDarkHplus"
+            android:name=".IconDarkHplus"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -295,7 +295,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconDarkHminus"
+            android:name=".IconDarkHminus"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -308,7 +308,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconDarkYellowBlue"
+            android:name=".IconDarkYellowBlue"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -321,7 +321,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconGoogleMerged"
+            android:name=".IconGoogleMerged"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -334,7 +334,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconSky"
+            android:name=".IconSky"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -347,7 +347,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconAutumn"
+            android:name=".IconAutumn"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -360,7 +360,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconOrange"
+            android:name=".IconOrange"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -373,7 +373,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconTealGlitter"
+            android:name=".IconTealGlitter"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -386,7 +386,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconStarryBlueGlow"
+            android:name=".IconStarryBlueGlow"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -399,7 +399,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconNebulaGoldGlow"
+            android:name=".IconNebulaGoldGlow"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -412,7 +412,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconTitanium"
+            android:name=".IconTitanium"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -425,7 +425,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconPurple"
+            android:name=".IconPurple"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -438,7 +438,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconCosmicOrange"
+            android:name=".IconCosmicOrange"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -451,7 +451,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconValentine"
+            android:name=".IconValentine"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -464,7 +464,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconPink"
+            android:name=".IconPink"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
@@ -477,7 +477,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name="${applicationId}.IconHeart"
+            android:name=".IconHeart"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
