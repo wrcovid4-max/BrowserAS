@@ -13,9 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.geometry.getDistance
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -730,10 +727,21 @@ private val MicIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
 
 
 /** Sees a tap without consuming it, so the text field still places the cursor and keeps its selection. */
-private fun Modifier.onTapObserved(onTap: () -> Unit): Modifier = this.pointerInput(Unit) {
-    androidx.compose.foundation.gestures.awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-        val up = androidx.compose.foundation.gestures.waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-        if (up != null && (up.position - down.position).getDistance() < viewConfiguration.touchSlop) onTap()
+private fun Modifier.onTapObserved(onTap: () -> Unit): Modifier = this.pointerInput(onTap) {
+    awaitPointerEventScope {
+        var downPosition: androidx.compose.ui.geometry.Offset? = null
+        while (true) {
+            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val change = event.changes.firstOrNull() ?: continue
+            if (change.pressed) {
+                if (downPosition == null) downPosition = change.position
+            } else {
+                val start = downPosition
+                if (start != null &&
+                    (change.position - start).getDistance() < viewConfiguration.touchSlop
+                ) onTap()
+                downPosition = null
+            }
+        }
     }
 }
