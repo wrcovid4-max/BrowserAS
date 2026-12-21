@@ -66,7 +66,17 @@ internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.mode
     ManageSection.values().forEach { section ->
         all["settings_page_${section.name.lowercase()}"] = MenuItemSpec(section.label) { vm.manage = section }
     }
-    return HomeMenu.included(state.settings.features.homeMenuIncluded).mapNotNull { all[it] }
+    val included = HomeMenu.included(state.settings.features.homeMenuIncluded)
+    // A pinned Settings destination is a replacement for the generic Settings entry.
+    // Also filter legacy/stale saved lists so Settings can never appear beside a pinned page.
+    val hasPinnedSettingsPage = included.any { settingsSectionForMenuId(it) != null }
+    return included
+        .filterNot { hasPinnedSettingsPage && it == "settings" }
+        .mapNotNull { id ->
+            val section = settingsSectionForMenuId(id)
+            if (section != null) MenuItemSpec("${section.label} Settings") { vm.manage = section }
+            else all[id]
+        }
 }
 
 @Composable
