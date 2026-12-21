@@ -158,7 +158,8 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                         Text("Specific page", Modifier.clickable { settingsPagesExpanded = !settingsPagesExpanded }.padding(horizontal = HSpace.x3, vertical = HSpace.x2),
                             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         IconButton(onClick = { settingsPagesExpanded = !settingsPagesExpanded }) {
-                            Icon(if (settingsPagesExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, "Choose a Settings page")
+                            Text(if (settingsPagesExpanded) "⌃" else "⌄", fontSize = 22.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
