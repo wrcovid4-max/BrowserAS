@@ -596,7 +596,7 @@ private fun StartPage(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val pid = state.activeSpace.profileId
     val favourites = state.bookmarks.filter { it.profileId == pid && it.favourite }
-    val recent = state.history.filter { it.profileId == pid }.take(30)
+    val recent = state.history.filter { it.profileId == pid }.take(state.settings.recentPagesCount.coerceIn(1, 10))
     val ink = onBackdropColor(vm)   // readable on light or dark custom backgrounds
     // Scrollable, so a long Recent list can always be reached.
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
