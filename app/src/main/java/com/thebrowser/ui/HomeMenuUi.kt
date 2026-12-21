@@ -150,39 +150,44 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                 if (available.isEmpty()) Text("Everything is already in the menu.", Modifier.padding(HSpace.x4), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(available, key = { "a:$it" }) { id ->
-                Row(Modifier.fillMaxWidth().height(rowDp).animateItem(), verticalAlignment = Alignment.CenterVertically) {
-                    Control(plus = true) { save(HomeMenu.add(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                    Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
-                    Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (id == "settings") {
-                        Text("Specific page", Modifier.clickable { settingsPagesExpanded = !settingsPagesExpanded }.padding(horizontal = HSpace.x3, vertical = HSpace.x2),
-                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                        IconButton(onClick = { settingsPagesExpanded = !settingsPagesExpanded }) {
-                            Text(if (settingsPagesExpanded) "⌃" else "⌄", fontSize = 22.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.fillMaxWidth().animateItem()) {
+                    Row(Modifier.fillMaxWidth().height(rowDp), verticalAlignment = Alignment.CenterVertically) {
+                        Control(plus = true) { save(HomeMenu.add(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                        Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
+                        Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        if (id == "settings") {
+                            Text("Specific page", Modifier.clickable { settingsPagesExpanded = !settingsPagesExpanded }.padding(horizontal = HSpace.x2, vertical = HSpace.x2),
+                                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                            IconButton(onClick = { settingsPagesExpanded = !settingsPagesExpanded }) {
+                                Icon(
+                                    if (settingsPagesExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                    contentDescription = if (settingsPagesExpanded) "Hide Settings pages" else "Show Settings pages"
+                                )
+                            }
                         }
                     }
-                }
-                HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            if (settingsPagesExpanded) {
-                item(key = "settings-pages-heading") {
-                    Text("SPECIFIC SETTINGS PAGES", Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                items(settingsPages, key = { "settings-page:$it" }) { id ->
-                    val section = settingsSectionForMenuId(id)
-                    if (section != null) {
-                        val selected = id in included
-                        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.width(40.dp))
-                            Control(plus = !selected) {
-                                save(if (selected) HomeMenu.remove(included, id) else HomeMenu.add(included, id))
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (id == "settings" && settingsPagesExpanded) {
+                        Text("SPECIFIC SETTINGS PAGES",
+                            Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        settingsPages.forEach { pageId ->
+                            val section = settingsSectionForMenuId(pageId)
+                            if (section != null) {
+                                val selected = pageId in included
+                                Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Spacer(Modifier.width(40.dp))
+                                    Control(plus = !selected) {
+                                        save(if (selected) HomeMenu.remove(included, pageId) else HomeMenu.add(included, pageId))
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    Spacer(Modifier.width(HSpace.x3))
+                                    Text(section.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                    if (selected) Icon(Icons.Default.Check, "Added",
+                                        Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
+                                }
                             }
-                            Spacer(Modifier.width(HSpace.x3))
-                            Text(section.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            if (selected) Icon(Icons.Default.Check, "Added", Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
