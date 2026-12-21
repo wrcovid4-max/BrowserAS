@@ -152,7 +152,13 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
             items(available, key = { "a:$it" }) { id ->
                 Column(Modifier.fillMaxWidth().animateItem()) {
                     Row(Modifier.fillMaxWidth().height(rowDp), verticalAlignment = Alignment.CenterVertically) {
-                        Control(plus = true) { save(HomeMenu.add(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                        Control(plus = true) {
+                        val next = if (id == "settings") {
+                            HomeMenu.add(included.filterNot { it.startsWith("settings_page_") }, id)
+                        } else HomeMenu.add(included, id)
+                        save(next)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                         Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
                         Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         if (id == "settings") {
