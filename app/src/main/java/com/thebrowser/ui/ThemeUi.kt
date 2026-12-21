@@ -94,6 +94,15 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Home page", "Choose what the Home page shows below the search box.") {
             SettingSwitch("Show recent pages on Home", "Shows your last few visited pages under the search box. You can also hide the list with the X beside the word Recent.", state.settings.showRecents, { v -> vm.updateSettings { it.copy(showRecents = v) } })
+            Spacer(Modifier.height(HSpace.x2))
+            Text("Number of recent pages", style = MaterialTheme.typography.bodyMedium)
+            Text("${state.settings.recentPagesCount.coerceIn(1, 10)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Slider(
+                value = state.settings.recentPagesCount.coerceIn(1, 10).toFloat(),
+                onValueChange = { value -> vm.updateSettings { it.copy(recentPagesCount = value.toInt().coerceIn(1, 10)) } },
+                valueRange = 1f..10f,
+                steps = 8,
+            )
         } }
         item { SettingCard("Fun facts", "Shows a short \"Did you know?\" fact under the logo on the loading screen that appears while a page starts to load. Turn it off if you prefer just the logo.") {
             SettingSwitch("Show fun facts while loading", "A fun fact appears under the logo on the loading screen.", state.settings.funFacts, { v -> vm.updateSettings { it.copy(funFacts = v) } })
