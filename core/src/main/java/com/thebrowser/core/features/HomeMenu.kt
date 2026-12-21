@@ -13,8 +13,15 @@ object HomeMenu {
         "reopen_closed_tab", "ask_hydrogen", "favourite", "downloads", "security_privacy_centre", "customize_toolbar", "settings",
     )
     /** Added with customisation. They start under Available. */
-    val added = listOf("notes", "appearance_settings", "archives", "privacy_settings")
-    val catalogue: List<String> = existing + added
+    val added = listOf("notes", "appearance_settings", "archives", "privacy_settings", "daily_hydrogen")
+    /** Individual Settings destinations can be pinned to the Home menu. Keep ids stable for saved preferences. */
+    val settingsPages = listOf(
+        "appearance", "appicon", "homemenu", "sitelook", "browsing", "tabsdevices", "spaces", "profiles",
+        "routing", "extensions", "defaultapps", "security", "privacy", "permissions", "passwords", "bookmarks",
+        "favourites", "history", "downloads", "notes", "reading", "archive", "collections", "library", "import",
+        "recap", "ai", "agents", "agentcentre", "sync", "dailyhydrogen", "about"
+    ).map { "settings_page_$it" }
+    val catalogue: List<String> = existing + added + settingsPages
 
     fun default(): List<String> = existing
 
