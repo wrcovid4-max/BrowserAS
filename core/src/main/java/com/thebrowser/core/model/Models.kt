@@ -393,7 +393,16 @@ data class Settings(
     val forceDarkWeb: Boolean = false,    // darken most websites
     val findColor: String = "orange",     // highlight colour for Find in page: orange | yellow | green | blue | pink | purple
     val docsFocusMode: Boolean = false,   // Google Docs: hide the toolbars once you start typing
+    iew)
+    val forceDarkWeb: Boolean = false,    // darken most websites
+    val findColor: String = "orange",     // highlight colour for Find in page: orange | yellow | green | blue | pink | purple
+    val docsFocusMode: Boolean = false,   // Google Docs: hide the toolbars once you start typing
     val showRecents: Boolean = true,      // the Recent list on the Home page
+    val recentPagesCount: Int = 5,        // number of recent pages shown on Home (1..10)
+    val funFacts: Boolean = true,         // show a "Did you know?" fact on the loading screen
+    val immersiveScroll: Boolean = false, // hide the toolbar, tabs and status bar while scrolling down; they return when scrolling up
+    val allowScreenshots: Boolean = true,  // off = Android blocks screenshots and screen recording of the browser
+    val spellMode: String = "de
     val funFacts: Boolean = true,         // show a "Did you know?" fact on the loading screen
     val immersiveScroll: Boolean = false, // hide the toolbar, tabs and status bar while scrolling down; they return when scrolling up
     val allowScreenshots: Boolean = true,  // off = Android blocks screenshots and screen recording of the browser
