@@ -46,6 +46,7 @@ internal val HOME_MENU_INFO: Map<String, Pair<String, String>> = mapOf(
     "reopen_closed_tab" to ("Reopen closed tab" to "↩"), "ask_hydrogen" to ("Ask Hydrogen" to "✦"), "favourite" to ("Add to favourites" to "♥"), "downloads" to ("Downloads" to "⬇"),
     "security_privacy_centre" to ("Security & Privacy Centre" to "🛡"), "customize_toolbar" to ("Customize toolbar" to "🧰"), "settings" to ("Settings" to "⚙"),
     "notes" to ("Notes" to "📝"), "appearance_settings" to ("Appearance Settings" to "🎨"), "archives" to ("Archives" to "🗄"), "privacy_settings" to ("Privacy Settings" to "🔐"),
+    "daily_hydrogen" to ("Daily Hydrogen" to "📰"),
 )
 private fun settingsSectionForMenuId(id: String): ManageSection? =
     if (!id.startsWith("settings_page_")) null else ManageSection.values().firstOrNull {
@@ -153,24 +154,24 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     Control(plus = true) { save(HomeMenu.add(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
                     Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (id == "settings") {
+                        Text("Specific page", Modifier.clickable { settingsPagesExpanded = !settingsPagesExpanded }.padding(horizontal = HSpace.x3, vertical = HSpace.x2),
+                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        IconButton(onClick = { settingsPagesExpanded = !settingsPagesExpanded }) {
+                            Icon(if (settingsPagesExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, "Choose a Settings page")
+                        }
+                    }
                 }
                 HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
-            item(key = "settings-pages-dropdown") {
-                Row(
-                    Modifier.fillMaxWidth().height(rowDp).clickable { settingsPagesExpanded = !settingsPagesExpanded },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Spacer(Modifier.width(40.dp))
-                    Text("⚙", Modifier.width(28.dp), fontSize = 18.sp)
-                    Text("Settings", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text("Specific page", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    Icon(if (settingsPagesExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, "Choose a Settings page", Modifier.padding(horizontal = HSpace.x3))
+            if (settingsPagesExpanded) {
+                item(key = "settings-pages-heading") {
+                    Text("SPECIFIC SETTINGS PAGES", Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (settingsPagesExpanded) {
-                    Text("Choose a Settings section", Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    settingsPages.forEach { id ->
-                        val section = settingsSectionForMenuId(id) ?: return@forEach
+                items(settingsPages, key = { "settings-page:$it" }) { id ->
+                    val section = settingsSectionForMenuId(id)
+                    if (section != null) {
                         val selected = id in included
                         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                             Spacer(Modifier.width(40.dp))
@@ -184,7 +185,6 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                         }
                     }
                 }
-                HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
             item { Text("This menu shows on the Home page. On a website, the full menu is shown.", Modifier.padding(HSpace.x4), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
