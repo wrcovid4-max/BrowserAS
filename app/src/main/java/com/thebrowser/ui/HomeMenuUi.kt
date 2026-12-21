@@ -47,8 +47,12 @@ internal val HOME_MENU_INFO: Map<String, Pair<String, String>> = mapOf(
     "security_privacy_centre" to ("Security & Privacy Centre" to "🛡"), "customize_toolbar" to ("Customize toolbar" to "🧰"), "settings" to ("Settings" to "⚙"),
     "notes" to ("Notes" to "📝"), "appearance_settings" to ("Appearance Settings" to "🎨"), "archives" to ("Archives" to "🗄"), "privacy_settings" to ("Privacy Settings" to "🔐"),
 )
-private fun label(id: String) = HOME_MENU_INFO[id]?.first ?: id
-private fun glyph(id: String) = HOME_MENU_INFO[id]?.second ?: "•"
+private fun settingsSectionForMenuId(id: String): ManageSection? =
+    if (!id.startsWith("settings_page_")) null else ManageSection.values().firstOrNull {
+        "settings_page_" + it.name.lowercase() == id
+    }
+private fun label(id: String) = settingsSectionForMenuId(id)?.label ?: HOME_MENU_INFO[id]?.first ?: id
+private fun glyph(id: String) = if (settingsSectionForMenuId(id) != null) "⚙" else HOME_MENU_INFO[id]?.second ?: "•"
 
 /** The Home page's menu as set by the person: the included options in order, resolved to real actions. Items that don't apply right now are skipped. */
 internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.model.BrowserState, tab: com.thebrowser.core.model.Tab?, pdfOpen: () -> Unit, share: () -> Unit): List<MenuItemSpec> {
@@ -57,6 +61,10 @@ internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.mode
     all["appearance_settings"] = MenuItemSpec("Appearance Settings") { vm.manage = ManageSection.Appearance }
     all["archives"] = MenuItemSpec("Archives") { vm.manage = ManageSection.Archive }
     all["privacy_settings"] = MenuItemSpec("Privacy Settings") { vm.manage = ManageSection.Privacy }
+    all["daily_hydrogen"] = MenuItemSpec("Daily Hydrogen") { vm.manage = ManageSection.DailyHydrogen }
+    ManageSection.values().forEach { section ->
+        all["settings_page_${section.name.lowercase()}"] = MenuItemSpec(section.label) { vm.manage = section }
+    }
     return HomeMenu.included(state.settings.features.homeMenuIncluded).mapNotNull { all[it] }
 }
 
@@ -75,7 +83,9 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val included = HomeMenu.included(state.settings.features.homeMenuIncluded)
-    val available = HomeMenu.available(included)
+    val available = HomeMenu.available(included).filterNot { it.startsWith("settings_page_") }
+    val settingsPages = HomeMenu.settingsPages
+    var settingsPagesExpanded by remember { mutableStateOf(false) }
     val includedNow by rememberUpdatedState(included)
     fun save(list: List<String>) = vm.updateFeatures { it.copy(homeMenuIncluded = list) }
     val rowDp = 56.dp
@@ -143,6 +153,36 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     Control(plus = true) { save(HomeMenu.add(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
                     Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                }
+                HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            item(key = "settings-pages-dropdown") {
+                Row(
+                    Modifier.fillMaxWidth().height(rowDp).clickable { settingsPagesExpanded = !settingsPagesExpanded },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Spacer(Modifier.width(40.dp))
+                    Text("⚙", Modifier.width(28.dp), fontSize = 18.sp)
+                    Text("Settings", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text("Specific page", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    Icon(if (settingsPagesExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, "Choose a Settings page", Modifier.padding(horizontal = HSpace.x3))
+                }
+                if (settingsPagesExpanded) {
+                    Text("Choose a Settings section", Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    settingsPages.forEach { id ->
+                        val section = settingsSectionForMenuId(id) ?: return@forEach
+                        val selected = id in included
+                        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(40.dp))
+                            Control(plus = !selected) {
+                                save(if (selected) HomeMenu.remove(included, id) else HomeMenu.add(included, id))
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            Spacer(Modifier.width(HSpace.x3))
+                            Text(section.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            if (selected) Icon(Icons.Default.Check, "Added", Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
