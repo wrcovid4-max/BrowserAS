@@ -58,25 +58,21 @@ import java.util.Locale
 
 private data class Story(val group: String, val section: String, val headline: String, val summary: String, val source: String, val url: String)
 
-private const val EDITION_NOTE = "Edition of 18 December 2026. Headlines are refreshed with each app update; the other sections are older."
+private const val EDITION_NOTE = "Edition of 22 December 2026. Top stories are new; the other sections are older."
 
 private val STORIES = listOf(
-    Story("TOP STORIES", "MIDDLE EAST", "Iran strikes eight ships in the Strait of Hormuz in a single day",
-        "Six were tankers; Iran says attacks will continue until the US agrees to a deal that ends the war, per a roundup of Thursday's events.", "Havana Times", "https://havanatimes.org/news/international-news-briefs-for-friday-december-18-2026/"),
-    Story("TOP STORIES", "LEBANON", "UN Security Council sets out UNIFIL peacekeepers' withdrawal from Lebanon during 2027",
-        "The 15-member council voted for terms proposed by France after talks with the US and others, ending nearly five decades of the mission.", "Reuters via Yahoo News", "https://www.yahoo.com/news/world/articles/latest-news-bulletin-december-18th-170026246.html"),
-    Story("TOP STORIES", "US POLITICS", "Congress overrides Trump's veto of the Epstein files bill",
-        "The Senate vote was 98-1; the Justice Department says it will ask courts to block enforcement.", "Anadolu Agency", "https://aa.com.tr/en/world/morning-briefing-dec-18-2026/4163354"),
-    Story("TOP STORIES", "JAPAN", "Japan says it will prepare military, industry and society for prolonged conflict",
-        "A new national security strategy calls for spending above ¥66.3 trillion over five years, drawing lessons from the war in Ukraine.", "Reuters via Yahoo News", "https://sg.news.yahoo.com/latest-news-bulletin-december-18th-110015430.html"),
-    Story("TOP STORIES", "UKRAINE", "Ukrainian missiles strike the bridge linking occupied Crimea to Russia",
-        "The Crimean Bridge was targeted again, with three people reported killed in a strike on occupied territory.", "Morning Star / Euronews", "https://morningstaronline.co.uk/article/world-brief-december-18"),
-    Story("TOP STORIES", "EUROPE", "Hungary lifts its veto on Ukraine's EU accession",
-        "Euronews analysis says Moldova may be the real winner of the move.", "Euronews", "https://www.euronews.com/video/2026/12/18/latest-news-bulletin-december-18th-2026-evening"),
-    Story("TOP STORIES", "PHILIPPINES", "Philippine Senate convicts Vice President Sara Duterte in impeachment trial",
-        "The case concerned unexplained wealth.", "Anadolu Agency", "https://aa.com.tr/en/world/morning-briefing-dec-18-2026/4163354"),
-    Story("TOP STORIES", "MIGRATION", "At least 15 die in refugee shipwreck off an Italian island",
-        "Deaths in the central Mediterranean have reached 1,180 so far in 2026.", "Morning Star", "https://morningstaronline.co.uk/article/world-brief-december-18"),
+    Story("TOP STORIES", "GULF", "Iran says it struck at a US Patriot system in Kuwait",
+        "This is Iran’s claim of a missile and drone attack on a US air base.", "Daily Digest", "https://dailydigest.com/archive/2026/12/22/"),
+    Story("TOP STORIES", "IRAQ", "Iraq’s prime minister says a drone hit a vehicle in the south",
+        "The statement followed an Axios report of a US strike targeting Iranian elements.", "Reuters via Yahoo News", "https://www.yahoo.com/news/politics/articles/catching-eye-news-roundup-dec-080054060.html"),
+    Story("TOP STORIES", "UKRAINE", "Crimea rail link suspended after Ukrainian strikes",
+        "Russia halted trains over the Kerch bridge after the railway section was damaged.", "10 Things", "https://www.10things.news/p/10-things-global-news-22nd-december"),
+    Story("TOP STORIES", "UNITED NATIONS", "Security Council backs Catherine Pollard as caretaker UN chief",
+        "The council recommended the senior official amid a deadlock over the succession.", "KioskNews", "https://kiosknews.app/briefing/2026-12-22"),
+    Story("TOP STORIES", "TECHNOLOGY", "US House passes AI chip export bill 331-0",
+        "The measure tightens controls on exports of advanced AI chips.", "Yahoo News", "https://www.yahoo.com/news/politics/articles/catching-eye-news-roundup-dec-080054060.html"),
+    Story("TOP STORIES", "YEMEN", "Houthis say Saudi strikes killed 10 in Sanaa",
+        "The toll comes from the Houthis.", "Euronews", "https://www.euronews.com/video/2026/12/22/latest-news-bulletin-december-22nd-2026-morning"),
     Story("TECHNOLOGY", "SOCIAL MEDIA", "Instagram, Facebook, WhatsApp and Meta's AI agent Muse hit by outage",
         "Thousands of US users reported problems; Meta said it was working to restore service as quickly as possible.", "Reuters", "https://www.reuters.com/technology/"),
     Story("TECHNOLOGY", "AI", "South Korea unveils free, government-backed AI service",
