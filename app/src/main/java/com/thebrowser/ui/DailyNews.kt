@@ -58,21 +58,19 @@ import java.util.Locale
 
 private data class Story(val group: String, val section: String, val headline: String, val summary: String, val source: String, val url: String)
 
-private const val EDITION_NOTE = "Edition of 22 December 2026. Top stories are new; the other sections are older."
+private const val EDITION_NOTE = "Edition of 23 December 2026. Top stories are new; the other sections are older."
 
 private val STORIES = listOf(
-    Story("TOP STORIES", "GULF", "Iran says it struck at a US Patriot system in Kuwait",
-        "This is Iran’s claim of a missile and drone attack on a US air base.", "Daily Digest", "https://dailydigest.com/archive/2026/12/22/"),
-    Story("TOP STORIES", "IRAQ", "Iraq’s prime minister says a drone hit a vehicle in the south",
-        "The statement followed an Axios report of a US strike targeting Iranian elements.", "Reuters via Yahoo News", "https://www.yahoo.com/news/politics/articles/catching-eye-news-roundup-dec-080054060.html"),
-    Story("TOP STORIES", "UKRAINE", "Crimea rail link suspended after Ukrainian strikes",
-        "Russia halted trains over the Kerch bridge after the railway section was damaged.", "10 Things", "https://www.10things.news/p/10-things-global-news-22nd-december"),
-    Story("TOP STORIES", "UNITED NATIONS", "Security Council backs Catherine Pollard as caretaker UN chief",
-        "The council recommended the senior official amid a deadlock over the succession.", "KioskNews", "https://kiosknews.app/briefing/2026-12-22"),
-    Story("TOP STORIES", "TECHNOLOGY", "US House passes AI chip export bill 331-0",
-        "The measure tightens controls on exports of advanced AI chips.", "Yahoo News", "https://www.yahoo.com/news/politics/articles/catching-eye-news-roundup-dec-080054060.html"),
-    Story("TOP STORIES", "YEMEN", "Houthis say Saudi strikes killed 10 in Sanaa",
-        "The toll comes from the Houthis.", "Euronews", "https://www.euronews.com/video/2026/12/22/latest-news-bulletin-december-22nd-2026-morning"),
+    Story("TOP STORIES", "ENERGY", "Oil climbs amid new Houthi and tanker attacks",
+        "Market reports say crude rose as Middle East attacks unsettled sentiment.", "Newsquawk", "https://newsquawk.com/headlines/daily-economic-release---23rd-december-2026"),
+    Story("TOP STORIES", "IRAQ", "Tanker at Iraqi ports reported hit by two drones",
+        "The report rests on a single unnamed security source.", "Newsquawk", "https://newsquawk.com/headlines/daily-economic-release---23rd-december-2026"),
+    Story("TOP STORIES", "KUWAIT", "Kuwait’s army reportedly blames Iran for a drone attack",
+        "The claim was relayed by Sabereen News and needs further confirmation.", "Newsquawk", "https://newsquawk.com/headlines/daily-economic-release---23rd-december-2026"),
+    Story("TOP STORIES", "ECONOMY", "US GDP, income and spending figures due today",
+        "The releases include the third estimate of third-quarter GDP.", "WinCalendar", "https://www.wincalendar.com/Calendar/Date/December-23-2026"),
+    Story("TOP STORIES", "SOUTH KOREA", "Students plan march over Chief Justice impeachment",
+        "About 5,000 university students are expected to rally in Seoul.", "SBS News", "https://news.sbs.co.kr/english/article.do?news_id=N1008905696"),
     Story("TECHNOLOGY", "SOCIAL MEDIA", "Instagram, Facebook, WhatsApp and Meta's AI agent Muse hit by outage",
         "Thousands of US users reported problems; Meta said it was working to restore service as quickly as possible.", "Reuters", "https://www.reuters.com/technology/"),
     Story("TECHNOLOGY", "AI", "South Korea unveils free, government-backed AI service",
