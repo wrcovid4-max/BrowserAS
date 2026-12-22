@@ -67,16 +67,13 @@ internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.mode
         all["settings_page_${section.name.lowercase()}"] = MenuItemSpec(section.label) { vm.manage = section }
     }
     val included = HomeMenu.included(state.settings.features.homeMenuIncluded)
-    // A pinned Settings destination is a replacement for the generic Settings entry.
-    // Also filter legacy/stale saved lists so Settings can never appear beside a pinned page.
-    val hasPinnedSettingsPage = included.any { settingsSectionForMenuId(it) != null }
-    return included
-        .filterNot { hasPinnedSettingsPage && it == "settings" }
-        .mapNotNull { id ->
-            val section = settingsSectionForMenuId(id)
-            if (section != null) MenuItemSpec("${section.label} Settings") { vm.manage = section }
-            else all[id]
-        }
+    // Keep Settings as the parent destination and show the one configured page as a
+    // separate, clearly labelled shortcut. The page shortcut is never allowed to multiply.
+    return included.mapNotNull { id ->
+        val section = settingsSectionForMenuId(id)
+        if (section != null) MenuItemSpec("${section.label} Tab") { vm.manage = section }
+        else all[id]
+    }
 }
 
 @Composable
@@ -184,7 +181,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     }
                     HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     if (id == "settings" && settingsPagesExpanded) {
-                        Text("SPECIFIC SETTINGS PAGES",
+                        Text("SPECIFIC SETTINGS PAGE",
                             Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -195,13 +192,13 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                                 Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Spacer(Modifier.width(40.dp))
                                     Control(plus = !selected) {
-                                        save(if (selected) HomeMenu.remove(included, pageId) else HomeMenu.add(included, pageId))
+                                        val withoutPages = included.filterNot { it.startsWith("settings_page_") }
+                                        save(if (selected) withoutPages else HomeMenu.add(withoutPages, pageId))
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
                                     Spacer(Modifier.width(HSpace.x3))
                                     Text(section.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    if (selected) Icon(Icons.Default.Check, "Added",
-                                        Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
+                                    if (selected) Icon(Icons.Default.Check, "Selected", Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
