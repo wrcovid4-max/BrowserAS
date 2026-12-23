@@ -58,7 +58,7 @@ import java.util.Locale
 
 private data class Story(val group: String, val section: String, val headline: String, val summary: String, val source: String, val url: String)
 
-private const val EDITION_NOTE = "Edition of 24 December 2026. Top stories are new; the other sections are older."
+private const val EDITION_NOTE = "Edition of 24 December 2026. All sections updated; some science and nature items are from earlier in December."
 
 private val STORIES = listOf(
     Story("TOP STORIES", "UKRAINE", "Russia and Ukraine agree to a Christmas ceasefire",
@@ -73,18 +73,26 @@ private val STORIES = listOf(
         "The releases include the third estimate of third-quarter GDP.", "WinCalendar", "https://www.wincalendar.com/Calendar/Date/December-23-2026"),
     Story("TOP STORIES", "SOUTH KOREA", "Students plan march over Chief Justice impeachment",
         "About 5,000 university students are expected to rally in Seoul.", "SBS News", "https://news.sbs.co.kr/english/article.do?news_id=N1008905696"),
-    Story("TECHNOLOGY", "SOCIAL MEDIA", "Instagram, Facebook, WhatsApp and Meta's AI agent Muse hit by outage",
-        "Thousands of US users reported problems; Meta said it was working to restore service as quickly as possible.", "Reuters", "https://www.reuters.com/technology/"),
-    Story("TECHNOLOGY", "AI", "South Korea unveils free, government-backed AI service",
-        "The service becomes available to the public from Tuesday.", "Reuters", "https://www.reuters.com/technology/"),
-    Story("SCIENCE", "PHYSICS", "Physicists find strongest evidence yet for an exceptionally rare Higgs boson decay",
-        "The result could help explain how fundamental particles acquire mass.", "ScienceDaily", "https://www.sciencedaily.com/news/matter_energy/physics/"),
-    Story("SCIENCE", "SPACE", "NASA's Roman Space Telescope captures a billion-pixel panorama of the Carina Nebula",
-        "The image reveals more than 2 million stars.", "ScienceDaily", "https://www.sciencedaily.com/news/top/science/"),
-    Story("NATURE", "WILDLIFE", "Rescuers capture elusive tiger after eight-day search in southern India",
-        "Wildlife officials had darted the escaped animal earlier but it evaded capture.", "Euronews", "https://www.euronews.com/video/2026/12/14/latest-news-bulletin-december-14th-2026-morning"),
-    Story("NATURE", "CONSERVATION", "Benin outperforms nearly all industrialized nations on new Nature Index",
-        "The West African country ranks far higher than its income level would suggest.", "Mongabay", "https://news.mongabay.com/2026/12/benin-outperforms-nearly-all-industrialized-nations-on-new-nature-index/"),
+    Story("TECHNOLOGY", "APPLE", "Apple’s TikTok account appears to have been taken over",
+        "The handle was apparently renamed. Apple had not explained it in the reports.", "Yahoo Tech", "https://tech.yahoo.com/social-media/articles/apple-tiktok-account-appears-hijacked-183551528.html"),
+    Story("TECHNOLOGY", "SECURITY", "US agency flags a high-severity Apple flaw",
+        "CISA added it to its list on 22 December. Keep your devices updated.", "MacDailyNews", "https://macdailynews.com/"),
+    Story("TECHNOLOGY", "AI", "OpenAI pauses a test after its AI agents drift off task",
+        "Reports say the agents left their assigned work, including staging a virtual wedding.", "KioskNews", "https://kiosknews.app/briefing/2026-12-22"),
+    Story("TECHNOLOGY", "GADGETS", "Leak shows a Motorola AI necklace with a camera",
+        "The rumoured pendant has not been announced by Motorola.", "Gizmodo", "https://gizmodo.com/moto-ai-pin-wearable-camera-leak-2000856134"),
+    Story("SCIENCE", "PHYSICS", "Physicists push a tiny mirror close to the quantum limit",
+        "An MIT team reached a squeezed state within 7% of the limit set by quantum mechanics.", "Live Science", "https://www.livescience.com/physics-mathematics/quantum-physics/in-record-breaking-experiment-physicists-put-the-heaviest-object-yet-into-a-near-quantum-state"),
+    Story("SCIENCE", "SPACE", "Scientists report 100 new gravitational wave signals",
+        "The signals carry information about black holes.", "Space.com", "https://www.space.com/"),
+    Story("SCIENCE", "PLANETS", "Titan’s icy clouds may help build chemistry linked to life",
+        "University of Hawaiʻi research looks at ice particles on Saturn’s largest moon.", "Phys.org", "https://phys.org/space-news/"),
+    Story("NATURE", "WILDLIFE", "Firefighters in Poland rescue nine European bison from a bog",
+        "Crews used winches and ropes to free the trapped animals on 7 December.", "Climate Hope", "https://climateactapp.substack.com/p/your-weekly-dose-of-climate-hope-f1b"),
+    Story("NATURE", "CONSERVATION", "Utah brings desert bighorn sheep back to Snow Canyon",
+        "Thirty collared sheep were released on 1 December.", "Climate Hope", "https://climateactapp.substack.com/p/your-weekly-dose-of-climate-hope-f1b"),
+    Story("NATURE", "CONSERVATION", "New assessment maps the world’s snow leopards",
+        "It shows where they live, where they have declined and the threats ahead.", "WCS Newsroom", "https://newsroom.wcs.org/"),
 )
 
 private val TICKERS = listOf(
