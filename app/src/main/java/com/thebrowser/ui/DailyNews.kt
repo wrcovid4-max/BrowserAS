@@ -58,9 +58,11 @@ import java.util.Locale
 
 private data class Story(val group: String, val section: String, val headline: String, val summary: String, val source: String, val url: String)
 
-private const val EDITION_NOTE = "Edition of 23 December 2026. Top stories are new; the other sections are older."
+private const val EDITION_NOTE = "Edition of 24 December 2026. Top stories are new; the other sections are older."
 
 private val STORIES = listOf(
+    Story("TOP STORIES", "UKRAINE", "Russia and Ukraine agree to a Christmas ceasefire",
+        "A three-day pause for 24 to 26 December was agreed after US-mediated contacts.", "Yahoo News", "https://sg.news.yahoo.com/latest-news-bulletin-december-21st-060032647.html"),
     Story("TOP STORIES", "ENERGY", "Oil climbs amid new Houthi and tanker attacks",
         "Market reports say crude rose as Middle East attacks unsettled sentiment.", "Newsquawk", "https://newsquawk.com/headlines/daily-economic-release---23rd-december-2026"),
     Story("TOP STORIES", "IRAQ", "Tanker at Iraqi ports reported hit by two drones",
