@@ -43,7 +43,7 @@ internal val HOME_MENU_INFO: Map<String, Pair<String, String>> = mapOf(
     "view_archived_copy" to ("View archived copy" to "🕰"), "open_in_small_window" to ("Open in small window" to "🪟"), "write_with_ai" to ("Write with AI" to "✍"),
     "add_to_home_screen_as_app" to ("Add to home screen as app" to "📲"), "split_view" to ("Split view" to "◫"), "open_pdf" to ("Open PDF" to "📄"),
     "organize_tabs_by_topic" to ("Organize tabs by topic" to "🗂"), "new_private_window" to ("New private window" to "🕶"), "lock_private_tabs" to ("Lock private tabs" to "🔒"),
-    "reopen_closed_tab" to ("Reopen closed tab" to "↩"), "ask_hydrogen" to ("Ask Hydrogen" to "✦"), "favourite" to ("Add to favourites" to "♥"), "downloads" to ("Downloads" to "⬇"),
+    "reopen_closed_tab" to ("Reopen closed tab" to "↩"), "ask_hydrogen" to ("Ask Helium" to "✦"), "favourite" to ("Add to favourites" to "♥"), "downloads" to ("Downloads" to "⬇"),
     "security_privacy_centre" to ("Security & Privacy Centre" to "🛡"), "customize_toolbar" to ("Customize toolbar" to "🧰"), "settings" to ("Settings" to "⚙"),
     "notes" to ("Notes" to "📝"), "appearance_settings" to ("Appearance Settings" to "🎨"), "archives" to ("Archives" to "🗄"), "privacy_settings" to ("Privacy Settings" to "🔐"),
     "daily_hydrogen" to ("Daily Hydrogen" to "📰"),
@@ -85,6 +85,29 @@ private fun Control(plus: Boolean, onClick: () -> Unit) {
     ) { Text(if (plus) "+" else "−", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp) }
 }
 
+/** "Specific page ▾" beside Settings: pick one Settings page to have its own entry in the Home menu, or none. */
+@Composable
+private fun SettingsPagePicker(included: List<String>, save: (List<String>) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val selected = included.firstOrNull { it.startsWith("settings_page_") }
+    val withoutPages = included.filterNot { it.startsWith("settings_page_") }
+    Box {
+        TextButton({ open = true }) {
+            Text("Specific page")
+            Icon(Icons.Default.ArrowDropDown, "Show Settings pages")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+            DropdownMenuItem(text = { Text("No specific page") }, onClick = { save(withoutPages); open = false },
+                trailingIcon = { if (selected == null) Icon(Icons.Default.Check, "Selected") })
+            HomeMenu.settingsPages.forEach { pageId ->
+                val section = settingsSectionForMenuId(pageId) ?: return@forEach
+                DropdownMenuItem(text = { Text(section.label) }, onClick = { save(HomeMenu.add(withoutPages, pageId)); open = false },
+                    trailingIcon = { if (selected == pageId) Icon(Icons.Default.Check, "Selected") })
+            }
+        }
+    }
+}
+
 /** Settings → Appearance → Customise Home menu. Edit mode in the style of the classic iOS Control Center: − and + buttons, drag to reorder, live preview. */
 @Composable
 fun HomeMenuEditor(vm: BrowserViewModel) {
@@ -92,8 +115,6 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
     val haptic = LocalHapticFeedback.current
     val included = HomeMenu.included(state.settings.features.homeMenuIncluded)
     val available = HomeMenu.available(included).filterNot { it.startsWith("settings_page_") }
-    val settingsPages = HomeMenu.settingsPages
-    var settingsPagesExpanded by remember { mutableStateOf(false) }
     val includedNow by rememberUpdatedState(included)
     fun save(list: List<String>) = vm.updateFeatures { it.copy(homeMenuIncluded = list) }
     val rowDp = 56.dp
@@ -130,6 +151,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     Control(plus = false) { save(HomeMenu.remove(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
                     Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (id == "settings") SettingsPagePicker(included, ::save)
                     Box(
                         Modifier.size(48.dp, rowDp).semantics { contentDescription = "Drag to reorder ${label(id)}" }.pointerInput(id) {
                             detectDragGestures(
@@ -168,41 +190,9 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     }
                         Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
                         Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        if (id == "settings") {
-                            Text("Specific page", Modifier.clickable { settingsPagesExpanded = !settingsPagesExpanded }.padding(horizontal = HSpace.x2, vertical = HSpace.x2),
-                                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                            IconButton(onClick = { settingsPagesExpanded = !settingsPagesExpanded }) {
-                                Icon(
-                                    if (settingsPagesExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                    contentDescription = if (settingsPagesExpanded) "Hide Settings pages" else "Show Settings pages"
-                                )
-                            }
-                        }
+                        if (id == "settings") SettingsPagePicker(included, ::save)
                     }
                     HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    if (id == "settings" && settingsPagesExpanded) {
-                        Text("SPECIFIC SETTINGS PAGE",
-                            Modifier.padding(start = 56.dp, top = HSpace.x2, bottom = HSpace.x1),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        settingsPages.forEach { pageId ->
-                            val section = settingsSectionForMenuId(pageId)
-                            if (section != null) {
-                                val selected = pageId in included
-                                Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Spacer(Modifier.width(40.dp))
-                                    Control(plus = !selected) {
-                                        val withoutPages = included.filterNot { it.startsWith("settings_page_") }
-                                        save(if (selected) withoutPages else HomeMenu.add(withoutPages, pageId))
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    Spacer(Modifier.width(HSpace.x3))
-                                    Text(section.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    if (selected) Icon(Icons.Default.Check, "Selected", Modifier.padding(end = HSpace.x4), tint = MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                        }
-                    }
                 }
             }
             item { Text("This menu shows on the Home page. On a website, the full menu is shown.", Modifier.padding(HSpace.x4), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }

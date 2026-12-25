@@ -291,7 +291,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         val tab = s.tabs.firstOrNull { it.id == tabId } ?: return
         if (!url.startsWith("http")) return
         val host = AirTrafficControl.hostOf(url) ?: return
-        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, host)) return
+        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, host, url)) return
         val open = s.tabs.count { !it.isPrivate }
         recapChange { RecapRecorder.visit(it, host, open, now()) }
     }
@@ -1224,7 +1224,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         val url = if (s.settings.blockAiOverviews) googleWithoutAiOverview(resolved) ?: resolved else resolved
         if (url.isBlank()) return
         val activeIsPrivate = s.activeTab?.isPrivate == true
-        if (!activeIsPrivate && !f.disableHistory) {
+        if (!activeIsPrivate && !f.disableHistory && !(f.excludeAdultFromHistory && PrivacyRules.isAdultSearch(input))) {
             if (shortcut != null) recapChange { RecapRecorder.search(it, f.siteSearchShortcuts.firstOrNull { sc -> input.trim().lowercase().startsWith(sc.keyword + " ") }?.name ?: "site search", now()) }
             else if (isSearchInput(input) && KnownSites.destination(input) == null) recapChange { RecapRecorder.search(it, s.settings.searchEngine, now()) }
         }
@@ -1447,7 +1447,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     private fun addHistory(tabId: String, url: String, title: String) {
         val s = state.value
         val tab = s.tabs.firstOrNull { it.id == tabId } ?: return
-        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, AirTrafficControl.hostOf(url) ?: "")) return
+        if (!PrivacyRules.mayRecordHistory(s.settings.features, tab.isPrivate, AirTrafficControl.hostOf(url) ?: "", url)) return
         val pid = s.profileIdOfSpace(tab.spaceId)
         val last = s.history.firstOrNull { it.profileId == pid }
         if (last != null && last.url == url && now() - last.time < 30_000) return

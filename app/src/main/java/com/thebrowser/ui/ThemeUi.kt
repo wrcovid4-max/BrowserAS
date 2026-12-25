@@ -106,6 +106,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
         } }
         item { SettingCard("Fun facts", "Shows a short \"Did you know?\" fact under the logo on the loading screen that appears while a page starts to load. Turn it off if you prefer just the logo.") {
             SettingSwitch("Show fun facts while loading", "A fun fact appears under the logo on the loading screen.", state.settings.funFacts, { v -> vm.updateSettings { it.copy(funFacts = v) } })
+            SettingSwitch("Facts beyond tech", "Also show facts about nature, space, history and more, not only technology.", state.settings.funFactsAllTopics, { v -> vm.updateSettings { it.copy(funFactsAllTopics = v) } }, enabled = state.settings.funFacts)
         } }
         item { SettingCard("Full screen while scrolling", "When this is on, the address bar, tabs and the status bar slide out of the way as you scroll down a page, so you see more of it. Scroll back up a little, or reach the top of the page, and they return. Swipe from the top edge of the screen to see the status bar for a moment.") {
             SettingSwitch("Hide everything while scrolling down", "Hides the toolbar, tabs and status bar while you scroll down. They come back when you scroll up.", state.settings.immersiveScroll, { v -> vm.updateSettings { it.copy(immersiveScroll = v) } })

@@ -15,9 +15,28 @@ object PrivacyRules {
         return labels.any { it in adultWords }
     }
 
+    private val queryKeys = setOf("q", "query", "search", "search_query", "p", "k", "text", "wd")
+    private val queryOnlyWords = setOf("nude", "nudes", "naked")
+
+    /** True when typed words (a search) are clearly adult. Whole words only, so "Essex" or "Middlesex" never match. */
+    fun isAdultSearch(text: String): Boolean =
+        text.lowercase().split(Regex("[^a-z0-9]+")).any { it in adultWords || it in queryOnlyWords }
+
+    /** An adult website, or a search (on Google or any other site) for adult words. */
+    fun isAdultUrl(url: String): Boolean {
+        val uri = runCatching { java.net.URI(url) }.getOrNull()
+        val host = uri?.host ?: url.substringAfter("://").substringBefore('/').substringBefore('?')
+        if (isAdultHost(host)) return true
+        val query = url.substringAfter('?', "").substringBefore('#')
+        return query.split('&').any { part ->
+            part.substringBefore('=').lowercase() in queryKeys &&
+                isAdultSearch(runCatching { java.net.URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") }.getOrDefault(part.substringAfter('=', "")))
+        }
+    }
+
     /** History is recorded only when none of these block it. A private tab never records, whatever the settings say. */
-    fun mayRecordHistory(f: FeatureSettings, tabIsPrivate: Boolean, host: String): Boolean =
-        !tabIsPrivate && !f.disableHistory && !(f.excludeAdultFromHistory && isAdultHost(host))
+    fun mayRecordHistory(f: FeatureSettings, tabIsPrivate: Boolean, host: String, url: String = ""): Boolean =
+        !tabIsPrivate && !f.disableHistory && !(f.excludeAdultFromHistory && (isAdultHost(host) || (url.isNotEmpty() && isAdultUrl(url))))
 
     fun mayAddBookmark(f: FeatureSettings, tabIsPrivate: Boolean): Boolean = !tabIsPrivate && !f.disableBookmarks
 

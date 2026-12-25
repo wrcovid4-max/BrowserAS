@@ -35,3 +35,6 @@ jobs:
           fi
       - name: Build Hydrogen
         run: gradle --no-daemon :app:assembleDebug -Phydrogen.gecko=false
+      - name: Run core unit tests (report only)
+        continue-on-error: true
+        run: gradle --no-daemon :core:testDebugUnitTest -Phydrogen.gecko=false

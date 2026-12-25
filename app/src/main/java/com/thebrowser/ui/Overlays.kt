@@ -85,7 +85,7 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("Keyboard shortcuts") { vm.shortcutsOpen = true; close() },
             Cmd("Find in page") { vm.findOpen = true; close() },
             Cmd("Toggle sidebar") { vm.sidebarVisible = !vm.sidebarVisible; close() },
-            Cmd("Open Hydrogen AI", "AI assistant") { vm.geminiOpen = true; close() },
+            Cmd("Open Helium", "AI assistant") { vm.geminiOpen = true; close() },
             Cmd("Air Traffic Control rules") { vm.manage = ManageSection.Routing; close() },
             Cmd("Bookmarks") { vm.manage = ManageSection.Bookmarks; close() },
             Cmd("History") { vm.manage = ManageSection.History; close() },

@@ -11,7 +11,20 @@ object SiteSearch {
     )
 
     fun valid(s: SiteSearchShortcut): Boolean =
-        s.keyword.matches(Regex("[a-z0-9]{1,12}")) && s.urlTemplate.contains("%s") && (s.urlTemplate.startsWith("https://") || s.urlTemplate.startsWith("http://")) && s.name.isNotBlank()
+        s.keyword.matches(Regex("[a-z0-9]{1,12}")) && (s.urlTemplate.startsWith("https://") || s.urlTemplate.startsWith("http://")) && s.name.isNotBlank()
+
+    /** Tidies what was typed: adds https:// when missing, lower-cases the scheme, and uses the website's name if none was given. */
+    fun prepare(keyword: String, name: String, address: String): SiteSearchShortcut {
+        var a = address.trim()
+        a = when {
+            a.isEmpty() -> a
+            a.startsWith("https://", true) -> "https://" + a.substring(8)
+            a.startsWith("http://", true) -> "http://" + a.substring(7)
+            else -> "https://$a"
+        }
+        val host = a.substringAfter("://", "").substringBefore('/').substringBefore('?').removePrefix("www.")
+        return SiteSearchShortcut(keyword.trim().lowercase(), name.trim().ifBlank { host }, a)
+    }
 
     fun add(list: List<SiteSearchShortcut>, s: SiteSearchShortcut): List<SiteSearchShortcut> {
         val n = s.copy(keyword = s.keyword.trim().lowercase())
@@ -25,8 +38,10 @@ object SiteSearch {
         val t = input.trimStart()
         val word = t.substringBefore(' ').lowercase()
         val rest = t.substringAfter(' ', "").trim()
-        if (rest.isEmpty()) return null
-        return list.firstOrNull { it.keyword == word }?.urlTemplate?.replace("%s", enc(rest))
+        val s = list.firstOrNull { it.keyword == word } ?: return null
+        // A shortcut without %s is a plain website: the keyword on its own opens it.
+        if (!s.urlTemplate.contains("%s")) return if (rest.isEmpty()) s.urlTemplate else null
+        return if (rest.isEmpty()) null else s.urlTemplate.replace("%s", enc(rest))
     }
 
     /**

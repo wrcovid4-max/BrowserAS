@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -347,11 +349,21 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                 }
 
                 SectionBar("US STOCK EXCHANGE")
-                Text("FAANG & OTHERS", Modifier.fillMaxWidth(), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Ink, textAlign = TextAlign.Start)
+                var whySlow by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("FAANG & OTHERS", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Ink)
+                    Text("ⓘ", fontSize = 18.sp, color = Ink, modifier = Modifier.semantics { contentDescription = "Why share prices can be slow" }.clickable { whySlow = true }.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+                if (whySlow) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { whySlow = false },
+                    title = { Text("Why can prices be slow?") },
+                    text = { Text("Share prices come from a company called Twelve Data. Hydrogen is on one of its smaller plans, which only allows a few requests each minute. So a short wait is normal. If you see \"Too many requests\", wait a minute and open the paper again.") },
+                    confirmButton = { TextButton({ whySlow = false }) { Text("OK") } },
+                )
                 Spacer(Modifier.height(6.dp))
                 val m = markets
                 when {
-                    m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     m.quotes.isEmpty() -> Text(m.quoteError ?: "Market data unavailable.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     else -> {
                         m.quotes.forEach { q ->
@@ -374,7 +386,7 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                 Text("1 USD buys you…", Modifier.fillMaxWidth(), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 when {
-                    m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     m.rates.isEmpty() -> Text(m.rateError ?: "Exchange rates unavailable.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     else -> {
                         (RATE_ROWS + custom.filter { c -> RATE_ROWS.none { it.first == c } }.map { it to currencyLabel(it) }).forEach { (code, label) ->
@@ -393,7 +405,7 @@ private fun NewsPaper(onClose: () -> Unit, onOpenLink: (String) -> Unit) {
                 var school by remember { mutableStateOf("Hanafi") }
                 var city by remember { mutableStateOf("Lahore") }
                 when {
-                    m == null -> Text("Setting the type…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     m.prayers.isEmpty() -> Text(m.prayerError ?: "Prayer times unavailable.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = Ink)
                     else -> {
                         ChipRow(PRAYER_SCHOOLS.filter { it in m.prayers }, school) { school = it }

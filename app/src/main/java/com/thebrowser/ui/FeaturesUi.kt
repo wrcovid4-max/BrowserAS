@@ -53,7 +53,7 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
     val ctx = LocalContext.current
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var cleanup by remember { mutableStateOf(setOf<ImportTools.Storage>()) }
-    var kw by remember { mutableStateOf("") }; var nm by remember { mutableStateOf("") }; var tpl by remember { mutableStateOf("") }
+    var kw by remember { mutableStateOf("") }; var nm by remember { mutableStateOf("") }; var tpl by remember { mutableStateOf("") }; var shortcutNote by remember { mutableStateOf("") }
     fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
@@ -66,7 +66,7 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
             SettingSwitch("Always Private Mode", "Every new tab opens as a private tab.", f.alwaysPrivate, { v -> upd { it.copy(alwaysPrivate = v) } })
             SettingSwitch("Disable History", "Hydrogen stops recording the pages you visit (recaps stop counting too).", f.disableHistory, { v -> upd { it.copy(disableHistory = v) } })
             SettingSwitch("Disable Bookmarks", "Turns off adding new bookmarks. Existing ones stay.", f.disableBookmarks, { v -> upd { it.copy(disableBookmarks = v) } })
-            SettingSwitch("Keep adult websites out of history", "Pages on adult websites are never added to history or recaps.", f.excludeAdultFromHistory, { v -> upd { it.copy(excludeAdultFromHistory = v) } })
+            SettingSwitch("Keep adult websites out of history", "Adult websites, and searches for adult words on Google or any other site, are never added to history or recaps.", f.excludeAdultFromHistory, { v -> upd { it.copy(excludeAdultFromHistory = v) } })
             Text("Private Spaces: everything opened in them is private and never synced.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             state.spaces.forEach { sp -> SettingSwitch("${sp.emoji} ${sp.name}", "Make this Space a Private Space.", sp.id in f.privateSpaceIds, { v -> upd { it.copy(privateSpaceIds = if (v) it.privateSpaceIds + sp.id else it.privateSpaceIds - sp.id) } }) }
         } }
@@ -77,13 +77,20 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
             SettingSwitch("Trackpad gestures", "Two-finger scrolling and swipes with a trackpad or mouse.", f.trackpadGestures, { v -> upd { it.copy(trackpadGestures = v) } })
             TextButton({ vm.shortcutsOpen = true }) { Text("Show keyboard shortcuts") }
         } }
-        item { SettingCard("Site search shortcuts", "Type a keyword and a space, then your search: \"yt cats\" searches YouTube.") {
+        item { SettingCard("Site shortcuts", "Type a keyword to open a website, or a keyword, a space and your search: \"yt cats\" searches YouTube. To make a searching shortcut, put %s where the search words go.") {
             SettingSwitch("Double-tap space for site search", "Type a keyword and tap space twice to start a site search.", f.doubleTapSpaceSiteSearch, { v -> upd { it.copy(doubleTapSpaceSiteSearch = v) } })
             f.siteSearchShortcuts.forEach { s -> Row(verticalAlignment = Alignment.CenterVertically) { Text("${s.keyword} → ${s.name}", Modifier.weight(1f)); TextButton({ upd { it.copy(siteSearchShortcuts = it.siteSearchShortcuts - s) } }) { Text("Remove") } } }
             OutlinedTextField(kw, { kw = it.lowercase() }, label = { Text("Keyword (letters, 1–12)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(nm, { nm = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(tpl, { tpl = it }, label = { Text("Address with %s for the search") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button({ val n = SiteSearchShortcut(kw.trim(), nm.trim(), tpl.trim()); if (SiteSearch.valid(n)) { upd { it.copy(siteSearchShortcuts = SiteSearch.add(it.siteSearchShortcuts, n)) }; kw = ""; nm = ""; tpl = "" } else vm.message = "Needs a keyword, a name and an https address containing %s." }) { Text("Add shortcut") }
+            OutlinedTextField(nm, { nm = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(tpl, { tpl = it }, label = { Text("Website address (add %s to search it)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button({
+                val n = SiteSearch.prepare(kw, nm, tpl)
+                if (SiteSearch.valid(n)) {
+                    upd { it.copy(siteSearchShortcuts = SiteSearch.add(it.siteSearchShortcuts, n)) }; kw = ""; nm = ""; tpl = ""
+                    shortcutNote = "Added. Type \"${n.keyword}\" in the search box to use it."
+                } else shortcutNote = "Not added. The keyword needs 1 to 12 letters or numbers with no spaces, and the website address can't be empty."
+            }) { Text("Add shortcut") }
+            if (shortcutNote.isNotEmpty()) Text(shortcutNote, fontSize = 13.sp)
         } }
         item { SettingCard("Reader & media", "Reader mode text and the speed of video and audio.") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("default" to "Default", "serif" to "Serif", "mono" to "Monospace").forEach { (id, l) -> HChip(f.readerFont == id, { upd { it.copy(readerFont = id) } }, { Text(l) }) } }

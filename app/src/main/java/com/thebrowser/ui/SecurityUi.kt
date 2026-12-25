@@ -514,6 +514,21 @@ fun FillChooserDialog(vm: BrowserViewModel, list: List<Credential>) {
 
 // ───────────────────────── permission centre ─────────────────────────
 
+/** Plain-language reason shown behind the (i) for permissions Hydrogen can't offer. */
+private fun whyUnavailable(id: String): String {
+    val engine = "Hydrogen shows websites using Android System WebView, the web engine built into your phone. "
+    return engine + when (id) {
+        "notifications" -> "That engine can't deliver website notifications to apps like Hydrogen, so there is nothing to allow."
+        "clipboard" -> "It gives Hydrogen no way to ask you before a site reads what you copied, so sites are not allowed to read it."
+        "auto_downloads" -> "It passes downloads to Hydrogen one at a time and has no separate switch for several downloads."
+        "background_sync" -> "That engine doesn't run website tasks once you leave the page."
+        "motion" -> "It doesn't give Hydrogen a switch to control motion sensors."
+        "usb", "bluetooth", "serial" -> "That engine doesn't support websites connecting to hardware this way."
+        "screen_capture" -> "That engine doesn't support websites recording the screen."
+        else -> "That engine doesn't offer this to apps."
+    }
+}
+
 @Composable
 fun PermissionsSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -529,7 +544,10 @@ fun PermissionsSection(vm: BrowserViewModel) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(k.label, Modifier.weight(1f), fontSize = 15.sp)
-                        if (k.support == "unsupported") Text("Not available in Hydrogen", fontSize = 11.sp, color = GREY)
+                        if (k.support == "unsupported") {
+                            Text("Not available in Hydrogen", fontSize = 11.sp, color = GREY)
+                            InfoIcon("Why isn't ${k.label} available?", whyUnavailable(k.id))
+                        }
                     }
                     if (k.support == "unsupported") Text(k.note, fontSize = 11.sp)
                     else {

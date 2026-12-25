@@ -2,7 +2,7 @@ package com.thebrowser.ui
 
 /** Short, true facts for the loading screen. Kept plain and checkable; no statistics that change. */
 object FunFacts {
-    private val facts = listOf(
+    private val tech = listOf(
         "The first website went live at CERN in 1991, and a copy of it is still online.",
         "The first web browser, WorldWideWeb, was written by Tim Berners-Lee in 1990.",
         "Ray Tomlinson chose the @ symbol for email addresses in 1971.",
@@ -24,6 +24,8 @@ object FunFacts {
         "The first computer \"bug\" was a real moth, found in a Harvard Mark II relay in 1947.",
         "\"Emoji\" is Japanese for \"picture character\".",
         "The word \"robot\" comes from a Czech word for forced labour, from a play written in 1920.",
+    )
+    private val other = listOf(
         "K2, on Pakistan's border with China, is the second-highest mountain on Earth.",
         "Octopuses have three hearts.",
         "A day on Venus is longer than its year.",
@@ -43,5 +45,5 @@ object FunFacts {
         "The first thing sold over the web is often said to be a Sting CD in 1994.",
     )
 
-    fun random(): String = facts.random()
+    fun random(allTopics: Boolean = false): String = (if (allTopics) tech + other else tech).random()
 }

@@ -504,7 +504,7 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = if (circle) 210.dp else 320.dp).padding(horizontal = if (circle) 0.dp else 32.dp)) {
                     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
                     if (state.settings.funFacts) {
-                        val fact = remember { FunFacts.random() }
+                        val fact = remember { FunFacts.random(state.settings.funFactsAllTopics) }
                         Spacer(Modifier.height(if (circle) 12.dp else 18.dp))
                         Text("Did you know?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(4.dp))
