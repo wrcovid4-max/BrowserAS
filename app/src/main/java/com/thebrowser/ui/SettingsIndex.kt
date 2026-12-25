@@ -106,6 +106,8 @@ private val INDEX = listOf(
     SettingEntry("Collections", "rss atom feed", ManageSection.Collections),
     SettingEntry("Library", "website changes notes articles", ManageSection.Library),
     SettingEntry("AI", "gemini assistant chat", ManageSection.Ai),
+    SettingEntry("Daily Hydrogen reading style", "font size background colour paper news", ManageSection.DailyHydrogen),
+    SettingEntry("Daily Hydrogen story order", "topics politics sport technology reorder interests reading habits", ManageSection.DailyHydrogen),
     SettingEntry("Daily Hydrogen pop-up", "daily business news popup morning newspaper", ManageSection.DailyHydrogen),
     SettingEntry("Daily Hydrogen newspaper", "turn off disable news paper home button", ManageSection.DailyHydrogen),
     SettingEntry("Custom currency", "exchange rate add currency code", ManageSection.DailyHydrogen),

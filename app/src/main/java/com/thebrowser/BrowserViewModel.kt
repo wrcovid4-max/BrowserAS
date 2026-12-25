@@ -1368,6 +1368,14 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         else if (!PrivacyRules.mayAddBookmark(s.settings.features, tab.isPrivate)) message = (if (tab.isPrivate) "Private tabs can't be bookmarked." else "Bookmarks are turned off in Settings.")
         else { update { it.copy(bookmarks = it.bookmarks + Bookmark(newId(), pid, tab.url, tab.displayTitle)) }; recapChange { RecapRecorder.bookmark(it, now()) } }
     }
+    /** Save or unsave a Daily Hydrogen story without opening it. */
+    fun toggleStoryBookmark(url: String, title: String) {
+        val s = state.value
+        val pid = s.activeSpace.profileId
+        if (s.bookmarks.any { it.profileId == pid && it.url == url }) update { it.copy(bookmarks = it.bookmarks.filterNot { b -> b.profileId == pid && b.url == url }) }
+        else if (!PrivacyRules.mayAddBookmark(s.settings.features, s.activeTab?.isPrivate == true)) message = "Bookmarks are turned off here."
+        else { update { it.copy(bookmarks = it.bookmarks + Bookmark(newId(), pid, url, title)) }; recapChange { RecapRecorder.bookmark(it, now()) } }
+    }
     fun removeBookmark(id: String) = update { s -> s.copy(bookmarks = s.bookmarks.filter { it.id != id }) }
     fun moveBookmarkToFolder(id: String, folder: String) = update { s -> s.copy(bookmarks = s.bookmarks.map { if (it.id == id) it.copy(folder = folder) else it }) }
 
