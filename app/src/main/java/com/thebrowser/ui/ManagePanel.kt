@@ -9,7 +9,6 @@ import android.content.Intent as AndroidIntent
 import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,7 +96,8 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                     placeholder = { Text("Search settings") }, leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = { if (settingsQuery.isNotEmpty()) IconButton({ settingsQuery = "" }) { Icon(Icons.Default.Close, "Clear") } },
                 )
-                if (showSettingsSearch && settingsQuery.isNotBlank()) SettingsSearchResults(settingsQuery) { vm.manage = it; settingsQuery = "" } else SelectionContainer {
+                if (showSettingsSearch && settingsQuery.isNotBlank()) SettingsSearchResults(settingsQuery) { vm.manage = it; settingsQuery = "" } else {
+                    // Not selectable on purpose: dialogs opened from here would join the selection and crash Compose.
                     Column(Modifier.fillMaxSize().padding(horizontal = HSpace.x4, vertical = HSpace.x3)) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)
@@ -109,7 +109,7 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Bookmarks -> BookmarksSection(vm)
                         ManageSection.Favourites -> FavouritesSection(vm)
                         ManageSection.DefaultApps -> DefaultAppsSection(vm)
-                        ManageSection.History -> androidx.compose.foundation.text.selection.DisableSelection { HistorySection(vm) } // selectable text on hundreds of rows made scrolling stutter
+                        ManageSection.History -> HistorySection(vm)
                         ManageSection.Downloads -> DownloadsSection(vm)
                         ManageSection.Notes -> NotesSection(vm)
                         ManageSection.Reading -> ReadingSection(vm)

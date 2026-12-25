@@ -215,7 +215,7 @@ class FeatureTests {
     }
 
     @Test fun homeMenuDefaultsAddRemoveAndReorder() {
-        assertEquals(HomeMenu.existing, HomeMenu.included(null)); assertEquals(HomeMenu.added, HomeMenu.available(HomeMenu.included(null)))
+        assertEquals(HomeMenu.existing, HomeMenu.included(null)); assertEquals(HomeMenu.added + HomeMenu.settingsPages, HomeMenu.available(HomeMenu.included(null)))
         var l = HomeMenu.included(null)
         l = HomeMenu.add(l, "notes"); assertEquals("notes", l.last()); assertEquals(l, HomeMenu.add(l, "notes"))
         assertEquals(l, HomeMenu.add(l, "not_an_option")); assertFalse("notes" in HomeMenu.available(l))

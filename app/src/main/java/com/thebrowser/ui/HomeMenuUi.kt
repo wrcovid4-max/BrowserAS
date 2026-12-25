@@ -56,8 +56,9 @@ private fun label(id: String) = settingsSectionForMenuId(id)?.label ?: HOME_MENU
 private fun glyph(id: String) = if (settingsSectionForMenuId(id) != null) "⚙" else HOME_MENU_INFO[id]?.second ?: "•"
 
 /** The Home page's menu as set by the person: the included options in order, resolved to real actions. Items that don't apply right now are skipped. */
-internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.model.BrowserState, tab: com.thebrowser.core.model.Tab?, pdfOpen: () -> Unit, share: () -> Unit): List<MenuItemSpec> {
-    val all = menuGroups(vm, state, tab, false, true, pdfOpen, share, 0).flatten().associateBy { idOfMenu(it.label) }.toMutableMap()
+internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.model.BrowserState, tab: com.thebrowser.core.model.Tab?, hasPage: Boolean, wide: Boolean, pdfOpen: () -> Unit, share: () -> Unit, hidden: Int): List<MenuItemSpec> {
+    val all = menuGroups(vm, state, tab, hasPage, wide, pdfOpen, share, hidden).flatten().associateBy { idOfMenu(it.label) }.toMutableMap()
+    all["share_link"] = MenuItemSpec("Share link", hasPage, if (hasPage) null else "Open a website first.") { share() }
     all["notes"] = MenuItemSpec("Notes") { vm.manage = ManageSection.Notes }
     all["appearance_settings"] = MenuItemSpec("Appearance Settings") { vm.manage = ManageSection.Appearance }
     all["archives"] = MenuItemSpec("Archives") { vm.manage = ManageSection.Archive }
@@ -69,11 +70,14 @@ internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.mode
     val included = HomeMenu.included(state.settings.features.homeMenuIncluded)
     // Keep Settings as the parent destination and show the one configured page as a
     // separate, clearly labelled shortcut. The page shortcut is never allowed to multiply.
-    return included.mapNotNull { id ->
+    val items = included.mapNotNull { id ->
         val section = settingsSectionForMenuId(id)
         if (section != null) MenuItemSpec("${section.label} Tab") { vm.manage = section }
         else all[id]
     }
+    // Never leave the person without a way back into Settings.
+    val canReachSettings = included.any { it == "settings" || it.startsWith("settings_page_") }
+    return if (canReachSettings) items else items + listOfNotNull(all["settings"])
 }
 
 @Composable
@@ -195,7 +199,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                     HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            item { Text("This menu shows on the Home page. On a website, the full menu is shown.", Modifier.padding(HSpace.x4), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text("This menu is used on the Home page and on websites.", Modifier.padding(HSpace.x4), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
