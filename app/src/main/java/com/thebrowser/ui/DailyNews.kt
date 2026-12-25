@@ -211,6 +211,7 @@ object DailyNewsSettings {
     fun forgetOpens(ctx: Context) {
         opens = emptyMap()
         prefs(ctx).edit().apply { DailyRanking.defaultOrder.forEach { remove("opens_$it") } }.apply()
+    }
     fun setPopup(ctx: Context, v: Boolean) { popup = v; prefs(ctx).edit().putBoolean("popup_enabled", v).apply() }
     fun setPaper(ctx: Context, v: Boolean) { paper = v; prefs(ctx).edit().putBoolean("paper_enabled", v).apply() }
     fun addCurrency(ctx: Context, code: String) {
