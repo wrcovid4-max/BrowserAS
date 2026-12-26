@@ -316,6 +316,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var media by mutableStateOf<com.thebrowser.core.features.MediaInfo?>(null)
         private set
     private var mediaJob: Job? = null
+    private var mediaDismissed: String? = null   // tab + address whose player the person closed
+    private var mediaDismissedPlaying = false
+    private fun mediaKey() = state.value.let { "${it.activeTabId} ${it.activeTab?.url}" }
+    /** Closes the player without touching the sound. It returns on another page, or when paused media starts again. */
+    fun dismissMedia() {
+        mediaDismissed = mediaKey()
+        mediaDismissedPlaying = media?.playing == true
+        media = null
+    }
     fun startMediaWatch() {
         if (mediaJob?.isActive == true) return
         mediaJob = viewModelScope.launch {
@@ -324,7 +333,14 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
                 val s = state.value
                 val sess = s.activeTabId?.let { sessions[it] }
                 if (!s.settings.features.miniPlayer || sess == null || s.activeTab?.url.isNullOrBlank() || manage != null) { media = null; continue }
-                sess.evaluate(com.thebrowser.core.features.MiniPlayer.POLL_JS) { raw -> media = com.thebrowser.core.features.MiniPlayer.parse(raw) }
+                sess.evaluate(com.thebrowser.core.features.MiniPlayer.POLL_JS) { raw ->
+                    val found = com.thebrowser.core.features.MiniPlayer.parse(raw)
+                    if (mediaDismissed == mediaKey()) {
+                        if (found?.playing != true) mediaDismissedPlaying = false
+                        else if (!mediaDismissedPlaying) mediaDismissed = null // started again: bring the player back
+                    }
+                    media = if (mediaDismissed == mediaKey()) null else found
+                }
             }
         }
     }

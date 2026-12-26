@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.thebrowser.ui
 
 import android.graphics.BitmapFactory
@@ -127,7 +129,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 listOf("top" to "Top", "bottom" to "Bottom").forEach { (id, label) -> HChip(state.settings.searchBarPosition == id, { vm.updateSettings { it.copy(searchBarPosition = id) }; vm.refreshPageColor() }, { Text(label) }) }
             }
             Text("Style", Modifier.padding(top = HSpace.x2), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 listOf("standard" to "Standard", "compact" to "Compact", "compact_color" to "Compact + page colour").forEach { (id, label) ->
                     HChip(state.settings.searchBarStyle == id, { vm.updateSettings { it.copy(searchBarStyle = id) }; if (id == "compact_color") vm.refreshPageColor() }, { Text(label) })
                 }
@@ -147,7 +149,8 @@ fun AppearanceSection(vm: BrowserViewModel) {
             val current = state.settings.progressBarColor
             val circle = state.settings.progressStyle == "circle"
             Text("Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+            // Chips that don't fit move to the next line instead of being squashed.
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 HChip(state.settings.progressStyle != "circle" && state.settings.progressStyle != "fill", { vm.updateSettings { it.copy(progressStyle = "bar") } }, { Text("Wavy bar") })
                 HChip(circle, { vm.updateSettings { it.copy(progressStyle = "circle") } }, { Text("Circle") })
                 HChip(state.settings.progressStyle == "fill", { vm.updateSettings { it.copy(progressStyle = "fill") } }, { Text("Fill logo") })
