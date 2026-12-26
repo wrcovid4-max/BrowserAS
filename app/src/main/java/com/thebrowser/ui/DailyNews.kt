@@ -146,7 +146,9 @@ private val Paper: Color get() = look.paper
 private val Ink: Color get() = look.ink
 private val Up: Color get() = look.up
 private val Down: Color get() = look.down
-private val PaperFont: FontFamily get() = FONTS.firstOrNull { it.first == DailyNewsSettings.font }?.second ?: FontFamily.Serif
+private val PaperFont: FontFamily
+    @Composable get() = if (DailyNewsSettings.syncFont) MaterialTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default // Hydrogen's own font
+        else FONTS.firstOrNull { it.first == DailyNewsSettings.font }?.second ?: FontFamily.Serif
 
 /** ticker → Wikipedia article, official website, X name, Instagram name. */
 private val COMPANIES = mapOf(
@@ -178,6 +180,7 @@ object DailyNewsSettings {
     var paper by mutableStateOf(true)
     val currencies = mutableStateListOf<String>()
     var font by mutableStateOf("Newspaper")
+    var syncFont by mutableStateOf(false)
     var size by mutableStateOf("Normal")
     var background by mutableStateOf("Cream")
     var companyTarget by mutableStateOf("Wikipedia")
@@ -194,6 +197,7 @@ object DailyNewsSettings {
         paper = p.getBoolean("paper_enabled", true)
         currencies.clear(); currencies.addAll(p.getString("custom_currencies", "").orEmpty().split(",").filter { it.length == 3 })
         font = p.getString("font", null) ?: "Newspaper"
+        syncFont = p.getBoolean("sync_font", false)
         size = p.getString("size", null) ?: "Normal"
         background = p.getString("background", null) ?: "Cream"
         companyTarget = p.getString("company_target", null) ?: "Wikipedia"
@@ -206,6 +210,7 @@ object DailyNewsSettings {
         when (key) { "font" -> font = v; "size" -> size = v; "background" -> background = v; "company_target" -> companyTarget = v }
         prefs(ctx).edit().putString(key, v).apply()
     }
+    fun setSync(ctx: Context, v: Boolean) { syncFont = v; prefs(ctx).edit().putBoolean("sync_font", v).apply() }
     fun setLearning(ctx: Context, v: Boolean) { learn = v; prefs(ctx).edit().putBoolean("learn", v).apply() }
     fun saveOrder(ctx: Context, v: List<String>) { order = v; prefs(ctx).edit().putString("topic_order", v.joinToString(",")).apply() }
     fun noteOpened(ctx: Context, topic: String) {
@@ -241,7 +246,9 @@ fun DailyHydrogenSection() {
         Spacer(Modifier.height(8.dp))
         InfoHeading("Reading style", "How the newspaper looks. The preview uses example text and changes as soon as you pick a font, size or background.")
         ReadingPreview()
-        SettingChoice("Font", "The typeface used for headlines and stories in the paper.", FONTS.map { it.first }, DailyNewsSettings.font) { DailyNewsSettings.choose(ctx, "font", it) }
+        SettingSwitch("Same font as Hydrogen", "The paper uses the font you picked for Hydrogen in Settings, Appearance, and changes when you change it.",
+            DailyNewsSettings.syncFont, { DailyNewsSettings.setSync(ctx, it) })
+        if (!DailyNewsSettings.syncFont) SettingChoice("Font", "The typeface used for headlines and stories in the paper.", FONTS.map { it.first }, DailyNewsSettings.font) { DailyNewsSettings.choose(ctx, "font", it) }
         SettingChoice("Text size", "Makes the text in the paper smaller or larger. It doesn't change the rest of Hydrogen.", SIZES.map { it.first }, DailyNewsSettings.size) { DailyNewsSettings.choose(ctx, "size", it) }
         SettingChoice("Background", "The paper colour behind the stories.", LOOKS.map { it.name }, DailyNewsSettings.background) { DailyNewsSettings.choose(ctx, "background", it) }
         SettingChoice("Tapping a company opens", "What opens when you tap a company in the share prices list.", COMPANY_TARGETS, DailyNewsSettings.companyTarget) { DailyNewsSettings.choose(ctx, "company_target", it) }

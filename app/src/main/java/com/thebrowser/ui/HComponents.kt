@@ -200,14 +200,14 @@ fun PageLoadBar(progress: Float, modifier: Modifier = Modifier, color: androidx.
 /** A small live example of the chosen loading style, for Settings. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoadingStylePreview(style: String, color: androidx.compose.ui.graphics.Color) {
+fun LoadingStylePreview(style: String, color: androidx.compose.ui.graphics.Color, useAppIcon: Boolean = false) {
     if (style == "fill") Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val level by androidx.compose.animation.core.rememberInfiniteTransition(label = "fillPreview").animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600), androidx.compose.animation.core.RepeatMode.Reverse),
             label = "level",
         )
-        LogoFill(level, 96.dp)
+        LogoFill(level, 96.dp, useAppIcon = useAppIcon)
     } else if (style == "circle") Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         if (color == androidx.compose.ui.graphics.Color.Unspecified) CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp))
         else CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp), color = color)

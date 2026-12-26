@@ -161,6 +161,13 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 HChip(circle, { vm.updateSettings { it.copy(progressStyle = "circle") } }, { Text("Circle") })
                 HChip(state.settings.progressStyle == "fill", { vm.updateSettings { it.copy(progressStyle = "fill") } }, { Text("Fill logo") })
             }
+            if (state.settings.progressStyle == "fill") {
+                Text("Logo to fill", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                    HChip(!state.settings.fillUsesAppIcon, { vm.updateSettings { it.copy(fillUsesAppIcon = false) } }, { Text("Hydrogen logo") })
+                    HChip(state.settings.fillUsesAppIcon, { vm.updateSettings { it.copy(fillUsesAppIcon = true) } }, { Text("My home screen icon") })
+                }
+            }
             // The liquid uses the logo's own colours, so there is nothing to pick.
             val colourOn = state.settings.progressStyle != "fill"
             Text(if (colourOn) "Colour" else "Colour (not used by Fill logo)", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium,
@@ -180,7 +187,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Theme") }, enabled = colourOn)
             }
             Text("Preview", Modifier.padding(top = HSpace.x3, bottom = HSpace.x1), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LoadingStylePreview(state.settings.progressStyle, progressBarColorOf(current))
+            LoadingStylePreview(state.settings.progressStyle, progressBarColorOf(current), state.settings.fillUsesAppIcon)
         } }
         item { SettingCard("Default page zoom", "Makes text bigger or smaller on every website, from 50% to 200%. It applies to open pages straight away. Pinch-zoom still works on top of it.") {
             var zoom by remember { mutableStateOf(state.settings.defaultZoom.toFloat()) }

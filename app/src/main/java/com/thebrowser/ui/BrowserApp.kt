@@ -514,7 +514,7 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
                     color = LocalProgressBarColor.current.let { if (it == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.primary else it },
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = if (circle) 210.dp else 320.dp).padding(horizontal = if (circle) 0.dp else 32.dp)) {
-                    if (fill) LogoFill(level.value, 160.dp)
+                    if (fill) LogoFill(level.value, 160.dp, useAppIcon = state.settings.fillUsesAppIcon)
                     else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
                     if (state.settings.funFacts) {
                         val fact = remember { FunFacts.random(state.settings.funFactsAllTopics) }
