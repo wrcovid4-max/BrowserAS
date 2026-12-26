@@ -475,7 +475,7 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Vol. I · Test Edition", Modifier.weight(1f), fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = Ink)
                     Button({ onClose(); vm.manage = ManageSection.DailyHydrogen }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White)) {
-                        Text("Aa Customise", fontFamily = PaperFont, maxLines = 1, softWrap = false)
+                        Text("Customise", fontFamily = PaperFont, maxLines = 1, softWrap = false)
                     }
                     IconButton(onClose) { Icon(Icons.Default.Close, "Close", tint = Ink) }
                 }
