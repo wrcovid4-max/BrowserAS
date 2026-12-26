@@ -239,6 +239,7 @@ fun DailyHydrogenSection() {
             DailyNewsSettings.paper, { DailyNewsSettings.setPaper(ctx, it) })
         Spacer(Modifier.height(8.dp))
         Text("Reading style", style = MaterialTheme.typography.titleSmall)
+        ReadingPreview()
         SettingChoice("Font", FONTS.map { it.first }, DailyNewsSettings.font) { DailyNewsSettings.choose(ctx, "font", it) }
         SettingChoice("Text size", SIZES.map { it.first }, DailyNewsSettings.size) { DailyNewsSettings.choose(ctx, "size", it) }
         SettingChoice("Background", LOOKS.map { it.name }, DailyNewsSettings.background) { DailyNewsSettings.choose(ctx, "background", it) }
@@ -408,6 +409,25 @@ fun DailyNewsHost(vm: BrowserViewModel, paperOpen: Boolean, setPaperOpen: (Boole
         }
     }
     if (paperOpen) NewsPaper(vm, onClose = { setPaperOpen(false) }, onOpenLink = { setPaperOpen(false); onOpenLink(it) })
+}
+
+/** A story drawn exactly as the paper draws it, so a change of font, size or background shows at once. */
+@Composable
+private fun ReadingPreview() {
+    val density = LocalDensity.current
+    val scale = SIZES.firstOrNull { it.first == DailyNewsSettings.size }?.second ?: 1f
+    val story = STORIES.first()
+    Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale)) {
+        Column(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(12.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(14.dp)) {
+            Text(story.section, fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 2.sp, color = Down)
+            Text(story.headline, fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, color = Ink)
+            Spacer(Modifier.height(3.dp))
+            Text(story.summary, fontFamily = PaperFont, fontSize = 14.sp, lineHeight = 19.sp, color = Ink)
+            Text("Read at ${story.source} ›", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Down,
+                modifier = Modifier.padding(top = 2.dp))
+        }
+    }
 }
 
 @Composable
