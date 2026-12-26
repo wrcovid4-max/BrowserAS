@@ -73,8 +73,14 @@ fun panelColor(vm: BrowserViewModel): Color {
 }
 
 @Composable
-private fun Swatch(c: Long, selected: Boolean, onClick: () -> Unit) =
-    Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c)).springClickable(onClick = onClick), contentAlignment = Alignment.Center) { if (selected) Text("✓", color = if (ThemePresets.isDark(c)) Color.White else Color.Black) }
+private fun Swatch(c: Long, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val grey = Color(c).luminance().let { 0.55f + it * 0.35f } // keeps a little light and shade between swatches
+    Box(
+        Modifier.size(34.dp).clip(CircleShape).background(if (enabled) Color(c) else Color(grey, grey, grey, 0.55f))
+            .then(if (enabled) Modifier.springClickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { if (selected) Text("✓", color = if (!enabled) Color.Gray else if (ThemePresets.isDark(c)) Color.White else Color.Black) }
+}
 
 @Composable
 fun AppearanceSection(vm: BrowserViewModel) {
@@ -155,20 +161,23 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 HChip(circle, { vm.updateSettings { it.copy(progressStyle = "circle") } }, { Text("Circle") })
                 HChip(state.settings.progressStyle == "fill", { vm.updateSettings { it.copy(progressStyle = "fill") } }, { Text("Fill logo") })
             }
-            Text("Colour", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The liquid uses the logo's own colours, so there is nothing to pick.
+            val colourOn = state.settings.progressStyle != "fill"
+            Text(if (colourOn) "Colour" else "Colour (not used by Fill logo)", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (colourOn) 1f else 0.6f))
             val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)
             fun hex(c: Long) = "#%06X".format(c and 0xFFFFFFL)
             // Two tidy rows of five instead of a row that scrolls off the edge.
             presets.chunked(5).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(top = HSpace.x2), horizontalArrangement = Arrangement.SpaceBetween) {
-                    row.forEach { c -> Swatch(c, current.equals(hex(c), ignoreCase = true)) { vm.updateSettings { it.copy(progressBarColor = hex(c)) } } }
+                    row.forEach { c -> Swatch(c, current.equals(hex(c), ignoreCase = true), colourOn) { vm.updateSettings { it.copy(progressBarColor = hex(c)) } } }
                 }
             }
             var custom by remember(current) { mutableStateOf(if (current.startsWith("#")) current else "") }
             Row(Modifier.fillMaxWidth().padding(top = HSpace.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                 OutlinedTextField(custom, { custom = it.trim().take(7); if (Regex("^#[0-9A-Fa-f]{6}$").matches(custom)) vm.updateSettings { s -> s.copy(progressBarColor = custom.uppercase()) } },
-                    Modifier.weight(1f), singleLine = true, label = { Text("Custom (#RRGGBB)") }, isError = custom.isNotEmpty() && !Regex("^#[0-9A-Fa-f]{6}$").matches(custom))
-                HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Theme") })
+                    Modifier.weight(1f), enabled = colourOn, singleLine = true, label = { Text("Custom (#RRGGBB)") }, isError = custom.isNotEmpty() && !Regex("^#[0-9A-Fa-f]{6}$").matches(custom))
+                HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Theme") }, enabled = colourOn)
             }
             Text("Preview", Modifier.padding(top = HSpace.x3, bottom = HSpace.x1), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LoadingStylePreview(state.settings.progressStyle, progressBarColorOf(current))
