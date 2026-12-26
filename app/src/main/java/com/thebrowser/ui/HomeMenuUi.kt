@@ -108,6 +108,7 @@ private fun SettingsRowLabel(chosen: String, choose: (String) -> Unit, modifier:
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
                 DropdownMenuItem(text = { Text("Settings") }, onClick = { choose(""); open = false },
                     trailingIcon = { if (current == null) Icon(Icons.Default.Check, "Selected") })
+                androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 HomeMenu.settingsPages.mapNotNull(::settingsSectionForMenuId).forEach { section ->
                     DropdownMenuItem(text = { Text(section.label) }, onClick = { choose(section.name); open = false },
                         trailingIcon = { if (current == section) Icon(Icons.Default.Check, "Selected") })

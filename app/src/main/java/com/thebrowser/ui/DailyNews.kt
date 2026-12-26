@@ -239,14 +239,14 @@ fun DailyHydrogenSection() {
         SettingSwitch("Daily Hydrogen newspaper", "Turn this off to remove the newspaper completely: no pop-up and no button on Home.",
             DailyNewsSettings.paper, { DailyNewsSettings.setPaper(ctx, it) })
         Spacer(Modifier.height(8.dp))
-        Text("Reading style", style = MaterialTheme.typography.titleSmall)
+        InfoHeading("Reading style", "How the newspaper looks. The preview uses example text and changes as soon as you pick a font, size or background.")
         ReadingPreview()
-        SettingChoice("Font", FONTS.map { it.first }, DailyNewsSettings.font) { DailyNewsSettings.choose(ctx, "font", it) }
-        SettingChoice("Text size", SIZES.map { it.first }, DailyNewsSettings.size) { DailyNewsSettings.choose(ctx, "size", it) }
-        SettingChoice("Background", LOOKS.map { it.name }, DailyNewsSettings.background) { DailyNewsSettings.choose(ctx, "background", it) }
-        SettingChoice("Tapping a company opens", COMPANY_TARGETS, DailyNewsSettings.companyTarget) { DailyNewsSettings.choose(ctx, "company_target", it) }
+        SettingChoice("Font", "The typeface used for headlines and stories in the paper.", FONTS.map { it.first }, DailyNewsSettings.font) { DailyNewsSettings.choose(ctx, "font", it) }
+        SettingChoice("Text size", "Makes the text in the paper smaller or larger. It doesn't change the rest of Hydrogen.", SIZES.map { it.first }, DailyNewsSettings.size) { DailyNewsSettings.choose(ctx, "size", it) }
+        SettingChoice("Background", "The paper colour behind the stories.", LOOKS.map { it.name }, DailyNewsSettings.background) { DailyNewsSettings.choose(ctx, "background", it) }
+        SettingChoice("Tapping a company opens", "What opens when you tap a company in the share prices list.", COMPANY_TARGETS, DailyNewsSettings.companyTarget) { DailyNewsSettings.choose(ctx, "company_target", it) }
         Spacer(Modifier.height(8.dp))
-        Text("Story order", style = MaterialTheme.typography.titleSmall)
+        InfoHeading("Story order", "The order topics appear in the paper. Use Up and Down to set your own. Moving a topic turns off \"Show more of what I read\".")
         SettingSwitch("Show more of what I read", "Hydrogen counts which kind of story you open or save, on this phone only, and moves those higher after a few opens. Turn it off to keep your own order.",
             DailyNewsSettings.learn, { DailyNewsSettings.setLearning(ctx, it) })
         val shown = DailyRanking.effectiveOrder(DailyNewsSettings.order, DailyNewsSettings.opens, DailyNewsSettings.learn)
@@ -264,8 +264,7 @@ fun DailyHydrogenSection() {
         }
         if (DailyNewsSettings.opens.isNotEmpty()) TextButton({ DailyNewsSettings.forgetOpens(ctx) }) { Text("Forget what I read") }
         Spacer(Modifier.height(8.dp))
-        Text("Custom currency", style = MaterialTheme.typography.titleSmall)
-        Text("Add any 3-letter currency code (for example AED, JPY or TRY) to the exchange-rate list in the paper.", style = MaterialTheme.typography.bodySmall)
+        InfoHeading("Custom currency", "Add any 3-letter currency code (for example AED, JPY or TRY) to the exchange-rate list in the paper.")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(code, { v -> code = v.filter { it.isLetter() }.take(3).uppercase() }, Modifier.weight(1f), singleLine = true, label = { Text("Currency code") })
             Button({ DailyNewsSettings.addCurrency(ctx, code); code = "" }, enabled = known) { Text("Add") }
@@ -281,8 +280,8 @@ fun DailyHydrogenSection() {
 }
 
 @Composable
-private fun SettingChoice(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    Text(title, style = MaterialTheme.typography.bodyMedium)
+private fun SettingChoice(title: String, info: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    InfoHeading(title, info, MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { o -> HChip(o == selected, { onSelect(o) }, { Text(o) }) }
     }
@@ -410,6 +409,15 @@ fun DailyNewsHost(vm: BrowserViewModel, paperOpen: Boolean, setPaperOpen: (Boole
         }
     }
     if (paperOpen) NewsPaper(vm, onClose = { setPaperOpen(false) }, onOpenLink = { setPaperOpen(false); onOpenLink(it) })
+}
+
+/** A heading with its (i) button right beside it. */
+@Composable
+private fun InfoHeading(title: String, body: String, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = style)
+        InfoIcon(title, body)
+    }
 }
 
 /** A story drawn exactly as the paper draws it, so a change of font, size or background shows at once. */

@@ -143,13 +143,14 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 Text("The menu (⋮) always stays inside the bar so nothing is out of reach.", Modifier.padding(top = HSpace.x1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } }
-        item { SettingCard("Loading indicator", "How a page loading is shown, and its colour. Wavy bar sits at the top of the page. Circle draws a wavy circle around the logo and the fun fact on the loading screen (loads with no loading screen still use the bar). The preview below shows your choice.") {
+        item { SettingCard("Loading indicator", "How a page loading is shown, and its colour. Wavy bar sits at the top of the page. Circle draws a wavy circle around the logo and the fun fact on the loading screen (loads with no loading screen still use the bar). Fill logo shows a large, faint Hydrogen logo that fills like a liquid as the page loads: it starts 75% full on a fast connection, 50% on a medium one, 25% on a slow one and empty on a very slow one, based on Android's estimate of your speed. The preview below shows your choice.") {
             val current = state.settings.progressBarColor
             val circle = state.settings.progressStyle == "circle"
             Text("Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                HChip(!circle, { vm.updateSettings { it.copy(progressStyle = "bar") } }, { Text("Wavy bar") })
+                HChip(state.settings.progressStyle != "circle" && state.settings.progressStyle != "fill", { vm.updateSettings { it.copy(progressStyle = "bar") } }, { Text("Wavy bar") })
                 HChip(circle, { vm.updateSettings { it.copy(progressStyle = "circle") } }, { Text("Circle") })
+                HChip(state.settings.progressStyle == "fill", { vm.updateSettings { it.copy(progressStyle = "fill") } }, { Text("Fill logo") })
             }
             Text("Colour", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val presets = listOf(0xFF0F7B76L, 0xFF1A73E8L, 0xFF6C5CE7L, 0xFF2E7D32L, 0xFFF57C00L, 0xFFD93025L, 0xFFE91E63L, 0xFFF9AB00L, 0xFF000000L, 0xFFFFFFFFL)
@@ -167,7 +168,7 @@ fun AppearanceSection(vm: BrowserViewModel) {
                 HChip(current == "default", { vm.updateSettings { it.copy(progressBarColor = "default") } }, { Text("Theme") })
             }
             Text("Preview", Modifier.padding(top = HSpace.x3, bottom = HSpace.x1), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LoadingStylePreview(circle, progressBarColorOf(current))
+            LoadingStylePreview(state.settings.progressStyle, progressBarColorOf(current))
         } }
         item { SettingCard("Default page zoom", "Makes text bigger or smaller on every website, from 50% to 200%. It applies to open pages straight away. Pinch-zoom still works on top of it.") {
             var zoom by remember { mutableStateOf(state.settings.defaultZoom.toFloat()) }

@@ -1,5 +1,6 @@
 package com.thebrowser.ui
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -199,8 +200,15 @@ fun PageLoadBar(progress: Float, modifier: Modifier = Modifier, color: androidx.
 /** A small live example of the chosen loading style, for Settings. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoadingStylePreview(circle: Boolean, color: androidx.compose.ui.graphics.Color) {
-    if (circle) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+fun LoadingStylePreview(style: String, color: androidx.compose.ui.graphics.Color) {
+    if (style == "fill") Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val level by androidx.compose.animation.core.rememberInfiniteTransition(label = "fillPreview").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600), androidx.compose.animation.core.RepeatMode.Reverse),
+            label = "level",
+        )
+        LogoFill(level, 96.dp)
+    } else if (style == "circle") Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         if (color == androidx.compose.ui.graphics.Color.Unspecified) CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp))
         else CircularWavyProgressIndicator(progress = { 0.65f }, modifier = Modifier.size(96.dp), color = color)
     } else PageLoadBar(0.65f, color = color)

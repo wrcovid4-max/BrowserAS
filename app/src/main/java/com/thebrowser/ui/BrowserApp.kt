@@ -225,7 +225,7 @@ private fun TopBar(vm: BrowserViewModel, wide: Boolean, atBottom: Boolean, onMen
 
     val progressRow: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth().height(if (compact) 4.dp else 10.dp), contentAlignment = Alignment.Center) {
-            if (loading && !(state.settings.progressStyle == "circle" && vm.loadingCoverVisible)) PageLoadBar((vm.progress[id] ?: 0) / 100f)
+            if (loading && !(state.settings.progressStyle != "bar" && vm.loadingCoverVisible)) PageLoadBar((vm.progress[id] ?: 0) / 100f)
             else HorizontalDivider(color = fg?.copy(alpha = 0.2f) ?: MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -500,6 +500,13 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
             )
             val circle = state.settings.progressStyle == "circle"
             val pct = (vm.progress[state.activeTabId] ?: 0) / 100f
+            val fill = state.settings.progressStyle == "fill"
+            val context = LocalContext.current
+            val fillStart = remember { logoFillStart(context) }
+            // The cover lifts once the page is 45% loaded, so the logo is full by then.
+            val fillTarget = if (pct >= 0.45f) 1f else fillStart + (1f - fillStart) * (pct / 0.45f) * 0.85f
+            val level = remember { androidx.compose.animation.core.Animatable(fillStart) }
+            LaunchedEffect(fillTarget) { if (fillTarget > level.value) level.animateTo(fillTarget, androidx.compose.animation.core.tween(700)) }
             Box(contentAlignment = Alignment.Center) {
                 // Circle style: a wavy Material 3 Expressive circle runs around the logo and the fun fact.
                 if (circle) CircularWavyProgressIndicator(
@@ -507,7 +514,8 @@ private fun LoadingCover(vm: BrowserViewModel, visible: Boolean) {
                     color = LocalProgressBarColor.current.let { if (it == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.primary else it },
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = if (circle) 210.dp else 320.dp).padding(horizontal = if (circle) 0.dp else 32.dp)) {
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
+                    if (fill) LogoFill(level.value, 160.dp)
+                    else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.thebrowser.R.drawable.ic_hydrogen_mark), null, Modifier.size(56.dp).graphicsLayer { alpha = a })
                     if (state.settings.funFacts) {
                         val fact = remember { FunFacts.random(state.settings.funFactsAllTopics) }
                         Spacer(Modifier.height(if (circle) 12.dp else 18.dp))
