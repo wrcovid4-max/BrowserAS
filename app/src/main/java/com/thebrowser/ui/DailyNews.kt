@@ -1,5 +1,6 @@
 package com.thebrowser.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
@@ -474,8 +475,9 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp).widthIn(max = 720.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Vol. I · Test Edition", Modifier.weight(1f), fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = Ink)
-                    Button({ onClose(); vm.manage = ManageSection.DailyHydrogen }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White)) {
-                        Text("Customise", fontFamily = PaperFont, maxLines = 1, softWrap = false)
+                    Button({ onClose(); vm.manage = ManageSection.DailyHydrogen }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White),
+                        modifier = Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)) {
+                        Text("Customise", fontFamily = PaperFont, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
                     IconButton(onClose) { Icon(Icons.Default.Close, "Close", tint = Ink) }
                 }
