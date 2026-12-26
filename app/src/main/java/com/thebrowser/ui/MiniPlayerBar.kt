@@ -60,6 +60,7 @@ fun MiniPlayerBar(vm: BrowserViewModel, modifier: Modifier = Modifier) {
                 IconButton({ vm.mediaToggle() }) { if (m.playing) Text("❚❚", fontSize = 18.sp) else Icon(Icons.Default.PlayArrow, "Play") }
                 TextButton({ vm.mediaSeek(10) }) { Text("+10 s") }
             }
+            TextButton({ vm.turnOffMiniPlayer() }, Modifier.align(Alignment.CenterHorizontally)) { Text("Turn off player on all sites") }
         }
     }
 }

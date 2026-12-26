@@ -344,6 +344,12 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             }
         }
     }
+    /** Switches the player off for every website; Settings has the switch to bring it back. */
+    fun turnOffMiniPlayer() {
+        updateFeatures { it.copy(miniPlayer = false) }
+        media = null
+        message = "Player off. Turn it back on in Settings: search \"Mini Player\"."
+    }
     fun mediaToggle() { activeSession()?.evaluate(com.thebrowser.core.features.MiniPlayer.TOGGLE_JS) { }; media = media?.copy(playing = !media!!.playing) }
     fun mediaSeek(seconds: Int) { activeSession()?.evaluate(com.thebrowser.core.features.MiniPlayer.seekJs(seconds)) { } }
     /** "weekly" | "annual" | "achievements": asks Settings → Recaps to open that screen as soon as it is shown. */

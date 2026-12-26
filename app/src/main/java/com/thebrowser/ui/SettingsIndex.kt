@@ -32,6 +32,7 @@ private val INDEX = listOf(
     SettingEntry("Keyboard shortcuts", "keyboard keys hotkeys ctrl reference", ManageSection.TabsDevices),
     SettingEntry("Trackpad gestures", "trackpad mouse swipe", ManageSection.TabsDevices),
     SettingEntry("Site search shortcuts", "yt keyword custom search double space", ManageSection.TabsDevices),
+    SettingEntry("Mini Player", "player video audio controls floating popup turn off disable", ManageSection.TabsDevices),
     SettingEntry("Playback speed", "video audio speed media", ManageSection.TabsDevices),
     SettingEntry("Reader font, justified text and Night theme", "reader mono serif justify night black", ManageSection.TabsDevices),
     SettingEntry("Telemetry", "telemetry crash usage performance privacy data", ManageSection.Privacy),
