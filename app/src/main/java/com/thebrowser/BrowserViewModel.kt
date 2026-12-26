@@ -43,6 +43,7 @@ import com.thebrowser.core.features.Order
 import com.thebrowser.core.features.Watch
 import android.os.SystemClock
 import com.thebrowser.core.features.Telemetry
+import com.thebrowser.core.features.AppLinks
 import com.thebrowser.core.reader.Reader
 import com.thebrowser.core.reader.ReaderArticle
 import com.thebrowser.core.shield.*
@@ -830,6 +831,16 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             // Drawing a complex WebView synchronously here can stall the UI just as scrolling begins.
         }
         override fun onOpenInNewTab(url: String) = openLink(url)
+        override fun onAppLink(url: String): Boolean {
+            if (tabOf(tabId)?.isPrivate != false) return false // private browsing never hands a link to another app by itself
+            val f = state.value.settings.features
+            return when (AppLinks.effective(f.appLinks, f.appLinkOverrides, AirTrafficControl.hostOf(url).orEmpty())) {
+                AppLinks.Decision.StayInBrowser -> false
+                AppLinks.Decision.OpenInApp -> AppLinkOpener.open(app, url)
+                AppLinks.Decision.Ask -> AppLinkOpener.appFor(app, url)?.let { appLinkPrompt = AppLinkPrompt(tabId, url, it); true } ?: false
+            }
+        }
+
         override fun onOpenExternal(url: String) {
             val scheme = Uri.parse(url).scheme?.lowercase()
             val category = when (scheme) { "geo", "google.navigation" -> "navigation"; else -> null }
@@ -1527,6 +1538,16 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
                 reader = a
             }
         }
+    }
+
+    // ---- links another app can open ----
+    data class AppLinkPrompt(val tabId: String, val url: String, val appName: String)
+    var appLinkPrompt by mutableStateOf<AppLinkPrompt?>(null)
+
+    fun answerAppLink(openApp: Boolean) {
+        val p = appLinkPrompt ?: return
+        appLinkPrompt = null
+        if (!openApp || !AppLinkOpener.open(app, p.url)) sessions[p.tabId]?.load(p.url)
     }
 
     // ---- shared bookmark folders ----

@@ -74,7 +74,7 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
             SettingSwitch("Left-handed mode", "Mirrors the main controls to the left side.", f.leftHanded, { v -> upd { it.copy(leftHanded = v) } })
             SettingSwitch("Desktop layout when unfolded", "On a foldable that is open flat and wide enough, use the desktop layout.", f.desktopLayoutWhenUnfolded, { v -> upd { it.copy(desktopLayoutWhenUnfolded = v) } })
             SettingSwitch("Keyboard shortcuts", "Ctrl-based shortcuts with a hardware keyboard.", f.keyboardShortcuts, { v -> upd { it.copy(keyboardShortcuts = v) } })
-            SettingSwitch("Trackpad gestures", "Two-finger scrolling and swipes with a trackpad or mouse.", f.trackpadGestures, { v -> upd { it.copy(trackpadGestures = v) } })
+            SettingSwitch("Trackpad gestures", "Swipe sideways with two fingers on a trackpad to go back or forward. Scrolling always works.", f.trackpadGestures, { v -> upd { it.copy(trackpadGestures = v) } })
             TextButton({ vm.shortcutsOpen = true }) { Text("Show keyboard shortcuts") }
         } }
         item { SettingCard("Site shortcuts", "Type a keyword to open a website, or a keyword, a space and your search: \"yt cats\" searches YouTube. To make a searching shortcut, put %s where the search words go.") {

@@ -173,7 +173,16 @@ internal class ChromiumSession(
                 if (request.isForMainFrame && scheme in setOf("geo", "google.navigation", "tel", "mailto", "sms")) listener.onOpenExternal(url)
                 return true
             }
-            return handle(decide(url))
+            val decision = decide(url)
+            // Only real taps that leave the current site: redirects, scripts and moving around one site stay in the page.
+            if (decision !is Decision.Stop && request.isForMainFrame && request.hasGesture() && !request.isRedirect && scheme in setOf("http", "https")) {
+                val from = view.url?.let { hostOf(it) }; val to = hostOf(url)
+                if (from != null && to != null && from != to && Registrable.isThirdParty(to, from)) {
+                    val target = (decision as? Decision.Rewrite)?.url ?: url
+                    if (listener.onAppLink(target)) return true
+                }
+            }
+            return handle(decision)
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {

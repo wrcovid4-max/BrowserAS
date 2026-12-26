@@ -20,6 +20,9 @@ interface EngineListener {
     fun onPageFinished(url: String, title: String)
     fun onOpenInNewTab(url: String)
     fun onOpenExternal(url: String) {}
+
+    /** The person tapped a link to another website. Return true if it is being dealt with outside the page (another app, or a question). */
+    fun onAppLink(url: String): Boolean = false
     fun onDownload(url: String, userAgent: String, contentDisposition: String?, mimeType: String?)
 
     /** kinds: "camera", "microphone", "location". Call [decide] exactly once. */

@@ -106,3 +106,13 @@ fun FolderImportDialog(vm: BrowserViewModel) {
         confirmButton = { TextButton({ vm.addSharedFolder() }) { Text("Add") } },
         dismissButton = { TextButton({ vm.folderImport = null }) { Text("Cancel") } })
 }
+
+/** "Links" set to Ask: the tapped link could open in an installed app. */
+@Composable
+fun AppLinkDialog(vm: BrowserViewModel) {
+    val p = vm.appLinkPrompt ?: return
+    AlertDialog(onDismissRequest = { vm.appLinkPrompt = null }, title = { Text("Open in ${p.appName}?") },
+        text = { Text(p.url, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+        confirmButton = { TextButton({ vm.answerAppLink(true) }) { Text("Open app") } },
+        dismissButton = { TextButton({ vm.answerAppLink(false) }) { Text("Stay in Hydrogen") } })
+}

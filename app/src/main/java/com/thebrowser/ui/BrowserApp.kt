@@ -183,6 +183,7 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         vm.manage?.let { if (it == ManageSection.Recap) RecapCenter(vm) else ManagePanel(vm, it) }
         if (vm.ordersOpen) OrdersScreen(vm)
         TrackOrderDialog(vm)
+        AppLinkDialog(vm)
         FolderImportDialog(vm)
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
@@ -557,7 +558,34 @@ private fun WebHost(vm: BrowserViewModel, tab: Tab) {
                     override fun onScale(d: android.view.ScaleGestureDetector): Boolean { pinchTotal *= d.scaleFactor; return false }
                     override fun onScaleEnd(d: android.view.ScaleGestureDetector) { if (pinchTotal < 0.7f) vm.summarisePageNow(); pinchTotal = 1f }
                 })
+                // Trackpad swipes go back and forward, but only once the page itself can't scroll that way.
+                val swipe = com.thebrowser.core.features.SwipeNav(4f)
+                val fingerSwipe = com.thebrowser.core.features.SwipeNav(session.view.resources.displayMetrics.density * 90f)
+                fun navigateBySwipe(go: com.thebrowser.core.features.SwipeNav.Go?) {
+                    if (go == com.thebrowser.core.features.SwipeNav.Go.Back && session.canGoBack) session.goBack()
+                    if (go == com.thebrowser.core.features.SwipeNav.Go.Forward && session.canGoForward) session.goForward()
+                }
+                session.view.setOnGenericMotionListener { view, event ->
+                    if (event.actionMasked == android.view.MotionEvent.ACTION_SCROLL && vm.state.value.settings.features.trackpadGestures) {
+                        val h = event.getAxisValue(android.view.MotionEvent.AXIS_HSCROLL)
+                        val v = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)
+                        if (abs(h) > abs(v) && !view.canScrollHorizontally(if (h < 0) -1 else 1)) navigateBySwipe(swipe.add(h, event.eventTime))
+                    }
+                    false
+                }
+                var lastX = 0f
+                var lastY = 0f
                 session.view.setOnTouchListener { view, event ->
+                    // Android 14 and later report a two-finger trackpad swipe as a touch marked as such.
+                    if (android.os.Build.VERSION.SDK_INT >= 34 && event.classification == android.view.MotionEvent.CLASSIFICATION_TWO_FINGER_SWIPE &&
+                        vm.state.value.settings.features.trackpadGestures) {
+                        if (event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+                            val dx = event.x - lastX
+                            if (abs(dx) > abs(event.y - lastY) && !view.canScrollHorizontally(if (dx > 0) -1 else 1)) navigateBySwipe(fingerSwipe.add(-dx, event.eventTime))
+                        }
+                        lastX = event.x
+                        lastY = event.y
+                    }
                     if (vm.state.value.settings.summaryGesture == "pinch") pinch.onTouchEvent(event)
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {

@@ -102,3 +102,14 @@ class TelemetryTests {
         org.junit.Assert.assertEquals("IllegalStateException at ui.PageMenuKt.run", t.crashSignature(report))
     }
 }
+
+class SwipeNavTests {
+    @Test fun oneSwipeNavigatesOnce() {
+        val s = com.thebrowser.core.features.SwipeNav(4f)
+        val go = com.thebrowser.core.features.SwipeNav.Go.Back
+        org.junit.Assert.assertNull(s.add(-2f, 1000))
+        org.junit.Assert.assertEquals(go, s.add(-3f, 1050))
+        org.junit.Assert.assertNull(s.add(-9f, 1100))
+        org.junit.Assert.assertEquals(com.thebrowser.core.features.SwipeNav.Go.Forward, s.add(5f, 2000))
+    }
+}
