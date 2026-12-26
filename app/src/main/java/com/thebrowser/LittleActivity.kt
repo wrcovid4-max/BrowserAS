@@ -32,7 +32,7 @@ import com.thebrowser.core.shield.ShieldEventKind
 
 /**
  * Little-Arc-style lightweight window: one page, no tabs or sidebar, its own task so it can float
- * in multi-window / freeform / desktop modes. Uses the default Profile. "Open in TheBrowser"
+ * in multi-window / freeform / desktop modes. Uses the default Profile. "Open in Hydrogen"
  * hands the page to the full browser.
  */
 class LittleActivity : ComponentActivity() {
@@ -85,7 +85,7 @@ class LittleActivity : ComponentActivity() {
                             TextButton({
                                 startActivity(Intent(this@LittleActivity, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(url)))
                                 finish()
-                            }) { Text("Open in TheBrowser") }
+                            }) { Text("Open in Hydrogen") }
                         }
                         if (progress in 1..99) PageLoadBar(progress / 100f, color = com.thebrowser.ui.progressBarColorOf(loadedSettings.progressBarColor))
                         block?.let { b ->

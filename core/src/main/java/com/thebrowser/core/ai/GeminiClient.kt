@@ -156,7 +156,7 @@ class GeminiClient(
         const val DEFAULT_BASE = "https://generativelanguage.googleapis.com"
 
         const val SYSTEM_PROMPT =
-            "You are Gemini inside TheBrowser, a web browser. Be accurate and concise. " +
+            "You are Gemini inside Hydrogen, a web browser. Be accurate and concise. " +
                 "Only use page content the user attached to this message; if none is attached, say so " +
                 "rather than guessing what the page says."
 

@@ -1729,7 +1729,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         val payload = Sync.fromJson(json)
         update { Sync.merge(it, payload) }
         "Merged: ${payload.bookmarks.size} bookmarks, ${payload.spaces.size} Spaces, ${payload.rules.size} rules."
-    }.getOrElse { "Couldn't read that file (wrong passphrase or not a TheBrowser sync file)." }
+    }.getOrElse { "Couldn't read that file (wrong passphrase or not a Hydrogen sync file)." }
 
     // ---- Gemini: nothing leaves the device until the user confirms ----
     private suspend fun evalString(tabId: String, js: String): String? = suspendCancellableCoroutine { cont ->

@@ -170,7 +170,7 @@ private fun BookmarksSection(vm: BrowserViewModel) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ importer.launch(arrayOf("text/html", "*/*")) }) { Text("Import (HTML)") }
-        OutlinedButton({ exporter.launch("thebrowser-bookmarks.html") }) { Text("Export (HTML)") }
+        OutlinedButton({ exporter.launch("hydrogen-bookmarks.html") }) { Text("Export (HTML)") }
     }
     var shareMenu by remember { mutableStateOf(false) }
     var addFolder by remember { mutableStateOf(false) }
@@ -339,7 +339,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.appearanceExtraItems
 
 @Composable
 private fun AboutSection(vm: BrowserViewModel) {
-    Text("TheBrowser 0.2.0", fontSize = 18.sp)
+    Text("Hydrogen 0.2.0", fontSize = 18.sp)
     Text("Active engine: ${vm.engine.displayName}", Modifier.padding(top = 6.dp))
     EngineSwitch(vm)
     Text(if (vm.engine.supportsIsolatedProfiles) "Separate profiles: supported" else "Separate Profiles: not available with this browser engine", fontSize = 13.sp)
@@ -528,7 +528,7 @@ private fun SyncSection(vm: BrowserViewModel) {
     InfoNote(title = "What is not included", body = "Passwords, cookies, logins and your Gemini key are never included.")
     OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Password for the file (optional, locks the file)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Button({ exporter.launch("thebrowser-sync.json") }) { Text("Export sync file") }
+        Button({ exporter.launch("hydrogen-sync.json") }) { Text("Export sync file") }
         OutlinedButton({ importer.launch(arrayOf("application/json", "*/*")) }) { Text("Import & merge") }
     }
     // One-tap sync: pick a file inside a folder you already sync, then press Sync now on each device.
@@ -542,7 +542,7 @@ private fun SyncSection(vm: BrowserViewModel) {
     Label("Sync now")
     InfoNote(title = "Sync now", body = "Choose one file inside a folder that your other devices already share (Google Drive, Dropbox, Syncthing). Sync now reads that file, merges it into this browser, and writes the result back. Press it on each device whenever you want them to match. This is not live syncing and there is no Hydrogen server or account.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        OutlinedButton({ pickNew.launch("thebrowser-sync.json") }) { Text("Create sync file") }
+        OutlinedButton({ pickNew.launch("hydrogen-sync.json") }) { Text("Create sync file") }
         OutlinedButton({ pickOld.launch(arrayOf("application/json", "*/*")) }) { Text("Use existing file") }
         Button({ status = vm.syncNow(scope, pass) }, enabled = st.settings.syncFileUri != null) { Text("Sync now") }
     }

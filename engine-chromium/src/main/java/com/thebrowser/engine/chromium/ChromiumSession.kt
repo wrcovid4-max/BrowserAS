@@ -233,7 +233,7 @@ internal class ChromiumSession(
             val strict = shield.httpsMode == "strict"
             webView.post { listener.onSecurityBlock(SecurityBlock(
                 "https_only", httpUrl, host, "This site doesn't support a secure connection",
-                if (strict) "Strict HTTPS mode is on, so TheBrowser will not open this site over an unencrypted connection."
+                if (strict) "Strict HTTPS mode is on, so Hydrogen will not open this site over an unencrypted connection."
                 else "HTTPS-First tried a secure connection and it failed. Opening the site over HTTP would let others on the network read or change what you send and receive.",
                 listOf("Tried: ${request.url}", "Error: ${error.description}"),
                 proceed = if (strict) null else ({ httpAllowed += host; webView.loadUrl(httpUrl) }),
@@ -258,7 +258,7 @@ internal class ChromiumSession(
             val strict = shield.httpsMode == "strict"
             webView.post { listener.onSecurityBlock(SecurityBlock(
                 "cert", error.url, host, "Your connection is not private",
-                "Attackers might be trying to steal your information from $host (for example passwords, messages or cards). TheBrowser stopped the page because its certificate can't be trusted.",
+                "Attackers might be trying to steal your information from $host (for example passwords, messages or cards). Hydrogen stopped the page because its certificate can't be trusted.",
                 listOf(reason, "Issued to: ${cert?.issuedTo?.dName}", "Issued by: ${cert?.issuedBy?.dName}", "Valid: ${cert?.validNotBefore} → ${cert?.validNotAfter}"),
                 proceed = if (strict) null else ({ handler.proceed() }),
                 back = { handler.cancel() },

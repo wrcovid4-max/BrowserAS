@@ -497,7 +497,7 @@ fun SavePasswordDialog(vm: BrowserViewModel, p: com.thebrowser.SavePrompt) {
 fun DownloadWarningDialog(vm: BrowserViewModel, w: com.thebrowser.DownloadWarning) {
     AlertDialog(
         onDismissRequest = { vm.downloadWarning = null }, title = { Text("This download may be risky") },
-        text = { Column { Text(w.fileName, fontSize = 14.sp); w.findings.forEach { Text("• $it", fontSize = 13.sp) }; Text("TheBrowser can't scan the file's contents. Only continue if you trust the site.", fontSize = 12.sp) } },
+        text = { Column { Text(w.fileName, fontSize = 14.sp); w.findings.forEach { Text("• $it", fontSize = 13.sp) }; Text("Hydrogen can't scan the file's contents. Only continue if you trust the site.", fontSize = 12.sp) } },
         confirmButton = { TextButton({ vm.downloadWarning = null; w.proceed() }) { Text("Download anyway") } },
         dismissButton = { TextButton({ vm.downloadWarning = null }) { Text("Cancel") } },
     )
@@ -643,7 +643,7 @@ fun PasswordsSection(vm: BrowserViewModel) {
     OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Password for the file (optional; needed again to open it)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         OutlinedButton({ importer.launch(arrayOf("text/csv", "text/comma-separated-values", "*/*")) }) { Text("Import") }
-        OutlinedButton({ exporter.launch("thebrowser-passwords.csv") }) { Text("Export") }
+        OutlinedButton({ exporter.launch("hydrogen-passwords.csv") }) { Text("Export") }
     }
     InfoNote(title = "Export safety", body = "Without a passphrase an export is plain text. Passkeys can't be exported by an app.")
 

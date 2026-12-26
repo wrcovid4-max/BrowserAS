@@ -178,7 +178,7 @@ function __tbRun(){
  try{var css=${js(css)};if(css){var s=document.createElement('style');s.textContent=css;(document.head||document.documentElement).appendChild(s);}}catch(e){}
  try{
 $bodies
- }catch(e){console.error('[TheBrowser extension ${info.name.replace("'", "")}]',e)}
+ }catch(e){console.error('[Hydrogen extension ${info.name.replace("'", "")}]',e)}
 }
 $run
 }catch(e){}
