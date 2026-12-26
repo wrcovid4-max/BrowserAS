@@ -104,6 +104,7 @@ internal fun menuGroups(
         add(MenuItemSpec("Write with AI", hasPage, if (hasPage) null else "Open a website first.") { vm.openWriting() })
         add(MenuItemSpec("Add to home screen as app", hasPage, if (hasPage) null else "Open a website first.") { vm.pinWebApp() })
         add(MenuItemSpec("Split view", wide, if (wide) "Long-press a tab in the sidebar and choose Open in split." else "Split view needs a wider screen, like an unfolded phone or a tablet.") { vm.message = if (wide) "Long-press a tab in the sidebar → Open in split." else "Split view needs a wider screen." })
+        add(MenuItemSpec("Watch price & stock", hasPage, if (hasPage) null else "Open a product page first.") { vm.watchCurrentPage() })
         add(MenuItemSpec("Open PDF") { pdfOpen() })
     }
     val tabs = buildList {
@@ -117,6 +118,7 @@ internal fun menuGroups(
         add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
         add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
         add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
+        add(MenuItemSpec("Track Your Order") { vm.ordersOpen = true })
         add(MenuItemSpec("Hydrogen Recap") { vm.manage = ManageSection.Recap })
         add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
         add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
@@ -191,6 +193,8 @@ private fun menuInfo(label: String): String = when {
     label == "Lock private tabs" -> "Locks your private tabs behind your phone's screen lock so nobody else can open them."
     label == "Reopen closed tab" -> "Brings back the tab you closed most recently."
     label == "Hydrogen Recap" -> "Your time spent, websites visited, searches, weekly and yearly recaps, and achievements. All of it stays on this phone."
+    label == "Track Your Order" -> "Orders you chose to save, and products you're watching for price drops and stock."
+    label == "Watch price & stock" -> "Tells you when this product gets cheaper or comes back in stock."
     label == "Downloads" -> "Shows files you downloaded and lets you open, share or delete them."
     label == "Ask Helium" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
     label.startsWith("Security") -> "Shows what Hydrogen blocked, checks your security settings and lets you change how strongly you are protected."

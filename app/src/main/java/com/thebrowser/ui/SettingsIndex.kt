@@ -34,6 +34,7 @@ private val INDEX = listOf(
     SettingEntry("Site search shortcuts", "yt keyword custom search double space", ManageSection.TabsDevices),
     SettingEntry("Playback speed", "video audio speed media", ManageSection.TabsDevices),
     SettingEntry("Reader font, justified text and Night theme", "reader mono serif justify night black", ManageSection.TabsDevices),
+    SettingEntry("Auto VPN", "vpn wireguard openvpn connect", ManageSection.Privacy),
     SettingEntry("Open articles in Reader view (auto-reader)", "auto reader article clean automatic", ManageSection.Browsing),
     SettingEntry("Block cookie banners", "cookies consent banners scripts blocking", ManageSection.TabsDevices),
     SettingEntry("Open links in apps", "app links open in app share receive links", ManageSection.TabsDevices),

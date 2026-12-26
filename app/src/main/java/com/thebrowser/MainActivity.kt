@@ -51,6 +51,8 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         vm.recapNotifyCheck()
+        val f = vm.state.value.settings.features
+        VpnAutoConnect.connect(this, f.vpnMode, f.vpnName, f.vpnApp)?.let { vm.message = it }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -73,6 +75,7 @@ class MainActivity : FragmentActivity() {
         i ?: return
         if (i.getBooleanExtra(EXTRA_STANDALONE, false)) vm.standalone = true
         i.getStringExtra("recap")?.let { vm.recapJump = it; vm.manage = ManageSection.Recap } // from a recap notification
+        if (i.getBooleanExtra("shopping", false)) vm.ordersOpen = true // from a price alert
         when (i.action) {
             Intent.ACTION_VIEW -> vm.handleExternalIntent(i.dataString)
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::handleSharedText)

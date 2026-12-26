@@ -65,7 +65,11 @@ data class FeatureSettings(
     val readerFont: String = "default",            // default | serif | mono
     val readerJustify: Boolean = false,
     val autoReader: Boolean = false,               // open articles in Reader view by itself
-    val recapMenuAdded: Boolean = false,           // one-time: "Hydrogen Recap" added to a customised menu
+    val recapMenuAdded: Boolean = false,
+    val shoppingMenuAdded: Boolean = false,        // one-time: order tracking and price watch added to a customised menu
+    val vpnMode: String = "off",                   // off | wireguard | openvpn | app
+    val vpnName: String = "",                      // tunnel or profile name in that VPN app
+    val vpnApp: String = "",                       // package of another VPN app to open           // one-time: "Hydrogen Recap" added to a customised menu
     val playbackSpeed: Float = 1f,
     val miniPlayer: Boolean = true,                // controls for the video/audio playing on the current page
     // app & ecosystem

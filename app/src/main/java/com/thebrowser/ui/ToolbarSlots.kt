@@ -45,7 +45,7 @@ private val glyphs = mapOf(
     "clip_to_research_note" to "📎", "print_page" to "🖨", "share_link" to "↗", "open_in_small_window" to "🪟", "organize_tabs_by_topic" to "🗂",
     "write_with_ai" to "✍", "send_page_to_another_device" to "📤", "view_archived_copy" to "🕰", "add_to_home_screen_as_app" to "📲",
     "split_view" to "◫", "open_pdf" to "📄", "new_private_window" to "🕶", "lock_private_tabs" to "🔒", "reopen_closed_tab" to "↩",
-    "downloads" to "⬇", "ask_gemini" to "✦", "favourite" to "♥", "security_privacy_centre" to "🛡", "settings" to "⚙", "customize_toolbar" to "🧰", "hydrogen_recap" to "🏆",
+    "downloads" to "⬇", "ask_gemini" to "✦", "favourite" to "♥", "security_privacy_centre" to "🛡", "settings" to "⚙", "customize_toolbar" to "🧰", "hydrogen_recap" to "🏆", "watch_price_stock" to "🔔", "track_your_order" to "📦",
 )
 
 internal class ToolbarCmd(val id: String, val label: String, val enabled: Boolean, val onClick: () -> Unit)

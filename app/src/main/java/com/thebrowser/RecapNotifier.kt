@@ -77,5 +77,5 @@ class RecapAlarmReceiver : BroadcastReceiver() {
 
 /** Alarms are cleared by a reboot, so put the daily check back. */
 class RecapBootReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) { if (intent.action == Intent.ACTION_BOOT_COMPLETED) RecapNotifier.schedule(ctx.applicationContext) }
+    override fun onReceive(ctx: Context, intent: Intent) { if (intent.action == Intent.ACTION_BOOT_COMPLETED) { RecapNotifier.schedule(ctx.applicationContext); PriceWatcher.schedule(ctx.applicationContext) } }
 }

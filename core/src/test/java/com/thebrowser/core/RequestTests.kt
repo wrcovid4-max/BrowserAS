@@ -60,3 +60,32 @@ class RecapAndReaderTests {
         org.junit.Assert.assertFalse(r.worthAutoOpening("https://news.com/story/1", article.copy(text = "short")))
     }
 }
+
+class SharingAndShoppingTests {
+    @Test fun sharedFolderRoundTripKeepsOnlyWebLinks() {
+        val f = com.thebrowser.core.features.SharedFolder
+        val text = f.encode("Trips", listOf("Maps" to "https://maps.example/x", "Bad" to "javascript:alert(1)"))
+        org.junit.Assert.assertEquals("Trips" to listOf("Maps" to "https://maps.example/x"), f.parse(text))
+        org.junit.Assert.assertNull(f.parse("hello"))
+    }
+
+    @Test fun readsOffersAndAlertsOnDropsAndRestock() {
+        val s = com.thebrowser.core.features.Shopping
+        val html = """<script type="application/ld+json">{"@type":"Product","offers":{"@type":"Offer","price":"1,200.00","priceCurrency":"PKR","availability":"https://schema.org/OutOfStock"}}</script>"""
+        val o = s.offerFromHtml(html)
+        org.junit.Assert.assertEquals(1200.0, o.price!!, 0.001)
+        org.junit.Assert.assertEquals(false, o.inStock)
+        val w = com.thebrowser.core.features.Watch("1", "Kettle", "https://x", price = 1500.0, currency = "PKR", inStock = true)
+        org.junit.Assert.assertTrue(s.alert(w, o.copy(inStock = true))!!.startsWith("Price dropped"))
+        org.junit.Assert.assertTrue(s.alert(w.copy(inStock = false), o.copy(inStock = true))!!.startsWith("Back in stock"))
+        org.junit.Assert.assertNull(s.alert(w, o))
+        org.junit.Assert.assertEquals(9.5, s.offerFromAnswer("```json\n{\"price\": 9.5, \"in_stock\": null}\n```").price!!, 0.001)
+    }
+
+    @Test fun spotsOrderConfirmationsButNotArticles() {
+        val s = com.thebrowser.core.features.Shopping
+        org.junit.Assert.assertTrue(s.isOrderConfirmation("https://shop.pk/checkout/success", "Thank you", "Thank you for your order. Order number: PK-88231"))
+        org.junit.Assert.assertFalse(s.isOrderConfirmation("https://blog.com/post", "Post", "thank you for your order"))
+        org.junit.Assert.assertEquals("PK-88231", s.orderNumber("Order number: PK-88231"))
+    }
+}

@@ -172,6 +172,25 @@ private fun BookmarksSection(vm: BrowserViewModel) {
         OutlinedButton({ importer.launch(arrayOf("text/html", "*/*")) }) { Text("Import (HTML)") }
         OutlinedButton({ exporter.launch("thebrowser-bookmarks.html") }) { Text("Export (HTML)") }
     }
+    var shareMenu by remember { mutableStateOf(false) }
+    var addFolder by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val folders = state.bookmarks.filter { it.profileId == pid && it.folder.isNotBlank() }.map { it.folder }.distinct().sorted()
+        Box {
+            OutlinedButton({ if (folders.isEmpty()) vm.message = "Put some bookmarks in a folder first: tap \"No folder\" beside a bookmark." else shareMenu = true }) { Text("Share a folder") }
+            DropdownMenu(shareMenu, { shareMenu = false }) {
+                folders.forEach { name -> DropdownMenuItem(text = { Text(name) }, onClick = { shareMenu = false; vm.shareFolder(name) }) }
+            }
+        }
+        OutlinedButton({ addFolder = true }) { Text("Add shared folder") }
+    }
+    if (addFolder) {
+        var pasted by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { addFolder = false }, title = { Text("Add shared folder") },
+            text = { OutlinedTextField(pasted, { pasted = it }, Modifier.fillMaxWidth(), label = { Text("Paste what you were sent") }, maxLines = 6) },
+            confirmButton = { TextButton({ addFolder = false; vm.offerSharedFolder(pasted) }) { Text("Next") } },
+            dismissButton = { TextButton({ addFolder = false }) { Text("Cancel") } })
+    }
     OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Search bookmarks") }, singleLine = true)
     val list = state.bookmarks.filter { it.profileId == pid && (q.isBlank() || it.title.contains(q, true) || it.url.contains(q, true)) }
     LazyColumn(Modifier.padding(top = 8.dp)) {
@@ -231,6 +250,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
             }
             InfoNote(title = "Private tabs", body = "Private tabs are erased when you close the last one. They don't save history, cookies, site data or passwords. They don't hide what you do from websites, your Wi-Fi or your internet provider.")
         }
+        item { AutoVpnCard(vm) }
         item { Label("Secure DNS") }
         item {
             InfoNote(title = "Private DNS", body = "Private DNS hides which websites you look up from other people on the network. Hydrogen follows the Private DNS setting of your phone. You can change it in your phone's network settings, and the Security Check tells you if it is on.")

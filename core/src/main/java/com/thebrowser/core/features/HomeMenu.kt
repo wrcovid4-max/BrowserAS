@@ -10,7 +10,7 @@ object HomeMenu {
         "find_in_page", "hide_distracting_items", "show_hidden", "reader_view", "share_link", "send_page_to_another_device", "print_page",
         "save_for_offline_reading", "clip_to_research_note", "view_archived_copy", "open_in_small_window", "write_with_ai",
         "add_to_home_screen_as_app", "split_view", "open_pdf", "organize_tabs_by_topic", "new_private_window", "lock_private_tabs",
-        "reopen_closed_tab", "ask_hydrogen", "favourite", "downloads", "security_privacy_centre", "hydrogen_recap", "customize_toolbar", "settings",
+        "reopen_closed_tab", "ask_hydrogen", "favourite", "downloads", "security_privacy_centre", "hydrogen_recap", "watch_price_stock", "track_your_order", "customize_toolbar", "settings",
     )
     /** Added with customisation. They start under Available. */
     val added = listOf("notes", "appearance_settings", "archives", "privacy_settings", "daily_hydrogen")

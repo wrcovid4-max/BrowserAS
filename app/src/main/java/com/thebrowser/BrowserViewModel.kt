@@ -35,6 +35,12 @@ import com.thebrowser.core.page.TabMemoryJs
 import com.thebrowser.core.model.*
 import com.thebrowser.core.ext.MatchPattern
 import com.thebrowser.core.features.HomeMenu
+import android.os.Build
+import org.json.JSONObject
+import com.thebrowser.core.features.SharedFolder
+import com.thebrowser.core.features.Shopping
+import com.thebrowser.core.features.Order
+import com.thebrowser.core.features.Watch
 import com.thebrowser.core.reader.Reader
 import com.thebrowser.core.reader.ReaderArticle
 import com.thebrowser.core.shield.*
@@ -427,6 +433,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { filterManager.rebuild(_state.value.settings.shield.lists) }
         autoUpdateLists()
         archiveStaleTabs()
+        ShoppingStore.load(app); PriceWatcher.schedule(app); checkPrices(force = false)
+        if (!state.value.settings.features.shoppingMenuAdded) updateFeatures { f ->
+            f.copy(shoppingMenuAdded = true, homeMenuIncluded = f.homeMenuIncluded?.let { HomeMenu.add(HomeMenu.add(it, "watch_price_stock"), "track_your_order") })
+        }
         if (!state.value.settings.features.recapMenuAdded) updateFeatures { f ->
             f.copy(recapMenuAdded = true, homeMenuIncluded = f.homeMenuIncluded?.let { HomeMenu.add(it, "hydrogen_recap") })
         }
@@ -805,6 +815,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             addHistory(tabId, url, title)
             recapVisit(tabId, url)
             maybeAutoReader(tabId, url)
+            maybeDetectOrder(tabId, url)
             applySiteAppearance(tabId, url)
             state.value.tabs.firstOrNull { it.id == tabId }?.let { sessions[tabId]?.updateShield(shieldConfigFor(it)) } // per-site blocking follows the page
             finishUnblockedReload(tabId)
@@ -1281,6 +1292,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun handleSharedText(text: String) {
         val t = text.trim()
         if (t.startsWith("HYDROGEN-GROUP:")) { groupImport = t; return }
+        if (t.startsWith(SharedFolder.HEADER)) { offerSharedFolder(t); return }
         if (t.isNotEmpty()) navigate(t, inNewTab = true)
     }
 
@@ -1512,6 +1524,93 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
             }
         }
     }
+
+    // ---- shared bookmark folders ----
+    var folderImport by mutableStateOf<Pair<String, List<Pair<String, String>>>?>(null)
+
+    fun shareFolder(name: String) {
+        val pid = state.value.activeSpace.profileId
+        val items = state.value.bookmarks.filter { it.profileId == pid && it.folder == name }.map { it.title to it.url }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, SharedFolder.encode(name, items))
+        app.startActivity(Intent.createChooser(send, "Share folder").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun offerSharedFolder(text: String) {
+        folderImport = SharedFolder.parse(text)
+        if (folderImport == null) message = "That isn't a Hydrogen shared folder."
+    }
+
+    fun addSharedFolder() {
+        val (name, items) = folderImport ?: return
+        folderImport = null
+        val pid = state.value.activeSpace.profileId
+        val have = state.value.bookmarks.filter { it.profileId == pid }.map { it.url }.toSet()
+        val fresh = items.filter { it.second !in have }.map { (title, url) -> Bookmark(newId(), pid, url, title, folder = name) }
+        update { it.copy(bookmarks = it.bookmarks + fresh) }
+        message = "Added ${fresh.size} links to \"$name\"." + if (fresh.size < items.size) " The rest were already bookmarked." else ""
+    }
+
+    // ---- order tracking and price watches ----
+    var ordersOpen by mutableStateOf(false)
+    var orderPrompt by mutableStateOf<Order?>(null)
+
+    fun setOrderTracking(on: Boolean) = ShoppingStore.change(app) { it.copy(trackOrders = on) }
+    fun removeOrder(id: String) = ShoppingStore.change(app) { d -> d.copy(orders = d.orders.filter { it.id != id }) }
+    fun removeWatch(id: String) { ShoppingStore.change(app) { d -> d.copy(watches = d.watches.filter { it.id != id }) }; PriceWatcher.schedule(app) }
+
+    private fun pageReply(raw: String?): JSONObject? = runCatching { JSONObject(Reader.pageText(raw, 1_000_000)) }.getOrNull()
+
+    private fun maybeDetectOrder(tabId: String, url: String) {
+        val data = ShoppingStore.load(app)
+        if (!data.trackOrders || tabId != state.value.activeTabId || tabOf(tabId)?.isPrivate != false) return
+        if (!Shopping.mightBeOrderPage(url) || url in data.asked) return
+        viewModelScope.launch {
+            delay(1500) // confirmation pages often fill in after loading
+            sessions[tabId]?.evaluate("JSON.stringify({t:document.title,x:(document.body&&document.body.innerText||'').slice(0,5000)})") { raw ->
+                val page = pageReply(raw) ?: return@evaluate
+                if (!Shopping.isOrderConfirmation(url, page.optString("t"), page.optString("x")) || url in ShoppingStore.data.value.asked) return@evaluate
+                ShoppingStore.change(app) { it.copy(asked = (it.asked + url).takeLast(200)) }
+                orderPrompt = Order(newId(), page.optString("t").ifBlank { "Order" }, AirTrafficControl.hostOf(url).orEmpty(), url, Shopping.orderNumber(page.optString("x")), now())
+            }
+        }
+    }
+
+    fun trackOrder() {
+        val o = orderPrompt ?: return
+        orderPrompt = null
+        ShoppingStore.change(app) { it.copy(orders = listOf(o) + it.orders) }
+        message = "Order saved under Track Your Order."
+    }
+
+    fun addOrderFromPage() {
+        val tab = state.value.activeTab?.takeIf { it.url.startsWith("http") && !it.isPrivate } ?: run { message = "Open the order page in a normal tab first."; return }
+        orderPrompt = Order(newId(), tab.title.ifBlank { "Order" }, AirTrafficControl.hostOf(tab.url).orEmpty(), tab.url, "", now())
+    }
+
+    fun watchCurrentPage() {
+        val tab = state.value.activeTab?.takeIf { it.url.startsWith("http") && !it.isPrivate } ?: run { message = "Open a product page in a normal tab first."; return }
+        if (ShoppingStore.load(app).watches.any { it.url == tab.url }) { message = "You're already watching this page."; return }
+        val session = activeSession() ?: return
+        if (Build.VERSION.SDK_INT >= 33) runtimePermissionLauncher?.invoke(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) {}
+        val js = "JSON.stringify({h:Array.from(document.querySelectorAll('script[type=\"application/ld+json\"],meta')).map(function(e){return e.outerHTML}).join(''),x:(document.body&&document.body.innerText||'').slice(0,12000)})"
+        session.evaluate(js) { raw ->
+            val page = pageReply(raw) ?: run { message = "Couldn't read this page."; return@evaluate }
+            viewModelScope.launch {
+                message = "Reading the price…"
+                val title = tab.title.ifBlank { tab.url }
+                val offer = withContext(Dispatchers.IO) {
+                    Shopping.offerFromHtml(page.optString("h")).takeIf { !it.isEmpty } ?: PriceWatcher.askAi(app, title, page.optString("x"))
+                }
+                val watch = Shopping.updated(Watch(newId(), title, tab.url), offer, now())
+                ShoppingStore.change(app) { it.copy(watches = listOf(watch) + it.watches) }
+                PriceWatcher.schedule(app)
+                message = if (offer.isEmpty) "Watching, but no price or stock could be read yet." else "Watching. You'll be told if it gets cheaper or comes back in stock."
+            }
+        }
+    }
+
+    private fun checkPrices(force: Boolean) { viewModelScope.launch(Dispatchers.IO) { PriceWatcher.check(app, force) } }
+    fun checkPricesNow() { message = "Checking prices…"; checkPrices(force = true) }
 
     /** Saves the readable article so it opens without a connection (images still need the network). */
     fun saveOffline() {

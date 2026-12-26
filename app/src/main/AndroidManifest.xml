@@ -18,7 +18,13 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Lets "Auto VPN" ask the WireGuard app to connect. Asked for only if you choose WireGuard. -->
+    <uses-permission android:name="com.wireguard.android.permission.CONTROL_TUNNELS" />
+
     <queries>
+        <package android:name="com.wireguard.android" />
+        <package android:name="de.blinkt.openvpn" />
+        <intent><action android:name="android.net.VpnService" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="audio/*" /></intent>
@@ -120,6 +126,7 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_actions_info" />
         </receiver>
+        <receiver android:name=".PriceAlarmReceiver" android:exported="false" />
         <receiver android:name=".RecapAlarmReceiver" android:exported="false" />
         <receiver android:name=".RecapBootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>

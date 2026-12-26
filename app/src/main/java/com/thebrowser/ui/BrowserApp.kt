@@ -181,6 +181,9 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         if (vm.fillChoices.isNotEmpty()) FillChooserDialog(vm, vm.fillChoices)
         vm.extensionToApprove?.let { ExtensionApprovalDialog(vm, it) }
         vm.manage?.let { if (it == ManageSection.Recap) RecapCenter(vm) else ManagePanel(vm, it) }
+        if (vm.ordersOpen) OrdersScreen(vm)
+        TrackOrderDialog(vm)
+        FolderImportDialog(vm)
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
         vm.floating?.let { FloatingWindow(vm, it) }
