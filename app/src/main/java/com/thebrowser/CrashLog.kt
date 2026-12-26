@@ -31,6 +31,7 @@ object CrashLog {
                     append(Log.getStackTraceString(error).take(20_000))
                 }
                 file(app).writeText(text)
+                TelemetryStore.record(app, "crash", com.thebrowser.core.features.Telemetry.crashSignature(text)) // only if switched on
             }
             previous?.uncaughtException(thread, error)
         }

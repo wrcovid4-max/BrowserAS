@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebrowser.BrowserViewModel
 import com.thebrowser.ManageSection
+import com.thebrowser.TelemetryStore
 import com.thebrowser.core.atc.AirTrafficControl
 import com.thebrowser.core.model.Tab
 
@@ -57,7 +58,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
         ) {
             groups.forEachIndexed { i, g ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = HSpace.x1), color = MaterialTheme.colorScheme.outlineVariant)
-                g.forEach { m -> DropdownMenuItem(text = { MenuItemTitle(m) }, onClick = { onDismiss(); if (m.enabled) m.onClick() }, enabled = m.enabled || m.reason != null) }
+                g.forEach { m -> DropdownMenuItem(text = { MenuItemTitle(m) }, onClick = { onDismiss(); if (m.enabled) { if (tab?.isPrivate != true) TelemetryStore.record(context, "usage", m.label); m.onClick() } }, enabled = m.enabled || m.reason != null) }
             }
         }
     } else {
@@ -77,7 +78,7 @@ internal fun PageMenu(vm: BrowserViewModel, wide: Boolean, tab: Tab?, loading: B
                 }
                 groups.forEach { g ->
                     HorizontalDivider(Modifier.padding(vertical = HSpace.x1, horizontal = HSpace.x2), color = MaterialTheme.colorScheme.outlineVariant)
-                    g.forEach { m -> MenuRow(m, onLong = { onDismiss(); vm.startToolbarEdit(idOfMenu(m.label)) }) { onDismiss(); m.onClick() } }
+                    g.forEach { m -> MenuRow(m, onLong = { onDismiss(); vm.startToolbarEdit(idOfMenu(m.label)) }) { onDismiss(); if (tab?.isPrivate != true) TelemetryStore.record(context, "usage", m.label); m.onClick() } }
                 }
             }
         }

@@ -41,6 +41,8 @@ import com.thebrowser.core.features.SharedFolder
 import com.thebrowser.core.features.Shopping
 import com.thebrowser.core.features.Order
 import com.thebrowser.core.features.Watch
+import android.os.SystemClock
+import com.thebrowser.core.features.Telemetry
 import com.thebrowser.core.reader.Reader
 import com.thebrowser.core.reader.ReaderArticle
 import com.thebrowser.core.shield.*
@@ -816,6 +818,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             recapVisit(tabId, url)
             maybeAutoReader(tabId, url)
             maybeDetectOrder(tabId, url)
+            loadStarted.remove(tabId)?.let { if (tabOf(tabId)?.isPrivate == false) TelemetryStore.record(app, "performance", Telemetry.loadBucket(SystemClock.elapsedRealtime() - it)) }
             applySiteAppearance(tabId, url)
             state.value.tabs.firstOrNull { it.id == tabId }?.let { sessions[tabId]?.updateShield(shieldConfigFor(it)) } // per-site blocking follows the page
             finishUnblockedReload(tabId)
@@ -834,7 +837,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             category?.let { state.value.settings.defaultApps[it] }?.let { intent.setPackage(it) }
             runCatching { app.startActivity(intent) }.onFailure { message = "No compatible app is available for this link. Check Settings → Default apps." }
         }
-        override fun onPageCommitted(url: String) { if (state.value.settings.blockAiOverviews) googleWithoutAiOverview(url)?.let { sessions[tabId]?.load(it) }; pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
+        override fun onPageCommitted(url: String) { loadStarted[tabId] = SystemClock.elapsedRealtime(); if (state.value.settings.blockAiOverviews) googleWithoutAiOverview(url)?.let { sessions[tabId]?.load(it) }; pageShield[tabId] = PageShield(); securityBlocks.remove(tabId); applyHidden(tabId, url); if (hideTabId == tabId) endHideMode(false) }
 
         override fun onShieldEvent(kind: ShieldEventKind, host: String) = onShieldEvents(listOf(kind to host))
 
@@ -1507,6 +1510,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         }
     }
 
+    private val loadStarted = mutableMapOf<String, Long>()
     private val autoReaderShown = mutableMapOf<String, String>() // tab → last address opened by itself, so closing it stays closed
 
     private fun maybeAutoReader(tabId: String, url: String) {

@@ -251,6 +251,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
             InfoNote(title = "Private tabs", body = "Private tabs are erased when you close the last one. They don't save history, cookies, site data or passwords. They don't hide what you do from websites, your Wi-Fi or your internet provider.")
         }
         item { AutoVpnCard(vm) }
+        item { TelemetryCard() }
         item { Label("Secure DNS") }
         item {
             InfoNote(title = "Private DNS", body = "Private DNS hides which websites you look up from other people on the network. Hydrogen follows the Private DNS setting of your phone. You can change it in your phone's network settings, and the Security Check tells you if it is on.")

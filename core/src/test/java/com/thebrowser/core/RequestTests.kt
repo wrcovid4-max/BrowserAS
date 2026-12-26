@@ -89,3 +89,16 @@ class SharingAndShoppingTests {
         org.junit.Assert.assertEquals("PK-88231", s.orderNumber("Order number: PK-88231"))
     }
 }
+
+class TelemetryTests {
+    @Test fun recordsOnlyWhenOnAndDropsMessagesFromCrashes() {
+        val t = com.thebrowser.core.features.Telemetry
+        var d = com.thebrowser.core.features.TelemetryData()
+        org.junit.Assert.assertEquals(d, t.record(d, "usage", "Reader view"))
+        d = t.record(t.setEnabled(d, "usage", true), "usage", "Reader view")
+        org.junit.Assert.assertEquals(1, d.counts["usage"]!!["Reader view"])
+        org.junit.Assert.assertTrue(t.setEnabled(d, "usage", false).counts.isEmpty())
+        val report = "Hydrogen crash report\n\njava.lang.IllegalStateException: secret https://x.com\n\tat com.thebrowser.ui.PageMenuKt.run(PageMenu.kt:1)"
+        org.junit.Assert.assertEquals("IllegalStateException at ui.PageMenuKt.run", t.crashSignature(report))
+    }
+}
