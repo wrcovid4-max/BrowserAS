@@ -417,7 +417,8 @@ fun DailyNewsHost(vm: BrowserViewModel, paperOpen: Boolean, setPaperOpen: (Boole
 private fun ReadingPreview() {
     val density = LocalDensity.current
     val scale = SIZES.firstOrNull { it.first == DailyNewsSettings.size }?.second ?: 1f
-    val story = STORIES.first()
+    // Made-up text on purpose: this is only a sample of the look, not a news story.
+    val story = Story("", "EXAMPLE", "This is an example headline", "This sample text shows how a story summary will look with the font, text size and background you pick.", "Example Source", "")
     Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale)) {
         Column(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(12.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(14.dp)) {
