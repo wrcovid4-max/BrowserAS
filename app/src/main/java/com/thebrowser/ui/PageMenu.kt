@@ -26,7 +26,7 @@ import com.thebrowser.TelemetryStore
 import com.thebrowser.core.atc.AirTrafficControl
 import com.thebrowser.core.model.Tab
 
-internal class MenuItemSpec(val label: String, val enabled: Boolean = true, val reason: String? = null, val onClick: () -> Unit)
+internal class MenuItemSpec(val label: String, val enabled: Boolean = true, val reason: String? = null, val chosenPage: Boolean = false, val onClick: () -> Unit)
 
 /**
  * The browser menu. Phones get a bottom sheet (quick actions on top, then grouped rows); wide screens get a 280–320dp popover.
@@ -123,7 +123,9 @@ internal fun menuGroups(
         add(MenuItemSpec("Hydrogen Recap") { vm.manage = ManageSection.Recap })
         add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
         val chosen = ManageSection.values().firstOrNull { it.name.equals(state.settings.features.menuSettingsPage, ignoreCase = true) }
-        add(MenuItemSpec(if (chosen == null) "Settings" else "Settings · ${chosen.label}") { vm.manage = chosen ?: ManageSection.Appearance })
+        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
+        // The Settings page picked in Customise Home Menu, under its own name, unless the menu already has that entry.
+        if (chosen != null && none { it.label == chosen.label }) add(MenuItemSpec(chosen.label, chosenPage = true) { vm.manage = chosen })
     }
     return listOf(page, tabs, browser)
 }
@@ -200,7 +202,6 @@ private fun menuInfo(label: String): String = when {
     label == "Downloads" -> "Shows files you downloaded and lets you open, share or delete them."
     label == "Ask Helium" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
     label.startsWith("Security") -> "Shows what Hydrogen blocked, checks your security settings and lets you change how strongly you are protected."
-    label.startsWith("Settings · ") -> "Opens the Settings page you chose in Customise Home Menu."
     label == "Settings" -> "All of the browser's settings: appearance, privacy, AI, agents, sync and more."
     else -> "Opens $label."
 }

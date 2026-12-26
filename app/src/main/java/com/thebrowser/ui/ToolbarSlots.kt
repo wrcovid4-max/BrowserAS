@@ -37,7 +37,6 @@ internal fun idOfMenu(label: String): String = when {
     label.startsWith("Show hidden") -> "show_hidden"
     label.endsWith("favourites") -> "favourite"
     label == "Ask Helium" -> "ask_hydrogen"
-    label.startsWith("Settings · ") -> "settings"
     else -> label.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }
 
@@ -70,7 +69,7 @@ internal fun rememberToolbarCommands(vm: BrowserViewModel, state: BrowserState, 
     map["share"] = ToolbarCmd("share", "Share", hasPage) { share() }
     map["tabs"] = ToolbarCmd("tabs", "Tabs", true) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
     map["more"] = ToolbarCmd("more", "Menu", true) { }
-    menuGroups(vm, state, tab, hasPage, false, pdfOpen, share, vm.hiddenCountForActiveSite()).flatten().forEach { m ->
+    menuGroups(vm, state, tab, hasPage, false, pdfOpen, share, vm.hiddenCountForActiveSite()).flatten().filterNot { it.chosenPage }.forEach { m ->
         val mid = idOfMenu(m.label)
         if (mid !in map) map[mid] = ToolbarCmd(mid, m.label, m.enabled, m.onClick)
     }
