@@ -26,7 +26,7 @@ import com.thebrowser.TelemetryStore
 import com.thebrowser.core.atc.AirTrafficControl
 import com.thebrowser.core.model.Tab
 
-internal class MenuItemSpec(val label: String, val enabled: Boolean = true, val reason: String? = null, val chosenPage: Boolean = false, val onClick: () -> Unit)
+internal class MenuItemSpec(val label: String, val enabled: Boolean = true, val reason: String? = null, val settingsSlot: Boolean = false, val onClick: () -> Unit)
 
 /**
  * The browser menu. Phones get a bottom sheet (quick actions on top, then grouped rows); wide screens get a 280–320dp popover.
@@ -123,9 +123,8 @@ internal fun menuGroups(
         add(MenuItemSpec("Hydrogen Recap") { vm.manage = ManageSection.Recap })
         add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
         val chosen = ManageSection.values().firstOrNull { it.name.equals(state.settings.features.menuSettingsPage, ignoreCase = true) }
-        add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
-        // The Settings page picked in Customise Home Menu, under its own name, unless the menu already has that entry.
-        if (chosen != null && none { it.label == chosen.label }) add(MenuItemSpec(chosen.label, chosenPage = true) { vm.manage = chosen })
+        // If a page was picked in Customise Home Menu, its name takes the place of "Settings" and it opens that page.
+        add(MenuItemSpec(chosen?.label ?: "Settings", settingsSlot = true) { vm.manage = chosen ?: ManageSection.Appearance })
     }
     return listOf(page, tabs, browser)
 }

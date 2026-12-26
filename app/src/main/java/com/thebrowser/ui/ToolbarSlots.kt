@@ -69,8 +69,8 @@ internal fun rememberToolbarCommands(vm: BrowserViewModel, state: BrowserState, 
     map["share"] = ToolbarCmd("share", "Share", hasPage) { share() }
     map["tabs"] = ToolbarCmd("tabs", "Tabs", true) { vm.captureThumbs(); vm.tabSwitcherOpen = true }
     map["more"] = ToolbarCmd("more", "Menu", true) { }
-    menuGroups(vm, state, tab, hasPage, false, pdfOpen, share, vm.hiddenCountForActiveSite()).flatten().filterNot { it.chosenPage }.forEach { m ->
-        val mid = idOfMenu(m.label)
+    menuGroups(vm, state, tab, hasPage, false, pdfOpen, share, vm.hiddenCountForActiveSite()).flatten().forEach { m ->
+        val mid = (if (m.settingsSlot) "settings" else idOfMenu(m.label))
         if (mid !in map) map[mid] = ToolbarCmd(mid, m.label, m.enabled, m.onClick)
     }
     return map

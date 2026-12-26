@@ -59,8 +59,8 @@ private fun glyph(id: String) = if (settingsSectionForMenuId(id) != null) "⚙" 
 /** The Home page's menu as set by the person: the included options in order, resolved to real actions. Items that don't apply right now are skipped. */
 internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.model.BrowserState, tab: com.thebrowser.core.model.Tab?, hasPage: Boolean, wide: Boolean, pdfOpen: () -> Unit, share: () -> Unit, hidden: Int): List<MenuItemSpec> {
     val full = menuGroups(vm, state, tab, hasPage, wide, pdfOpen, share, hidden).flatten()
-    val pageEntry = full.firstOrNull { it.chosenPage }
-    val all = full.filterNot { it.chosenPage }.associateBy { idOfMenu(it.label) }.toMutableMap()
+    val all = full.filterNot { it.settingsSlot }.associateBy { idOfMenu(it.label) }.toMutableMap()
+    full.firstOrNull { it.settingsSlot }?.let { all["settings"] = it }
     all["share_link"] = MenuItemSpec("Share link", hasPage, if (hasPage) null else "Open a website first.") { share() }
     all["notes"] = MenuItemSpec("Notes") { vm.manage = ManageSection.Notes }
     all["appearance_settings"] = MenuItemSpec("Appearance Settings") { vm.manage = ManageSection.Appearance }
@@ -80,12 +80,7 @@ internal fun homeMenuSpecs(vm: BrowserViewModel, state: com.thebrowser.core.mode
     }
     // Never leave the person without a way back into Settings.
     val canReachSettings = included.any { it == "settings" || it.startsWith("settings_page_") }
-    val menu = (if (canReachSettings) items else items + listOfNotNull(all["settings"])).toMutableList()
-    if (pageEntry != null && menu.none { it.label == pageEntry.label || it.label == "${pageEntry.label} Tab" }) {
-        val after = menu.indexOfFirst { it.label == "Settings" }
-        menu.add(if (after < 0) menu.size else after + 1, pageEntry)
-    }
-    return menu
+    return if (canReachSettings) items else items + listOfNotNull(all["settings"])
 }
 
 @Composable
@@ -97,21 +92,21 @@ private fun Control(plus: Boolean, onClick: () -> Unit) {
     ) { Text(if (plus) "+" else "−", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp) }
 }
 
-/** "Settings" with a choice underneath: one Settings page that also gets its own entry in the menu. */
+/** The Settings entry, with a choice underneath: a page picked here takes over the entry's name and what it opens. */
 @Composable
 private fun SettingsRowLabel(chosen: String, choose: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val current = ManageSection.values().firstOrNull { it.name.equals(chosen, ignoreCase = true) }
     Column(modifier) {
-        Text("Settings", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(current?.label ?: "Settings", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box {
             Row(Modifier.clickable { open = true }, verticalAlignment = Alignment.CenterVertically) {
-                Text("Also show: " + (current?.label ?: "No page"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                Text(if (current == null) "Specific page" else "Change page", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Icon(Icons.Default.ArrowDropDown, "Choose a Settings page", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
-                DropdownMenuItem(text = { Text("No page") }, onClick = { choose(""); open = false },
+                DropdownMenuItem(text = { Text("Settings") }, onClick = { choose(""); open = false },
                     trailingIcon = { if (current == null) Icon(Icons.Default.Check, "Selected") })
                 HomeMenu.settingsPages.mapNotNull(::settingsSectionForMenuId).forEach { section ->
                     DropdownMenuItem(text = { Text(section.label) }, onClick = { choose(section.name); open = false },
@@ -137,7 +132,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
         val list = f.homeMenuIncluded?.let { l -> l.filterNot { it.startsWith("settings_page_") }.let { if (l.size != it.size) HomeMenu.add(it, "settings") else it } }
         f.copy(menuSettingsPage = name, homeMenuIncluded = list)
     }
-    val pageName = ManageSection.values().firstOrNull { it.name.equals(chosenPage, true) }?.label
+    fun rowLabel(id: String) = (if (id == "settings") ManageSection.values().firstOrNull { it.name.equals(chosenPage, true) }?.label else null) ?: label(id)
     val rowDp = 56.dp
     val rowPx = with(LocalDensity.current) { rowDp.toPx() }
     var dragging by remember { mutableStateOf<String?>(null) }
@@ -155,9 +150,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                 Surface(shape = RoundedCornerShape(HRadius.menu), tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()).padding(vertical = HSpace.x1)) {
                         if (included.isEmpty()) Text("The menu is empty. Tap + below to add options.", Modifier.padding(HSpace.x4), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        included.forEach { id -> Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x4, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Text(glyph(id), Modifier.width(30.dp)); Text(label(id), style = MaterialTheme.typography.bodyLarge) }
-                            if (id == "settings" && pageName != null && included.none { label(it) == pageName }) Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x4, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Text("⚙", Modifier.width(30.dp)); Text(pageName, style = MaterialTheme.typography.bodyLarge) }
-                        }
+                        included.forEach { id -> Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x4, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Text(glyph(id), Modifier.width(30.dp)); Text(rowLabel(id), style = MaterialTheme.typography.bodyLarge) } }
                     }
                 }
                 Text("INCLUDED OPTIONS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = HSpace.x2, top = HSpace.x6, bottom = HSpace.x1))
