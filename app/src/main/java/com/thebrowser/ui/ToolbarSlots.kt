@@ -37,6 +37,7 @@ internal fun idOfMenu(label: String): String = when {
     label.startsWith("Show hidden") -> "show_hidden"
     label.endsWith("favourites") -> "favourite"
     label == "Ask Helium" -> "ask_hydrogen"
+    label.startsWith("Settings · ") -> "settings"
     else -> label.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }
 

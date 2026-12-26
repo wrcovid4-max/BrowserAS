@@ -67,6 +67,7 @@ data class FeatureSettings(
     val autoReader: Boolean = false,               // open articles in Reader view by itself
     val recapMenuAdded: Boolean = false,
     val shoppingMenuAdded: Boolean = false,        // one-time: order tracking and price watch added to a customised menu
+    val menuSettingsPage: String = "",              // which Settings page the menu's "Settings" opens; blank = the usual one
     val vpnMode: String = "off",                   // off | wireguard | openvpn | app
     val vpnName: String = "",                      // tunnel or profile name in that VPN app
     val vpnApp: String = "",                       // package of another VPN app to open           // one-time: "Hydrogen Recap" added to a customised menu

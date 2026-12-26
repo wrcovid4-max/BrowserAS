@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -89,24 +90,26 @@ private fun Control(plus: Boolean, onClick: () -> Unit) {
     ) { Text(if (plus) "+" else "−", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp) }
 }
 
-/** "Specific page ▾" beside Settings: pick one Settings page to have its own entry in the Home menu, or none. */
+/** "Settings" with a choice underneath: what that menu entry opens, either Settings as usual or one specific page. */
 @Composable
-private fun SettingsPagePicker(included: List<String>, save: (List<String>) -> Unit) {
+private fun SettingsRowLabel(chosen: String, choose: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    val selected = included.firstOrNull { it.startsWith("settings_page_") }
-    val withoutPages = included.filterNot { it.startsWith("settings_page_") }
-    Box {
-        TextButton({ open = true }) {
-            Text("Specific page")
-            Icon(Icons.Default.ArrowDropDown, "Show Settings pages")
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
-            DropdownMenuItem(text = { Text("No specific page") }, onClick = { save(withoutPages); open = false },
-                trailingIcon = { if (selected == null) Icon(Icons.Default.Check, "Selected") })
-            HomeMenu.settingsPages.forEach { pageId ->
-                val section = settingsSectionForMenuId(pageId) ?: return@forEach
-                DropdownMenuItem(text = { Text(section.label) }, onClick = { save(HomeMenu.add(withoutPages, pageId)); open = false },
-                    trailingIcon = { if (selected == pageId) Icon(Icons.Default.Check, "Selected") })
+    val current = ManageSection.values().firstOrNull { it.name.equals(chosen, ignoreCase = true) }
+    Column(modifier) {
+        Text("Settings", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Box {
+            Row(Modifier.clickable { open = true }, verticalAlignment = Alignment.CenterVertically) {
+                Text("Opens: " + (current?.label ?: "All settings"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Icon(Icons.Default.ArrowDropDown, "Choose a Settings page", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                DropdownMenuItem(text = { Text("All settings") }, onClick = { choose(""); open = false },
+                    trailingIcon = { if (current == null) Icon(Icons.Default.Check, "Selected") })
+                HomeMenu.settingsPages.mapNotNull(::settingsSectionForMenuId).forEach { section ->
+                    DropdownMenuItem(text = { Text(section.label) }, onClick = { choose(section.name); open = false },
+                        trailingIcon = { if (current == section) Icon(Icons.Default.Check, "Selected") })
+                }
             }
         }
     }
@@ -121,6 +124,13 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
     val available = HomeMenu.available(included).filterNot { it.startsWith("settings_page_") }
     val includedNow by rememberUpdatedState(included)
     fun save(list: List<String>) = vm.updateFeatures { it.copy(homeMenuIncluded = list) }
+    val chosenPage = state.settings.features.menuSettingsPage
+    fun choosePage(name: String) = vm.updateFeatures { f ->
+        // Older versions added a second "… Tab" entry; the choice now lives on Settings itself.
+        val list = f.homeMenuIncluded?.let { l -> l.filterNot { it.startsWith("settings_page_") }.let { if (l.size != it.size) HomeMenu.add(it, "settings") else it } }
+        f.copy(menuSettingsPage = name, homeMenuIncluded = list)
+    }
+    fun rowLabel(id: String) = if (id == "settings") ManageSection.values().firstOrNull { it.name.equals(chosenPage, true) }?.let { "Settings · ${it.label}" } ?: "Settings" else label(id)
     val rowDp = 56.dp
     val rowPx = with(LocalDensity.current) { rowDp.toPx() }
     var dragging by remember { mutableStateOf<String?>(null) }
@@ -138,7 +148,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                 Surface(shape = RoundedCornerShape(HRadius.menu), tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()).padding(vertical = HSpace.x1)) {
                         if (included.isEmpty()) Text("The menu is empty. Tap + below to add options.", Modifier.padding(HSpace.x4), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        included.forEach { id -> Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x4, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Text(glyph(id), Modifier.width(30.dp)); Text(label(id), style = MaterialTheme.typography.bodyLarge) } }
+                        included.forEach { id -> Row(Modifier.fillMaxWidth().padding(horizontal = HSpace.x4, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Text(glyph(id), Modifier.width(30.dp)); Text(rowLabel(id), style = MaterialTheme.typography.bodyLarge) } }
                     }
                 }
                 Text("INCLUDED OPTIONS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = HSpace.x2, top = HSpace.x6, bottom = HSpace.x1))
@@ -154,8 +164,8 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                 ) {
                     Control(plus = false) { save(HomeMenu.remove(included, id)); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
-                    Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (id == "settings") SettingsPagePicker(included, ::save)
+                    if (id == "settings") SettingsRowLabel(chosenPage, ::choosePage, Modifier.weight(1f))
+                    else Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Box(
                         Modifier.size(48.dp, rowDp).semantics { contentDescription = "Drag to reorder ${label(id)}" }.pointerInput(id) {
                             detectDragGestures(
@@ -193,8 +203,8 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                         Spacer(Modifier.width(HSpace.x3)); Text(glyph(id), Modifier.width(28.dp), fontSize = 18.sp)
-                        Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        if (id == "settings") SettingsPagePicker(included, ::save)
+                        if (id == "settings") SettingsRowLabel(chosenPage, ::choosePage, Modifier.weight(1f))
+                        else Text(label(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     }
                     HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 }

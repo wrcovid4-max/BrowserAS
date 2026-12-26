@@ -1,5 +1,10 @@
 package com.thebrowser.ui
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -448,10 +453,11 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
           CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp).widthIn(max = 720.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Vol. I · Test Edition", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = Ink)
-                    Spacer(Modifier.weight(1f))
-                    TextButton({ onClose(); vm.manage = ManageSection.DailyHydrogen }) { Text("Aa Customise", fontFamily = PaperFont, color = Ink) }
-                    TextButton(onClose) { Text("✕ Close", fontFamily = PaperFont, color = Ink) }
+                    Text("Vol. I · Test Edition", Modifier.weight(1f), fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = Ink)
+                    Button({ onClose(); vm.manage = ManageSection.DailyHydrogen }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White)) {
+                        Text("Aa Customise", fontFamily = PaperFont, maxLines = 1, softWrap = false)
+                    }
+                    IconButton(onClose) { Icon(Icons.Default.Close, "Close", tint = Ink) }
                 }
                 Text("The Hydrogen Daily", Modifier.fillMaxWidth(), fontFamily = PaperFont, fontWeight = FontWeight.Black, fontSize = (27 / scale).sp, color = Ink,
                     textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
