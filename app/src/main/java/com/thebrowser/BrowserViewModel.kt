@@ -34,6 +34,7 @@ import com.thebrowser.core.page.TabMemory
 import com.thebrowser.core.page.TabMemoryJs
 import com.thebrowser.core.model.*
 import com.thebrowser.core.ext.MatchPattern
+import com.thebrowser.core.features.HomeMenu
 import com.thebrowser.core.reader.Reader
 import com.thebrowser.core.reader.ReaderArticle
 import com.thebrowser.core.shield.*
@@ -87,7 +88,7 @@ enum class ManageSection(val label: String, val group: String) {
 
     Bookmarks("Bookmarks", "Your content"), Favourites("Favourites", "Your content"), History("History", "Your content"), Downloads("Downloads", "Your content"),
     Notes("Notes", "Your content"), Reading("Reading list", "Your content"), Archive("Archive", "Your content"), Collections("Collections", "Your content"), Library("Library", "Your content"),
-    Import("Import from another browser", "Your content"), Recap("Recaps & achievements", "Your content"),
+    Import("Import from another browser", "Your content"), Recap("Hydrogen Recap", "Your content"),
 
     Ai("AI", "AI & agents"), Agents("Agents", "AI & agents"), AgentCentre("Agent Centre", "AI & agents"),
 
@@ -426,6 +427,9 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { filterManager.rebuild(_state.value.settings.shield.lists) }
         autoUpdateLists()
         archiveStaleTabs()
+        if (!state.value.settings.features.recapMenuAdded) updateFeatures { f ->
+            f.copy(recapMenuAdded = true, homeMenuIncluded = f.homeMenuIncluded?.let { HomeMenu.add(it, "hydrogen_recap") })
+        }
         if (!state.value.settings.googleDefaultApplied) updateSettings { it.copy(searchEngine = "google", googleDefaultApplied = true) }
         viewModelScope.launch { while (true) { if (state.value.feeds.isNotEmpty()) refreshAllFeedsNow(); delay(30 * 60_000L) } }
     }
@@ -800,6 +804,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
         override fun onPageFinished(url: String, title: String) {
             addHistory(tabId, url, title)
             recapVisit(tabId, url)
+            maybeAutoReader(tabId, url)
             applySiteAppearance(tabId, url)
             state.value.tabs.firstOrNull { it.id == tabId }?.let { sessions[tabId]?.updateShield(shieldConfigFor(it)) } // per-site blocking follows the page
             finishUnblockedReload(tabId)
@@ -1487,6 +1492,24 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         session.evaluate(Reader.EXTRACT_JS) { raw ->
             val a = Reader.parse(raw)
             if (a == null) message = "No article found on this page." else reader = a
+        }
+    }
+
+    private val autoReaderShown = mutableMapOf<String, String>() // tab → last address opened by itself, so closing it stays closed
+
+    private fun maybeAutoReader(tabId: String, url: String) {
+        if (!state.value.settings.features.autoReader || tabId != state.value.activeTabId) return
+        if (!url.startsWith("http") || autoReaderShown[tabId] == url) return
+        viewModelScope.launch {
+            delay(700) // give the page a moment to fill in its text
+            if (tabId != state.value.activeTabId || reader != null || manage != null) return@launch
+            sessions[tabId]?.evaluate(Reader.EXTRACT_JS) { raw ->
+                val a = Reader.parse(raw) ?: return@evaluate
+                if (a.baseUrl.substringBefore('#') != url.substringBefore('#') || !Reader.worthAutoOpening(url, a)) return@evaluate
+                if (tabId != state.value.activeTabId || reader != null || manage != null) return@evaluate
+                autoReaderShown[tabId] = url
+                reader = a
+            }
         }
     }
 

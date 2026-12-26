@@ -44,7 +44,7 @@ internal val HOME_MENU_INFO: Map<String, Pair<String, String>> = mapOf(
     "add_to_home_screen_as_app" to ("Add to home screen as app" to "📲"), "split_view" to ("Split view" to "◫"), "open_pdf" to ("Open PDF" to "📄"),
     "organize_tabs_by_topic" to ("Organize tabs by topic" to "🗂"), "new_private_window" to ("New private window" to "🕶"), "lock_private_tabs" to ("Lock private tabs" to "🔒"),
     "reopen_closed_tab" to ("Reopen closed tab" to "↩"), "ask_hydrogen" to ("Ask Helium" to "✦"), "favourite" to ("Add to favourites" to "♥"), "downloads" to ("Downloads" to "⬇"),
-    "security_privacy_centre" to ("Security & Privacy Centre" to "🛡"), "customize_toolbar" to ("Customize toolbar" to "🧰"), "settings" to ("Settings" to "⚙"),
+    "security_privacy_centre" to ("Security & Privacy Centre" to "🛡"), "customize_toolbar" to ("Customize toolbar" to "🧰"), "hydrogen_recap" to ("Hydrogen Recap" to "🏆"), "settings" to ("Settings" to "⚙"),
     "notes" to ("Notes" to "📝"), "appearance_settings" to ("Appearance Settings" to "🎨"), "archives" to ("Archives" to "🗄"), "privacy_settings" to ("Privacy Settings" to "🔐"),
     "daily_hydrogen" to ("Daily Hydrogen" to "📰"),
 )

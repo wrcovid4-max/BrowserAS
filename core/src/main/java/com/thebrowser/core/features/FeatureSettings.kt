@@ -64,6 +64,8 @@ data class FeatureSettings(
     // reader & media
     val readerFont: String = "default",            // default | serif | mono
     val readerJustify: Boolean = false,
+    val autoReader: Boolean = false,               // open articles in Reader view by itself
+    val recapMenuAdded: Boolean = false,           // one-time: "Hydrogen Recap" added to a customised menu
     val playbackSpeed: Float = 1f,
     val miniPlayer: Boolean = true,                // controls for the video/audio playing on the current page
     // app & ecosystem

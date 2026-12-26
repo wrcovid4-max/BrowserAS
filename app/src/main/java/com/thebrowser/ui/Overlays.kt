@@ -225,6 +225,7 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
                     TextButton({ vm.updateSettings { it.copy(readerTheme = com.thebrowser.core.features.ReaderStyle.nextTheme(it.readerTheme)) } }) {
                         Text(when (s.readerTheme) { "light" -> "☀"; "sepia" -> "📜"; "dark" -> "🌙"; else -> "🌑" })
                     }
+                    TextButton({ vm.updateFeatures { f -> f.copy(autoReader = !f.autoReader) } }) { Text(if (s.features.autoReader) "Auto ✓" else "Auto off") }
                     TextButton(::toggleSpeak) { Text(if (speaking) "⏹" else "🔊") }
                     }
                 }
@@ -234,6 +235,14 @@ fun ReaderDialog(vm: BrowserViewModel, article: ReaderArticle) {
                         settings.javaScriptEnabled = false
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
+                        // A tapped link leaves the reader and opens in Hydrogen, not in another browser.
+                        webViewClient = object : android.webkit.WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                                val link = request.url.toString()
+                                if (link.startsWith("http")) { vm.reader = null; vm.navigate(link) }
+                                return true
+                            }
+                        }
                     }
                 }, update = { w ->
                     w.loadDataWithBaseURL(article.baseUrl.ifBlank { null }, Reader.html(article, s), "text/html", "utf-8", null)

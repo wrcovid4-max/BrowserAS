@@ -36,6 +36,7 @@ import androidx.core.net.toUri
 import kotlin.math.abs
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thebrowser.BrowserViewModel
+import com.thebrowser.ManageSection
 import com.thebrowser.core.model.Tab
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -179,7 +180,7 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         vm.downloadWarning?.let { DownloadWarningDialog(vm, it) }
         if (vm.fillChoices.isNotEmpty()) FillChooserDialog(vm, vm.fillChoices)
         vm.extensionToApprove?.let { ExtensionApprovalDialog(vm, it) }
-        vm.manage?.let { ManagePanel(vm, it) }
+        vm.manage?.let { if (it == ManageSection.Recap) RecapCenter(vm) else ManagePanel(vm, it) }
         vm.reader?.let { ReaderDialog(vm, it) }
         vm.linkMenu?.let { LinkMenuDialog(vm, it) }
         vm.floating?.let { FloatingWindow(vm, it) }

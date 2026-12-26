@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
-    val sections = ManageSection.values()
+    val sections = ManageSection.values().filter { it != ManageSection.Recap } // Recap has its own screen
     var sectionMenuOpen by remember { mutableStateOf(false) }
     var settingsQuery by remember { mutableStateOf("") }
     // decorFitsSystemWindows = false lets safeDrawingPadding handle the keyboard, so the header and the search box stay put
@@ -259,6 +259,7 @@ private fun BrowsingSection(vm: BrowserViewModel) {
         item { SettingSwitch("Open well-known sites directly", "Typing just a site name, like youtube or gmail, opens that site instead of showing search results. Anything it does not recognise is searched as usual.", s.searchToPage, { v -> vm.updateSettings { it.copy(searchToPage = v) } }) }
         item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
         item { SettingSwitch("Open links from other apps in a small window", "Links you tap in other apps open in a small pop-up window instead of a full tab.", s.littleWindowForExternal, { v -> vm.updateSettings { it.copy(littleWindowForExternal = v) } }) }
+        item { SettingSwitch("Open articles in Reader view", "When you open a news story or blog post, it shows in the clean Reader view by itself. Close it to see the normal page.", s.features.autoReader, { v -> vm.updateFeatures { it.copy(autoReader = v) } }) }
         item { SettingSwitch("Block Google AI Overviews", "Stops Google from putting an AI-written answer above your search results. Google searches open in its plain Web view: just the links, without AI Overviews. Images, News and the other tabs work as usual. It only affects Google.", s.blockAiOverviews, { v -> vm.updateSettings { it.copy(blockAiOverviews = v) } }) }
         item { Label("Find in page colour") }
         item {

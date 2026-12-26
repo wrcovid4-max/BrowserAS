@@ -4,7 +4,7 @@ import com.thebrowser.core.model.Settings
 import org.json.JSONObject
 import org.json.JSONTokener
 
-data class ReaderArticle(val title: String, val html: String, val text: String, val baseUrl: String) {
+data class ReaderArticle(val title: String, val html: String, val text: String, val baseUrl: String, val isArticle: Boolean = false) {
     val wordCount: Int get() = text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
     val minutes: Int get() = maxOf(1, Math.round(wordCount / 230.0).toInt())
 }
@@ -38,7 +38,12 @@ object Reader {
   });
   n.querySelectorAll('a').forEach(function(a){ if(a.href) a.setAttribute('href',a.href); });
   var h1=document.querySelector('h1');
-  return JSON.stringify({title:(h1&&h1.innerText.trim())||document.title,html:n.innerHTML,text:(best.innerText||'').trim(),base:location.href});
+  var og=document.querySelector('meta[property="og:type"]');
+  var marked=(og&&og.content==='article')||document.querySelectorAll('article').length===1;
+  document.querySelectorAll('script[type="application/ld+json"]').forEach(function(j){
+    if(/"(NewsArticle|Article|BlogPosting|TechArticle|ScholarlyArticle|ReportageNewsArticle)"/.test(j.textContent)) marked=true;
+  });
+  return JSON.stringify({title:(h1&&h1.innerText.trim())||document.title,html:n.innerHTML,text:(best.innerText||'').trim(),base:location.href,article:!!marked&&score(best)>=600});
 })()
 """
 
@@ -47,9 +52,18 @@ object Reader {
         if (raw.isNullOrBlank() || raw == "null") return null
         val inner = JSONTokener(raw).nextValue() as? String ?: return null
         val o = JSONObject(inner)
-        val article = ReaderArticle(o.optString("title"), o.optString("html"), o.optString("text"), o.optString("base"))
+        val article = ReaderArticle(o.optString("title"), o.optString("html"), o.optString("text"), o.optString("base"), o.optBoolean("article"))
         article.takeIf { it.wordCount >= 20 }
     }.getOrNull()
+
+    /** Auto-reader opens only real articles: the page says it is one, it is long enough, and it isn't a front page. */
+    fun worthAutoOpening(url: String, a: ReaderArticle): Boolean {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        val path = runCatching { java.net.URI(url.substringBefore('#').substringBefore('?')).rawPath }.getOrNull().orEmpty()
+        val hasQuery = '?' in url
+        if ((path.isEmpty() || path == "/") && !hasQuery) return false
+        return a.isArticle && a.wordCount >= 250
+    }
 
     fun pageText(raw: String?, limit: Int = 30_000): String =
         runCatching { (JSONTokener(raw ?: "null").nextValue() as? String).orEmpty().take(limit) }.getOrDefault("")

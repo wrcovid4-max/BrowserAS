@@ -117,6 +117,7 @@ internal fun menuGroups(
         add(MenuItemSpec(if (vm.isPageFavourite(tab)) "Remove from favourites" else "Add to favourites", hasPage) { vm.togglePageFavourite() })
         add(MenuItemSpec("Downloads") { vm.manage = ManageSection.Downloads })
         add(MenuItemSpec("Security & Privacy Centre") { vm.manage = ManageSection.Security })
+        add(MenuItemSpec("Hydrogen Recap") { vm.manage = ManageSection.Recap })
         add(MenuItemSpec("Customize toolbar") { vm.startToolbarEdit(null) })
         add(MenuItemSpec("Settings") { vm.manage = ManageSection.Appearance })
     }
@@ -189,6 +190,7 @@ private fun menuInfo(label: String): String = when {
     label == "New private window" -> "Opens a separate Private window that doesn't remember history, cookies or searches. Closing it erases everything."
     label == "Lock private tabs" -> "Locks your private tabs behind your phone's screen lock so nobody else can open them."
     label == "Reopen closed tab" -> "Brings back the tab you closed most recently."
+    label == "Hydrogen Recap" -> "Your time spent, websites visited, searches, weekly and yearly recaps, and achievements. All of it stays on this phone."
     label == "Downloads" -> "Shows files you downloaded and lets you open, share or delete them."
     label == "Ask Helium" || label == "Ask AI" -> "Opens the AI assistant. It can summarise the page, answer questions about it, compare tabs and help you write. It only sends what you approve."
     label.startsWith("Security") -> "Shows what Hydrogen blocked, checks your security settings and lets you change how strongly you are protected."
