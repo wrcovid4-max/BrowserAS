@@ -384,6 +384,7 @@ private fun RecapHome(vm: BrowserViewModel, data: RecapData, today: LocalDate, o
         }
         item { HCard(Modifier.fillMaxWidth().clickable { onAchievements() }) { Text("My Achievements", style = MaterialTheme.typography.titleMedium); Text("${statuses.count { it.unlocked }} of ${statuses.size} earned · ${Achievements.completion(statuses)}%", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         item { HCard(Modifier.fillMaxWidth().clickable { onArchive() }) { Text("Recap archive", style = MaterialTheme.typography.titleMedium); Text("Past weeks and years", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        item { RecapNotifyCard(vm) }
         item { TextButton(onClear) { Text("Clear recap data") } }
     }
 }

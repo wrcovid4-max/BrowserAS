@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -102,7 +103,7 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                     when (section) {
                         ManageSection.Security -> SecuritySection(vm)
                         ManageSection.Permissions -> PermissionsSection(vm)
-                        ManageSection.Passwords -> PasswordsSection(vm)
+                        ManageSection.Passwords -> Column(Modifier.verticalScroll(rememberScrollState())) { PasskeysCard(vm); PasswordsSection(vm) }
                         ManageSection.Spaces -> SpacesSection(vm)
                         ManageSection.Profiles -> ProfilesSection(vm)
                         ManageSection.Routing -> RoutingSection(vm)
@@ -118,13 +119,14 @@ fun ManagePanel(vm: BrowserViewModel, section: ManageSection) {
                         ManageSection.Library -> LibrarySection(vm)
                         ManageSection.Import -> ImportSection(vm)
                         ManageSection.Extensions -> ExtensionsSection(vm)
-                        ManageSection.Sync -> SyncSection(vm)
+                        ManageSection.Sync -> Column(Modifier.verticalScroll(rememberScrollState())) { SyncSection(vm); SharedSyncCard(vm) }
                         ManageSection.Privacy -> PrivacySection(vm)
                         ManageSection.Browsing -> BrowsingSection(vm)
                         ManageSection.Ai -> AiSection(vm)
                         ManageSection.Agents -> AgentsSection(vm)
                         ManageSection.AgentCentre -> AgentCentreScreen(vm)
                         ManageSection.Appearance -> AppearanceSection(vm)
+                        ManageSection.Layout -> ToolbarHomeSection(vm)
                         ManageSection.DailyHydrogen -> DailyHydrogenSection()
                         ManageSection.About -> AboutSection(vm)
                         ManageSection.Recap -> RecapSection(vm)
@@ -242,6 +244,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
         item { TitleWithInfo("Privacy settings", "Blocking trackers, protecting websites and block lists are in the Security section. Website permissions, like camera and location, have their own section.") }
         item { SettingSwitch("Allow screenshots", "When this is off, Android blocks screenshots and screen recordings of the browser, and the browser looks blank in your recent apps. Turn it off to keep what you are reading private.", s.allowScreenshots, { v -> vm.updateSettings { it.copy(allowScreenshots = v) } }) }
         item { Label("Private browsing") }
+        item { PrivacyDataCard(vm) }
         item { SettingSwitch("Lock private tabs when I leave the app", "Opening them again needs your fingerprint, face or phone PIN.", s.privateAutoLock, { v -> vm.updateSettings { it.copy(privateAutoLock = v) } }) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,8 +253,7 @@ private fun PrivacySection(vm: BrowserViewModel) {
             }
             InfoNote(title = "Private tabs", body = "Private tabs are erased when you close the last one. They don't save history, cookies, site data or passwords. They don't hide what you do from websites, your Wi-Fi or your internet provider.")
         }
-        item { AutoVpnCard(vm) }
-        item { TelemetryCard() }
+        item { CleanUpCard(vm) }
         item { Label("Secure DNS") }
         item {
             InfoNote(title = "Private DNS", body = "Private DNS hides which websites you look up from other people on the network. Hydrogen follows the Private DNS setting of your phone. You can change it in your phone's network settings, and the Security Check tells you if it is on.")
@@ -259,6 +261,8 @@ private fun PrivacySection(vm: BrowserViewModel) {
         }
         item { Label("Cookies (current Profile)") }
         item { OutlinedButton({ vm.clearCookies(state.activeSpace.profileId) }) { Text("Clear cookies") } }
+        item { AutoVpnCard(vm) }
+        item { TelemetryCard() }
         item { InfoNote(title = "Always on", body = "Hydrogen always checks for dangerous websites, blocks unsafe content and pop-ups, and asks you before a website uses your camera, microphone or location.") }
     }
 }
@@ -278,10 +282,17 @@ private fun BrowsingSection(vm: BrowserViewModel) {
         }
         item { SettingSwitch("Search suggestions", "Shows ideas as you type. What you type is sent to your search engine so it can suggest things.", s.searchSuggestions, { v -> vm.updateSettings { it.copy(searchSuggestions = v) } }) }
         item { SettingSwitch("Open well-known sites directly", "Typing just a site name, like youtube or gmail, opens that site instead of showing search results. Anything it does not recognise is searched as usual.", s.searchToPage, { v -> vm.updateSettings { it.copy(searchToPage = v) } }) }
+        item { SettingSwitch("Block Google AI Overviews", "Stops Google from putting an AI-written answer above your search results. Google searches open in its plain Web view: just the links, without AI Overviews. Images, News and the other tabs work as usual. It only affects Google.", s.blockAiOverviews, { v -> vm.updateSettings { it.copy(blockAiOverviews = v) } }) }
+        item { SiteShortcutsCard(vm) }
+        item { Label("Links") }
         item { SettingSwitch("Preview links in a small window", "Press and hold a link to read it in a small window on top of the page, without leaving it. From there you can open it as a normal tab.", s.linkPreviews, { v -> vm.updateSettings { it.copy(linkPreviews = v) } }) }
         item { SettingSwitch("Open links from other apps in a small window", "Links you tap in other apps open in a small pop-up window instead of a full tab.", s.littleWindowForExternal, { v -> vm.updateSettings { it.copy(littleWindowForExternal = v) } }) }
+        item { LinksCard(vm) }
+        item { Label("Reading and media") }
         item { SettingSwitch("Open articles in Reader view", "When you open a news story or blog post, it shows in the clean Reader view by itself. Close it to see the normal page.", s.features.autoReader, { v -> vm.updateFeatures { it.copy(autoReader = v) } }) }
-        item { SettingSwitch("Block Google AI Overviews", "Stops Google from putting an AI-written answer above your search results. Google searches open in its plain Web view: just the links, without AI Overviews. Images, News and the other tabs work as usual. It only affects Google.", s.blockAiOverviews, { v -> vm.updateSettings { it.copy(blockAiOverviews = v) } }) }
+        item { ReaderMediaCard(vm) }
+        item { Label("Page tools") }
+        item { HiddenItemsCard(vm) }
         item { Label("Find in page colour") }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -321,9 +332,8 @@ private fun BrowsingSection(vm: BrowserViewModel) {
     }
 }
 
-/** Appearance items that used to sit under Privacy: they change how the browser looks, so they belong with Appearance. */
+/** The network speed readout: part of the toolbar settings. */
 internal fun androidx.compose.foundation.lazy.LazyListScope.appearanceExtraItems(vm: BrowserViewModel, s: com.thebrowser.core.model.Settings) {
-        item { SettingSwitch("Use my wallpaper colours", "Hydrogen takes its colours from your phone's wallpaper.", s.dynamicColor, { v -> vm.updateSettings { it.copy(dynamicColor = v) } }) }
         item { Label("Network speed in the toolbar") }
         item {
             val n = s.netSpeed

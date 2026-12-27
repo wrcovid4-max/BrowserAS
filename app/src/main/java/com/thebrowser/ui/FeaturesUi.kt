@@ -46,30 +46,19 @@ fun ShortcutsSheet(onDismiss: () -> Unit) {
 
 // ------------------------------------------------------------------ Tabs, devices & search
 
+/** Settings → Tabs & input. */
 @Composable
 fun TabsDevicesSection(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val f = state.settings.features
-    val ctx = LocalContext.current
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    var cleanup by remember { mutableStateOf(setOf<ImportTools.Storage>()) }
-    var kw by remember { mutableStateOf("") }; var nm by remember { mutableStateOf("") }; var tpl by remember { mutableStateOf("") }; var shortcutNote by remember { mutableStateOf("") }
     fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
+        item { TabLayoutCard(vm) }
         item { SettingCard("Tab switcher", "Choose how open tabs are shown and ordered. Your sidebar and tab-strip layouts are not affected.") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("grid" to "Grid", "list" to "List").forEach { (id, l) -> HChip(f.tabSwitcherView == id, { upd { it.copy(tabSwitcherView = id) } }, { Text(l) }) } }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("recent" to "Recent", "title" to "Title", "domain" to "Website", "opened" to "Order opened").forEach { (id, l) -> HChip(f.tabSwitcherSort == id, { upd { it.copy(tabSwitcherSort = id) } }, { Text(l) }) } }
         } }
-        item { SettingCard("Privacy", "Private browsing data never reaches history, bookmarks, recaps or sync.") {
-            SettingSwitch("Always Private Mode", "Every new tab opens as a private tab.", f.alwaysPrivate, { v -> upd { it.copy(alwaysPrivate = v) } })
-            SettingSwitch("Disable History", "Hydrogen stops recording the pages you visit (recaps stop counting too).", f.disableHistory, { v -> upd { it.copy(disableHistory = v) } })
-            SettingSwitch("Disable Bookmarks", "Turns off adding new bookmarks. Existing ones stay.", f.disableBookmarks, { v -> upd { it.copy(disableBookmarks = v) } })
-            SettingSwitch("Keep adult websites out of history", "Adult websites, and searches for adult words on Google or any other site, are never added to history or recaps.", f.excludeAdultFromHistory, { v -> upd { it.copy(excludeAdultFromHistory = v) } })
-            Text("Private Spaces: everything opened in them is private and never synced.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-            state.spaces.forEach { sp -> SettingSwitch("${sp.emoji} ${sp.name}", "Make this Space a Private Space.", sp.id in f.privateSpaceIds, { v -> upd { it.copy(privateSpaceIds = if (v) it.privateSpaceIds + sp.id else it.privateSpaceIds - sp.id) } }) }
-        } }
+        item { TabHoverCards(vm) }
         item { SettingCard("Devices & input", "Layouts follow the window size and fold state reported by Android, never a device model.") {
             SettingSwitch("Left-handed mode", "Mirrors the main controls to the left side.", f.leftHanded, { v -> upd { it.copy(leftHanded = v) } })
             SettingSwitch("Desktop layout when unfolded", "On a foldable that is open flat and wide enough, use the desktop layout.", f.desktopLayoutWhenUnfolded, { v -> upd { it.copy(desktopLayoutWhenUnfolded = v) } })
@@ -77,58 +66,126 @@ fun TabsDevicesSection(vm: BrowserViewModel) {
             SettingSwitch("Trackpad gestures", "Swipe sideways with two fingers on a trackpad to go back or forward. Scrolling always works.", f.trackpadGestures, { v -> upd { it.copy(trackpadGestures = v) } })
             TextButton({ vm.shortcutsOpen = true }) { Text("Show keyboard shortcuts") }
         } }
-        item { SettingCard("Site shortcuts", "Type a keyword to open a website, or a keyword, a space and your search: \"yt cats\" searches YouTube. To make a searching shortcut, put %s where the search words go.") {
-            SettingSwitch("Double-tap space for site search", "Type a keyword and tap space twice to start a site search.", f.doubleTapSpaceSiteSearch, { v -> upd { it.copy(doubleTapSpaceSiteSearch = v) } })
-            f.siteSearchShortcuts.forEach { s -> Row(verticalAlignment = Alignment.CenterVertically) { Text("${s.keyword} → ${s.name}", Modifier.weight(1f)); TextButton({ upd { it.copy(siteSearchShortcuts = it.siteSearchShortcuts - s) } }) { Text("Remove") } } }
-            OutlinedTextField(kw, { kw = it.lowercase() }, label = { Text("Keyword (letters, 1–12)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(nm, { nm = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(tpl, { tpl = it }, label = { Text("Website address (add %s to search it)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button({
-                val n = SiteSearch.prepare(kw, nm, tpl)
-                if (SiteSearch.valid(n)) {
-                    upd { it.copy(siteSearchShortcuts = SiteSearch.add(it.siteSearchShortcuts, n)) }; kw = ""; nm = ""; tpl = ""
-                    shortcutNote = "Added. Type \"${n.keyword}\" in the search box to use it."
-                } else shortcutNote = "Not added. The keyword needs 1 to 12 letters or numbers with no spaces, and the website address can't be empty."
-            }) { Text("Add shortcut") }
-            if (shortcutNote.isNotEmpty()) Text(shortcutNote, fontSize = 13.sp)
-        } }
-        item { SettingCard("Reader & media", "Reader mode text and the speed of video and audio.") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("default" to "Default", "serif" to "Serif", "mono" to "Monospace").forEach { (id, l) -> HChip(f.readerFont == id, { upd { it.copy(readerFont = id) } }, { Text(l) }) } }
-            SettingSwitch("Justified reader text", "Even left and right edges in Reader mode.", f.readerJustify, { v -> upd { it.copy(readerJustify = v) } })
-            SettingSwitch("Mini Player", "Shows play/pause, 10-second skips and speed for the video or audio on the page you are viewing. It only reads the page's own player.", f.miniPlayer, { v -> upd { it.copy(miniPlayer = v) } })
-            Text("Playback speed", Modifier.padding(top = 8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { PlaybackSpeed.options.forEach { sp -> HChip(f.playbackSpeed == sp, { upd { it.copy(playbackSpeed = sp) }; vm.reapplySiteAppearance() }, { Text(PlaybackSpeed.label(sp)) }) } }
-        } }
-        item { SettingCard("Blocking", "Extra blocking on top of your protection level. Per-site choices are in Website appearance & site settings.") {
-            SettingSwitch("Block cookie banners", "Hides cookie consent pop-ups where possible.", f.blockCookieBanners, { v -> upd { it.copy(blockCookieBanners = v) } })
-            Text("Long-press Reload (or Ctrl + Shift + R) to reload a page once without blocking.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } }
-        item { SettingCard("Links", "What happens when a link could open in another app.") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("ask" to "Ask", "open_in_app" to "Open in app", "stay_in_browser" to "Stay in Hydrogen").forEach { (id, l) -> HChip(f.appLinks == id, { upd { it.copy(appLinks = id) } }, { Text(l) }) } }
-        } }
-        item { SettingCard("Shared sync format", "A versioned file that Hydrogen on Android, iOS and macOS can share. There is no Mac companion or server in this app: the file moves through a folder you already sync.") {
-            SettingSwitch("Bookmarks", "Include bookmarks.", f.syncBookmarks, { v -> upd { it.copy(syncBookmarks = v) } })
-            SettingSwitch("Spaces", "Include Spaces (never Private Spaces).", f.syncSpaces, { v -> upd { it.copy(syncSpaces = v) } })
-            SettingSwitch("Compatible settings", "Include only settings that mean the same on every platform.", f.syncSettings, { v -> upd { it.copy(syncSettings = v) } })
-            Text(f.sharedSyncUri?.let { "File chosen." } ?: "No file chosen.", fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ pick.launch(arrayOf("application/json", "*/*")) }, Modifier.weight(1f)) { Text("Choose file", maxLines = 1) }
-                OutlinedButton({ create.launch("hydrogen-sync.json") }, Modifier.weight(1f)) { Text("New file", maxLines = 1) }
-            }
-            Button({ vm.message = vm.sharedSyncNow() }, Modifier.fillMaxWidth(), enabled = f.sharedSyncUri != null) { Text("Sync now") }
-        } }
-        item { SettingCard("Clean up storage", "Frees space. Saved passwords, passkeys and logins are never removed.") {
-            listOf(ImportTools.Storage.WebCache, ImportTools.Storage.Thumbnails, ImportTools.Storage.DownloadsList, ImportTools.Storage.RecapData, ImportTools.Storage.Cookies).forEach { s ->
-                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(s in cleanup, { on -> cleanup = if (on) cleanup + s else cleanup - s }); Text(s.label, fontSize = 14.sp) }
-            }
-            Button({ vm.message = vm.cleanupStorage(cleanup); cleanup = emptySet() }, enabled = cleanup.isNotEmpty()) { Text("Clean up") }
-        } }
-        item { SettingCard("Recap notifications", "Off by default. Each kind is separate. Notices appear the next time you open Hydrogen; nothing is sent from your device.") {
-            fun needPerm() { if (android.os.Build.VERSION.SDK_INT >= 33 && !com.thebrowser.RecapNotifier.allowed(ctx)) perm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-            SettingSwitch("Weekly recaps", "Tell me when my Hydrogen Weekly is ready.", f.recapNotifyWeekly, { v -> if (v) needPerm(); upd { it.copy(recapNotifyWeekly = v) } })
-            SettingSwitch("Annual recap", "Tell me when my Hydrogen Annual is ready.", f.recapNotifyAnnual, { v -> if (v) needPerm(); upd { it.copy(recapNotifyAnnual = v) } })
-            SettingSwitch("Achievement unlocks", "Tell me when I unlock a badge.", f.recapNotifyAchievements, { v -> if (v) needPerm(); upd { it.copy(recapNotifyAchievements = v) } })
-        } }
+    }
+}
+
+@Composable
+internal fun PrivacyDataCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    SettingCard("History, bookmarks and private mode", "Private browsing data never reaches history, bookmarks, recaps or sync.") {
+        SettingSwitch("Always Private Mode", "Every new tab opens as a private tab.", f.alwaysPrivate, { v -> upd { it.copy(alwaysPrivate = v) } })
+        SettingSwitch("Disable History", "Hydrogen stops recording the pages you visit (recaps stop counting too).", f.disableHistory, { v -> upd { it.copy(disableHistory = v) } })
+        SettingSwitch("Disable Bookmarks", "Turns off adding new bookmarks. Existing ones stay.", f.disableBookmarks, { v -> upd { it.copy(disableBookmarks = v) } })
+        SettingSwitch("Keep adult websites out of history", "Adult websites, and searches for adult words on Google or any other site, are never added to history or recaps.", f.excludeAdultFromHistory, { v -> upd { it.copy(excludeAdultFromHistory = v) } })
+        Text("Private Spaces: everything opened in them is private and never synced.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+        state.spaces.forEach { sp -> SettingSwitch("${sp.emoji} ${sp.name}", "Make this Space a Private Space.", sp.id in f.privateSpaceIds, { v -> upd { it.copy(privateSpaceIds = if (v) it.privateSpaceIds + sp.id else it.privateSpaceIds - sp.id) } }) }
+    }
+}
+
+@Composable
+internal fun SiteShortcutsCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    var kw by remember { mutableStateOf("") }; var nm by remember { mutableStateOf("") }; var tpl by remember { mutableStateOf("") }; var shortcutNote by remember { mutableStateOf("") }
+    SettingCard("Site shortcuts", "Type a keyword to open a website, or a keyword, a space and your search: \"yt cats\" searches YouTube. To make a searching shortcut, put %s where the search words go.") {
+        SettingSwitch("Double-tap space for site search", "Type a keyword and tap space twice to start a site search.", f.doubleTapSpaceSiteSearch, { v -> upd { it.copy(doubleTapSpaceSiteSearch = v) } })
+        f.siteSearchShortcuts.forEach { s -> Row(verticalAlignment = Alignment.CenterVertically) { Text("${s.keyword} → ${s.name}", Modifier.weight(1f)); TextButton({ upd { it.copy(siteSearchShortcuts = it.siteSearchShortcuts - s) } }) { Text("Remove") } } }
+        OutlinedTextField(kw, { kw = it.lowercase() }, label = { Text("Keyword (letters, 1–12)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(nm, { nm = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(tpl, { tpl = it }, label = { Text("Website address (add %s to search it)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Button({
+            val n = SiteSearch.prepare(kw, nm, tpl)
+            if (SiteSearch.valid(n)) {
+                upd { it.copy(siteSearchShortcuts = SiteSearch.add(it.siteSearchShortcuts, n)) }; kw = ""; nm = ""; tpl = ""
+                shortcutNote = "Added. Type \"${n.keyword}\" in the search box to use it."
+            } else shortcutNote = "Not added. The keyword needs 1 to 12 letters or numbers with no spaces, and the website address can't be empty."
+        }) { Text("Add shortcut") }
+        if (shortcutNote.isNotEmpty()) Text(shortcutNote, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun ReaderMediaCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    SettingCard("Reader & media", "Reader mode text and the speed of video and audio.") {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("default" to "Default", "serif" to "Serif", "mono" to "Monospace").forEach { (id, l) -> HChip(f.readerFont == id, { upd { it.copy(readerFont = id) } }, { Text(l) }) } }
+        SettingSwitch("Justified reader text", "Even left and right edges in Reader mode.", f.readerJustify, { v -> upd { it.copy(readerJustify = v) } })
+        SettingSwitch("Mini Player", "Shows play/pause, 10-second skips and speed for the video or audio on the page you are viewing. It only reads the page's own player.", f.miniPlayer, { v -> upd { it.copy(miniPlayer = v) } })
+        Text("Playback speed", Modifier.padding(top = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { PlaybackSpeed.options.forEach { sp -> HChip(f.playbackSpeed == sp, { upd { it.copy(playbackSpeed = sp) }; vm.reapplySiteAppearance() }, { Text(PlaybackSpeed.label(sp)) }) } }
+    }
+}
+
+@Composable
+internal fun BlockingCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    SettingCard("Blocking", "Extra blocking on top of your protection level. Per-site choices are in Website appearance & site settings.") {
+        SettingSwitch("Block cookie banners", "Hides cookie consent pop-ups where possible.", f.blockCookieBanners, { v -> upd { it.copy(blockCookieBanners = v) } })
+        Text("Long-press Reload (or Ctrl + Shift + R) to reload a page once without blocking.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun LinksCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    SettingCard("Links", "What happens when a link could open in another app.") {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("ask" to "Ask", "open_in_app" to "Open in app", "stay_in_browser" to "Stay in Hydrogen").forEach { (id, l) -> HChip(f.appLinks == id, { upd { it.copy(appLinks = id) } }, { Text(l) }) } }
+    }
+}
+
+@Composable
+internal fun SharedSyncCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    val ctx = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) { runCatching { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; upd { it.copy(sharedSyncUri = u.toString()) } } }
+    SettingCard("Shared sync format", "A versioned file that Hydrogen on Android, iOS and macOS can share. There is no Mac companion or server in this app: the file moves through a folder you already sync.") {
+        SettingSwitch("Bookmarks", "Include bookmarks.", f.syncBookmarks, { v -> upd { it.copy(syncBookmarks = v) } })
+        SettingSwitch("Spaces", "Include Spaces (never Private Spaces).", f.syncSpaces, { v -> upd { it.copy(syncSpaces = v) } })
+        SettingSwitch("Compatible settings", "Include only settings that mean the same on every platform.", f.syncSettings, { v -> upd { it.copy(syncSettings = v) } })
+        Text(f.sharedSyncUri?.let { "File chosen." } ?: "No file chosen.", fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ pick.launch(arrayOf("application/json", "*/*")) }, Modifier.weight(1f)) { Text("Choose file", maxLines = 1) }
+            OutlinedButton({ create.launch("hydrogen-sync.json") }, Modifier.weight(1f)) { Text("New file", maxLines = 1) }
+        }
+        Button({ vm.message = vm.sharedSyncNow() }, Modifier.fillMaxWidth(), enabled = f.sharedSyncUri != null) { Text("Sync now") }
+    }
+}
+
+@Composable
+internal fun CleanUpCard(vm: BrowserViewModel) {
+    var cleanup by remember { mutableStateOf(setOf<ImportTools.Storage>()) }
+    SettingCard("Clean up storage", "Frees space. Saved passwords, passkeys and logins are never removed.") {
+        listOf(ImportTools.Storage.WebCache, ImportTools.Storage.Thumbnails, ImportTools.Storage.DownloadsList, ImportTools.Storage.RecapData, ImportTools.Storage.Cookies).forEach { s ->
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(s in cleanup, { on -> cleanup = if (on) cleanup + s else cleanup - s }); Text(s.label, fontSize = 14.sp) }
+        }
+        Button({ vm.message = vm.cleanupStorage(cleanup); cleanup = emptySet() }, enabled = cleanup.isNotEmpty()) { Text("Clean up") }
+    }
+}
+
+@Composable
+internal fun RecapNotifyCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val f = state.settings.features
+    fun upd(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.recapNotifyCheck() }
+    val ctx = LocalContext.current
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    SettingCard("Recap notifications", "Off by default. Each kind is separate. Notices appear the next time you open Hydrogen; nothing is sent from your device.") {
+        fun needPerm() { if (android.os.Build.VERSION.SDK_INT >= 33 && !com.thebrowser.RecapNotifier.allowed(ctx)) perm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+        SettingSwitch("Weekly recaps", "Tell me when my Hydrogen Weekly is ready.", f.recapNotifyWeekly, { v -> if (v) needPerm(); upd { it.copy(recapNotifyWeekly = v) } })
+        SettingSwitch("Annual recap", "Tell me when my Hydrogen Annual is ready.", f.recapNotifyAnnual, { v -> if (v) needPerm(); upd { it.copy(recapNotifyAnnual = v) } })
+        SettingSwitch("Achievement unlocks", "Tell me when I unlock a badge.", f.recapNotifyAchievements, { v -> if (v) needPerm(); upd { it.copy(recapNotifyAchievements = v) } })
     }
 }
 
@@ -155,6 +212,7 @@ fun SiteLookSection(vm: BrowserViewModel) {
     val host = state.activeTab?.url?.let { com.thebrowser.core.atc.AirTrafficControl.hostOf(it) }?.removePrefix("www.")
     fun apply(g: (FeatureSettings) -> FeatureSettings) { vm.updateFeatures(g); vm.reapplySiteAppearance() }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(HSpace.x3)) {
+        allSitesItems(vm, state)
         item { SettingCard("Website appearance (all sites)", "Changes how websites look. Hydrogen's own font and theme are set in Appearance and are not affected.") {
             AppearanceEditor(f.globalAppearance) { a -> apply { it.copy(globalAppearance = a) } }
             TextButton({ apply { SiteAppearanceCss.reset(it, null) } }) { Text("Reset all website appearance") }

@@ -156,6 +156,8 @@ fun SecuritySection(vm: BrowserViewModel) {
             }
         }
 
+        item { BlockingCard(vm) }
+
         item { H("Block lists", "Lists of known trackers, ad companies and social media trackers. Updating a list only contacts the website that provides it.") }
         item {
             Toggle("Update lists automatically (weekly)", sh.autoUpdateLists) { v -> vm.updateShield { it.copy(autoUpdateLists = v) } }

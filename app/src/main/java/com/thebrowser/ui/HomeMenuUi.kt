@@ -141,7 +141,7 @@ fun HomeMenuEditor(vm: BrowserViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ vm.manage = ManageSection.Appearance }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Appearance") }
+            IconButton({ vm.manage = ManageSection.Layout }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Toolbar & Home") }
             Text("Customise Home Menu", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             TextButton({ save(HomeMenu.default()); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }) { Text("Reset") }
         }

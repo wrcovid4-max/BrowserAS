@@ -27,36 +27,57 @@ private fun SwitchLine(text: String, checked: Boolean, onChange: (Boolean) -> Un
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(checked, onChange)
     }
 
-/** Settings → Appearance: app icon, tab layout, hover preview and memory, passkeys, and the sites where items are hidden. */
+/** Vertical or horizontal tabs. */
 @Composable
-fun TabsAndPageSettings(vm: BrowserViewModel) {
+fun TabLayoutCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val s = state.settings
+    SettingCard("Tab layout", "Vertical tabs use the sidebar and support hiding tabs into a compact icon rail. Horizontal tabs use the top tab strip.") {
+        Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+            HChip(s.tabLayout == "vertical", { vm.setTabLayout("vertical") }, { Text("Vertical tabs") })
+            HChip(s.tabLayout == "horizontal", { vm.setTabLayout("horizontal") }, { Text("Horizontal tabs") })
+        }
+    }
+}
+
+/** What appears when a pointer rests on a tab. */
+@Composable
+fun TabHoverCards(vm: BrowserViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
     Column(verticalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-        SettingCard("Tab layout", "Vertical tabs use the sidebar and support hiding tabs into a compact icon rail. Horizontal tabs use the top tab strip.") {
-            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
-                HChip(s.tabLayout == "vertical", { vm.setTabLayout("vertical") }, { Text("Vertical tabs") })
-                HChip(s.tabLayout == "horizontal", { vm.setTabLayout("horizontal") }, { Text("Horizontal tabs") })
-            }
-        }
         SettingCard("Tab hover preview", "Show a tab preview when pointing with a mouse, trackpad or stylus. Touch-only devices do not have hover.") {
             SwitchLine("Preview on hover", s.tabHoverPreview) { v -> vm.updateSettings { it.copy(tabHoverPreview = v) } }
         }
         SettingCard("Tab memory information", "Android doesn't tell apps how much memory a whole tab uses. Hydrogen shows an estimate of the page's own memory and whether the tab is active or sleeping.") {
             SwitchLine("Show memory use in hover card", s.tabHoverMemory) { v -> vm.updateSettings { it.copy(tabHoverMemory = v) } }
         }
-        SettingCard("Passkeys", "Passkeys let you sign in with your fingerprint or face instead of a password. They work in tabs you open after changing this setting.") {
-            SwitchLine("Use passkeys on websites (not in private tabs)", s.passkeys) { v -> vm.updateSettings { it.copy(passkeys = v) } }
-        }
-        SettingCard("Hide distracting items", "On a page, use the three-dot menu → Hide Distracting Items. Hidden elements are remembered per website and are not applied in private tabs.") {
-            Text("Saved hidden items", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (state.hiddenElements.values.all { it.isEmpty() }) Text("Nothing hidden yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.hiddenElements.filterValues { it.isNotEmpty() }.forEach { (host, list) ->
-                HCard { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$host · ${list.size} hidden", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    TextButton({ vm.showHiddenItems(host) }) { Text("Show again") }
-                } }
-            }
+    }
+}
+
+/** Passkeys, shown with Passwords. */
+@Composable
+fun PasskeysCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val s = state.settings
+    SettingCard("Passkeys", "Passkeys let you sign in with your fingerprint or face instead of a password. They work in tabs you open after changing this setting.") {
+        SwitchLine("Use passkeys on websites (not in private tabs)", s.passkeys) { v -> vm.updateSettings { it.copy(passkeys = v) } }
+    }
+}
+
+/** Sites where items were hidden. */
+@Composable
+fun HiddenItemsCard(vm: BrowserViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val s = state.settings
+    SettingCard("Hide distracting items", "On a page, use the three-dot menu → Hide Distracting Items. Hidden elements are remembered per website and are not applied in private tabs.") {
+        Text("Saved hidden items", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.hiddenElements.values.all { it.isEmpty() }) Text("Nothing hidden yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.hiddenElements.filterValues { it.isNotEmpty() }.forEach { (host, list) ->
+            HCard { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("$host · ${list.size} hidden", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton({ vm.showHiddenItems(host) }) { Text("Show again") }
+            } }
         }
     }
 }

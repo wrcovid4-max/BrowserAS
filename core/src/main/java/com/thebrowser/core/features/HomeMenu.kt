@@ -16,7 +16,7 @@ object HomeMenu {
     val added = listOf("notes", "appearance_settings", "archives", "privacy_settings", "daily_hydrogen")
     /** Individual Settings destinations can be pinned to the Home menu. Keep ids stable for saved preferences. */
     val settingsPages = listOf(
-        "appearance", "appicon", "homemenu", "sitelook", "browsing", "tabsdevices", "spaces", "profiles",
+        "appearance", "layout", "appicon", "homemenu", "sitelook", "browsing", "tabsdevices", "spaces", "profiles",
         "routing", "extensions", "defaultapps", "security", "privacy", "permissions", "passwords", "bookmarks",
         "favourites", "history", "downloads", "notes", "reading", "archive", "collections", "library", "import",
         "recap", "ai", "agents", "agentcentre", "sync", "dailyhydrogen", "about"
