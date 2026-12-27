@@ -49,9 +49,6 @@ object HomeMenu {
         "Tools" to listOf("ask_hydrogen", "write_with_ai", "dark_websites", "security_privacy_centre", "customize_toolbar", "settings"),
     )
 
-    /** Settings pages offered under the Settings entry's "Specific page". */
-    val pickablePages = listOf("Appearance", "Layout", "Browsing", "TabsDevices", "Privacy", "Security", "Passwords", "Sync")
-
     /** The saved list with anything unknown or repeated removed. null (never customised) gives the default. */
     fun included(saved: List<String>?): List<String> = if (saved == null) default() else saved.filter { it in catalogue }.distinct()
 

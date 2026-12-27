@@ -141,9 +141,12 @@ private fun SettingsRowLabel(chosen: String, choose: (String) -> Unit, modifier:
                 DropdownMenuItem(text = { Text("Settings") }, onClick = { choose(""); open = false },
                     trailingIcon = { if (current == null) Icon(Icons.Default.Check, "Selected") })
                 androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                HomeMenu.pickablePages.map { ManageSection.valueOf(it) }.forEach { section ->
+                ManageSection.values().toList().groupBy { it.group }.forEach { (group, pages) ->
+                  DropdownMenuItem(text = { Text(group, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }, onClick = {}, enabled = false)
+                  pages.forEach { section ->
                     DropdownMenuItem(text = { Text(section.label) }, onClick = { choose(section.name); open = false },
                         trailingIcon = { if (current == section) Icon(Icons.Default.Check, "Selected") })
+                  }
                 }
             }
         }
