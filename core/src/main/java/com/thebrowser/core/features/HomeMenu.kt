@@ -13,7 +13,11 @@ object HomeMenu {
         "reopen_closed_tab", "ask_hydrogen", "favourite", "downloads", "security_privacy_centre", "hydrogen_recap", "watch_price_stock", "track_your_order", "customize_toolbar", "settings",
     )
     /** Added with customisation. They start under Available. */
-    val added = listOf("notes", "appearance_settings", "archives", "privacy_settings", "daily_hydrogen")
+    val added = listOf(
+        "notes", "appearance_settings", "archives", "privacy_settings", "daily_hydrogen",
+        "bookmark_this_page", "copy_link", "reload_page", "summarise_this_page", "new_tab", "show_all_tabs", "go_to_home_page",
+        "duplicate_this_tab", "close_this_tab", "bookmarks", "history", "reading_list", "passwords", "dark_websites",
+    )
     /** Individual Settings destinations can be pinned to the Home menu. Keep ids stable for saved preferences. */
     val settingsPages = listOf(
         "appearance", "layout", "appicon", "homemenu", "sitelook", "browsing", "tabsdevices", "spaces", "profiles",
@@ -24,6 +28,29 @@ object HomeMenu {
     val catalogue: List<String> = existing + added + settingsPages
 
     fun default(): List<String> = existing
+
+    /**
+     * What the editor offers to add, by heading. Shortcuts to individual Settings pages are left out on purpose
+     * (one "Settings" entry can open any page); ids already saved in someone's menu keep working.
+     */
+    val groups: List<Pair<String, List<String>>> = listOf(
+        "This page" to listOf(
+            "find_in_page", "bookmark_this_page", "share_link", "copy_link", "reload_page", "summarise_this_page", "reader_view",
+            "hide_distracting_items", "show_hidden", "favourite", "save_for_offline_reading", "clip_to_research_note", "print_page",
+            "send_page_to_another_device", "open_in_small_window", "add_to_home_screen_as_app", "view_archived_copy", "watch_price_stock", "open_pdf",
+        ),
+        "Tabs" to listOf(
+            "new_tab", "new_private_window", "show_all_tabs", "go_to_home_page", "reopen_closed_tab", "duplicate_this_tab", "close_this_tab",
+            "organize_tabs_by_topic", "lock_private_tabs", "split_view",
+        ),
+        "Your library" to listOf(
+            "bookmarks", "history", "downloads", "reading_list", "notes", "passwords", "archives", "daily_hydrogen", "hydrogen_recap", "track_your_order",
+        ),
+        "Tools" to listOf("ask_hydrogen", "write_with_ai", "dark_websites", "security_privacy_centre", "customize_toolbar", "settings"),
+    )
+
+    /** Settings pages offered under the Settings entry's "Specific page". */
+    val pickablePages = listOf("Appearance", "Layout", "Browsing", "TabsDevices", "Privacy", "Security", "Passwords", "Sync")
 
     /** The saved list with anything unknown or repeated removed. null (never customised) gives the default. */
     fun included(saved: List<String>?): List<String> = if (saved == null) default() else saved.filter { it in catalogue }.distinct()

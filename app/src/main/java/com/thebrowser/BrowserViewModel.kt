@@ -1412,6 +1412,12 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         return state.value.bookmarks.any { it.profileId == pid && it.url == tab.url }
     }
 
+    fun copyPageLink() {
+        val url = state.value.activeTab?.url?.takeIf { it.isNotBlank() } ?: return
+        app.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Link", url))
+        message = "Link copied."
+    }
+
     fun toggleBookmark() {
         val s = state.value
         val tab = s.activeTab ?: return
