@@ -35,7 +35,9 @@ internal val NEW_APP_ICONS = listOf(
 
 /** Aliases for the two original icons (kept as they were). */
 internal val CLASSIC_ICON_ALIASES = listOf("IconWhite", "IconBlack")
-internal val ALL_ICON_ALIASES: List<String> get() = CLASSIC_ICON_ALIASES + NEW_APP_ICONS.map { it.alias }
+/** The dot-matrix mark, on white and on black. */
+internal val DOT_ICON_ALIASES = listOf("IconDotsWhite", "IconDotsDark")
+internal val ALL_ICON_ALIASES: List<String> get() = CLASSIC_ICON_ALIASES + DOT_ICON_ALIASES + NEW_APP_ICONS.map { it.alias }
 
 /** A launcher icon as shown in the gallery. [bg] is the plate behind the artwork for the two original icons. */
 internal data class IconEntry(val alias: String, val label: String, val preview: Int, val plate: androidx.compose.ui.graphics.Color)
@@ -43,6 +45,8 @@ internal data class IconEntry(val alias: String, val label: String, val preview:
 internal val ALL_ICON_ENTRIES: List<IconEntry> = listOf(
     IconEntry("IconWhite", "White", R.drawable.ic_launcher_fg_white, androidx.compose.ui.graphics.Color.White),
     IconEntry("IconBlack", "Black", R.drawable.ic_launcher_fg_black, androidx.compose.ui.graphics.Color.Black),
+    IconEntry("IconDotsWhite", "Dots", R.drawable.ic_launcher_fg_dots_black, androidx.compose.ui.graphics.Color.White),
+    IconEntry("IconDotsDark", "Dots Dark", R.drawable.ic_launcher_fg_dots_white, androidx.compose.ui.graphics.Color.Black),
 ) + NEW_APP_ICONS.map { IconEntry(it.alias, it.label, it.preview, androidx.compose.ui.graphics.Color.Transparent) }
 
 private fun comp(ctx: android.content.Context, alias: String) = android.content.ComponentName(ctx.packageName, "com.thebrowser.$alias")
