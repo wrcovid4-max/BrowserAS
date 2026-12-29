@@ -263,7 +263,7 @@ fun DailyHydrogenSection() {
         SettingChoice("Background", "The paper colour behind the stories.", LOOKS.map { it.name }, DailyNewsSettings.background) { DailyNewsSettings.choose(ctx, "background", it) }
         SettingChoice("Tapping a company opens", "What opens when you tap a company in the share prices list.", COMPANY_TARGETS, DailyNewsSettings.companyTarget) { DailyNewsSettings.choose(ctx, "company_target", it) }
         Spacer(Modifier.height(8.dp))
-        SettingChoice("Show only", "Fill the whole paper with one kind of story, such as only Sport or only Technology. Economy keeps the share prices and exchange rates; the other topics leave them out.",
+        SettingChoice("Filters", "Fill the whole paper with one kind of story, such as only Sport or only Technology. Share prices, exchange rates and prayer times stay in the paper whichever you pick.",
             ONLY_CHOICES, DailyNewsSettings.only) { DailyNewsSettings.choose(ctx, "only_topic", it) }
         Spacer(Modifier.height(8.dp))
         InfoHeading("Story order", "The order topics appear in the paper. Use Up and Down to set your own. Moving a topic turns off \"Show more of what I read\".")
@@ -526,7 +526,7 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                 val labels = editions.mapIndexed { i, e -> if (i == 0) "Latest" else e.day.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)) }
                 PickerLabel("EDITION")
                 ChipRow(labels, labels[editions.indexOf(edition)]) { chosenDay = editions[labels.indexOf(it)].day }
-                PickerLabel("SHOW ONLY")
+                PickerLabel("FILTERS")
                 ChipRow(ONLY_CHOICES, only) { DailyNewsSettings.choose(ctx, "only_topic", it) }
                 if (stories.isEmpty()) Text("No $only stories in this edition. Pick another date or topic above.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink,
                     modifier = Modifier.padding(vertical = 16.dp))
@@ -561,88 +561,84 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                 }
 
                 val m = markets
-                if (only == "All" || only == "Economy") {
-                    SectionBar("US STOCK EXCHANGE")
-                    var whySlow by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("FAANG & OTHERS", fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Ink)
-                        Text("ⓘ", fontSize = 18.sp, color = Ink, modifier = Modifier.semantics { contentDescription = "Why share prices can be slow" }.clickable { whySlow = true }.padding(horizontal = 12.dp, vertical = 8.dp))
-                    }
-                    if (whySlow) androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { whySlow = false },
-                        title = { Text("Why can prices be slow?") },
-                        text = { Text("Share prices come from a company called Twelve Data. Hydrogen is on one of its smaller plans, which only allows a few requests each minute. So a short wait is normal. If you see \"Too many requests\", wait a minute and open the paper again.") },
-                        confirmButton = { TextButton({ whySlow = false }) { Text("OK") } },
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    when {
-                        m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        m.quotes.isEmpty() -> Text(m.quoteError ?: "Market data unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        else -> {
-                            m.quotes.forEach { q ->
-                                val col = if (q.change >= 0) Up else Down
-                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f).clickable { companyUrl(q.symbol, DailyNewsSettings.companyTarget)?.let(onOpenLink) }) {
-                                        Text(q.symbol, fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink, textDecoration = TextDecoration.Underline)
-                                        Text(q.name, fontFamily = PaperFont, fontSize = 11.sp, color = Ink.copy(alpha = 0.7f))
-                                    }
-                                    Text("$" + String.format(Locale.US, "%,.2f", q.price), fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = Ink, modifier = Modifier.padding(end = 12.dp))
-                                    Text((if (q.change >= 0) "▲ " else "▼ ") + String.format(Locale.US, "%+.2f%%", q.pct), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = col)
+                SectionBar("US STOCK EXCHANGE")
+                var whySlow by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("FAANG & OTHERS", fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Ink)
+                    Text("ⓘ", fontSize = 18.sp, color = Ink, modifier = Modifier.semantics { contentDescription = "Why share prices can be slow" }.clickable { whySlow = true }.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+                if (whySlow) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { whySlow = false },
+                    title = { Text("Why can prices be slow?") },
+                    text = { Text("Share prices come from a company called Twelve Data. Hydrogen is on one of its smaller plans, which only allows a few requests each minute. So a short wait is normal. If you see \"Too many requests\", wait a minute and open the paper again.") },
+                    confirmButton = { TextButton({ whySlow = false }) { Text("OK") } },
+                )
+                Spacer(Modifier.height(6.dp))
+                when {
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    m.quotes.isEmpty() -> Text(m.quoteError ?: "Market data unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    else -> {
+                        m.quotes.forEach { q ->
+                            val col = if (q.change >= 0) Up else Down
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).clickable { companyUrl(q.symbol, DailyNewsSettings.companyTarget)?.let(onOpenLink) }) {
+                                    Text(q.symbol, fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink, textDecoration = TextDecoration.Underline)
+                                    Text(q.name, fontFamily = PaperFont, fontSize = 11.sp, color = Ink.copy(alpha = 0.7f))
                                 }
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
+                                Text("$" + String.format(Locale.US, "%,.2f", q.price), fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = Ink, modifier = Modifier.padding(end = 12.dp))
+                                Text((if (q.change >= 0) "▲ " else "▼ ") + String.format(Locale.US, "%+.2f%%", q.pct), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = col)
                             }
-                            Text("Latest quotes from Twelve Data; may be delayed.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
-                    }
-
-                    SectionBar("EXCHANGE RATE")
-                    Text("1 USD buys you…", Modifier.fillMaxWidth(), fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(6.dp))
-                    when {
-                        m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        m.rates.isEmpty() -> Text(m.rateError ?: "Exchange rates unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        else -> {
-                            (RATE_ROWS + custom.filter { c -> RATE_ROWS.none { it.first == c } }.map { it to currencyLabel(it) }).forEach { (code, label) ->
-                                val r = m.rates[code] ?: return@forEach
-                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(label, Modifier.weight(1f), fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)
-                                    Text(String.format(Locale.US, if (r >= 1000) "%,.0f" else if (r >= 100) "%,.2f" else "%,.4f", r), fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = Ink)
-                                }
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
-                            }
-                            Text("Iranian figures follow the rates provider; the open-market rate in Iran can differ.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
-                        }
+                        Text("Latest quotes from Twelve Data; may be delayed.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
                     }
                 }
 
-                if (only == "All") {
-                    SectionBar("ISLAMIC PRAYER TIMINGS")
-                    var school by remember { mutableStateOf("Hanafi") }
-                    var city by remember { mutableStateOf("Lahore") }
-                    when {
-                        m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        m.prayers.isEmpty() -> Text(m.prayerError ?: "Prayer times unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                        else -> {
-                            ChipRow(PRAYER_SCHOOLS.filter { it in m.prayers }, school) { school = it }
-                            Spacer(Modifier.height(6.dp))
-                            ChipRow(PRAYER_CITIES, city) { city = it }
-                            Spacer(Modifier.height(8.dp))
-                            val times = m.prayers[school]?.get(city) ?: m.prayers[school]?.values?.firstOrNull()
-                            if (times == null) Text("No timings for this selection.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
-                            else PRAYER_NAMES.chunked(3).forEachIndexed { row, names ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    names.forEachIndexed { col, n ->
-                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(n.uppercase(), fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 2.sp, color = Down)
-                                            Text(times[row * 3 + col], fontFamily = PaperFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
-                                        }
+                SectionBar("EXCHANGE RATE")
+                Text("1 USD buys you…", Modifier.fillMaxWidth(), fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                when {
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    m.rates.isEmpty() -> Text(m.rateError ?: "Exchange rates unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    else -> {
+                        (RATE_ROWS + custom.filter { c -> RATE_ROWS.none { it.first == c } }.map { it to currencyLabel(it) }).forEach { (code, label) ->
+                            val r = m.rates[code] ?: return@forEach
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(label, Modifier.weight(1f), fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)
+                                Text(String.format(Locale.US, if (r >= 1000) "%,.0f" else if (r >= 100) "%,.2f" else "%,.4f", r), fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = Ink)
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
+                        }
+                        Text("Iranian figures follow the rates provider; the open-market rate in Iran can differ.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+
+                SectionBar("ISLAMIC PRAYER TIMINGS")
+                var school by remember { mutableStateOf("Hanafi") }
+                var city by remember { mutableStateOf("Lahore") }
+                when {
+                    m == null -> Text("Loading, wait a few seconds…", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    m.prayers.isEmpty() -> Text(m.prayerError ?: "Prayer times unavailable.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                    else -> {
+                        ChipRow(PRAYER_SCHOOLS.filter { it in m.prayers }, school) { school = it }
+                        Spacer(Modifier.height(6.dp))
+                        ChipRow(PRAYER_CITIES, city) { city = it }
+                        Spacer(Modifier.height(8.dp))
+                        val times = m.prayers[school]?.get(city) ?: m.prayers[school]?.values?.firstOrNull()
+                        if (times == null) Text("No timings for this selection.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, color = Ink)
+                        else PRAYER_NAMES.chunked(3).forEachIndexed { row, names ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                names.forEachIndexed { col, n ->
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(n.uppercase(), fontFamily = PaperFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 2.sp, color = Down)
+                                        Text(times[row * 3 + col], fontFamily = PaperFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
                                     }
                                 }
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                             }
-                            Text("Prayer Timings from Dawn Newspaper Pakistan", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Down,
-                                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).springClickable { onOpenLink(DAWN_PRAYERS) })
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
+                        Text("Prayer Timings from Dawn Newspaper Pakistan", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Down,
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).springClickable { onOpenLink(DAWN_PRAYERS) })
                     }
                 }
 
