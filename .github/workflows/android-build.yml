@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # needed to publish the APK as a release
 
 jobs:
   assemble:
@@ -33,8 +33,36 @@ jobs:
           if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
+      # One fixed signing key, so each new APK installs over the last one.
+      # Uses the DEBUG_KEYSTORE_B64 secret if set, otherwise a key kept in the Actions cache.
+      - name: Restore signing key
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: hydrogen-debug-keystore-v1
+      - name: Prepare signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          elif [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
       - name: Build Hydrogen
         run: gradle --no-daemon :app:assembleDebug -Phydrogen.gecko=false
+      - name: Publish APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk Hydrogen.apk
+          gh release create "build-${{ github.run_number }}" Hydrogen.apk --target "$GITHUB_SHA" \
+            --title "Hydrogen build ${{ github.run_number }}" --notes "Automatic build of $GITHUB_SHA" --latest
       - name: Run core unit tests (report only)
         continue-on-error: true
         run: gradle --no-daemon :core:testDebugUnitTest -Phydrogen.gecko=false

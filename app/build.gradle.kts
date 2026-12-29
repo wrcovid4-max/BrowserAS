@@ -17,7 +17,7 @@ android {
         applicationId = "com.thebrowser"
         minSdk = 30
         targetSdk = 36
-        versionCode = 2
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2 // rises with every cloud build
         versionName = "0.2.0"
         // GeckoView ships native libraries for four CPU types (hundreds of MB in a debug APK, so installs crawl or stall).
         // Only matters when Gecko is included (hydrogen.gecko=true). arm64 covers nearly every phone; add "armeabi-v7a" for very old 32-bit phones or "x86_64" for an emulator.
