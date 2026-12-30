@@ -73,55 +73,45 @@ import java.util.Locale
 
 // ───────── Content (TEST EDITION: refreshed by hand with each release, no live news feed yet) ─────────
 
-private const val EDITION_NOTE = "Edition of 29 December 2026. Some science and nature items are from the past few days."
+private const val EDITION_NOTE = "Edition of 31 December 2026. Some science and nature items are from the past few days."
 
 private val STORIES = listOf(
-    Story("TOP STORIES", "CUBA", "Cuba vows no concessions after US strikes",
-        "China has condemned the strikes and Britain says it cannot support them. Havana has cut ties with Washington.", "Al Jazeera", "https://www.aljazeera.com/news/liveblog/2026/12/29/us-strikes-cuba-live-havana-slams-imperial-aggression-vows-to-prevail"),
-    Story("TOP STORIES", "EUROPE", "Putin blames missile entry into Finland on a fault",
-        "Russia’s president called it a technical malfunction, a rare admission.", "NPR", "https://www.npr.org/sections/news/"),
-    Story("TOP STORIES", "BANGLADESH", "Sheikh Hasina says she was denied entry to Bangladesh",
-        "The ousted prime minister, sentenced to death in absentia, vows to keep trying to return.", "Dawn", "https://www.dawn.com/news/2054337/ousted-prime-minister-sheikh-hasina-says-denied-entry-into-bangladesh"),
-    Story("TOP STORIES", "UKRAINE", "Russia rules out a permanent ceasefire",
-        "Foreign Minister Lavrov says Kyiv would use one to regroup. Short holiday truces are still planned.", "SRN News", "https://srnnews.com/russia-wont-agree-to-a-permanent-ceasefire-lavrov-tells-tass/"),
-    Story("TOP STORIES", "GULF", "IRGC says three tankers hit mines in Hormuz",
-        "The IRGC Navy says they took unauthorised routes and caught fire. The claim has not been independently confirmed.", "Mehr News", "https://en.mehrnews.com/news/250441/3-violating-oil-tankers-explode-in-north-Khasab-west-Hormuz"),
-    Story("TOP STORIES", "PAKISTAN", "Five killed as a coach falls into a ravine in Chitral",
-        "Officials say the road was slippery after snowfall. Twelve people were badly hurt.", "Dawn", "https://www.dawn.com/news/2054355/5-killed-as-coach-plunges-into-ravine-in-chitral-amid-snowfall"),
-    Story("TOP STORIES", "ECONOMY", "Rs129bn approved to clear power sector debt",
-        "The government aims to stop circular debt from growing by the end of June 2027.", "Dawn", "https://www.dawn.com/news/2054370/ecc-approves-rs129bn-grant-to-clear-power-sector-circular-debt-rs15bn-to-promote-digital-learning"),
-    Story("TECHNOLOGY", "APPLE", "Pentagon delists a possible Apple memory supplier",
-        "China’s CXMT is off a military blocklist. Apple has reportedly tested its memory chips.", "9to5Mac", "https://9to5mac.com/2026/12/28/department-of-defense-removes-potential-apple-memory-supplier-from-military-blocklist/"),
-    Story("TECHNOLOGY", "SECURITY", "Citrix says a hacker stole customer data",
-        "It urges cloud users of its device management service to change stored passwords and keys.", "The Hacker News", "https://thehackernews.com/2026/12/citrix-says-hacker-stole-customer-data.html"),
-    Story("TECHNOLOGY", "SECURITY", "Singapore Pools breach hits about 494,000 people",
-        "Names, ID numbers and addresses were accessed. There is no sign betting accounts were hit.", "The Edge Singapore", "https://www.theedgesingapore.com/news/cybersecurity/singapore-gaming-operator-latest-be-hit-cyber-hack"),
-    Story("TECHNOLOGY", "AI", "Do not give AI agents your bank logins, says UK watchdog",
-        "The Financial Conduct Authority warns against sharing banking passwords with AI assistants.", "Al Jazeera", "https://www.aljazeera.com/news/2026/12/29/uk-watchdog-warns-consumers-against-sharing-bank-logins-with-ai-agents"),
-    Story("TECHNOLOGY", "PHONES", "Samsung unveils a larger 200-megapixel camera sensor",
-        "The sensor is expected to appear first in a Vivo phone next spring.", "9to5Google", "https://9to5google.com/2026/12/28/samsungs-latest-200mp-camera-sensor-is-40-larger-than-the-one-in-the-galaxy-s26-ultra"),
-    Story("SCIENCE", "ANCIENT HUMANS", "Five new Denisovan fossils found in China",
-        "They include the first confirmed Denisovan forearm bone.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261220235624.htm"),
-    Story("SCIENCE", "SPACE", "Bent light offers a new test for dark matter",
-        "Simulations of ultralight particles matched a quasar’s images well, but do not prove they exist.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261222065127.htm"),
-    Story("SCIENCE", "BRAIN", "Short meditation may sharpen error spotting",
-        "A study links 20 minutes of practice to stronger brain activity when noticing mistakes.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261221234333.htm"),
-    Story("NATURE", "INSECTS", "UK flying insects decline for a sixth year",
-        "A volunteer survey counts insects splattered on car number plates.", "Mongabay", "https://news.mongabay.com/2026/12/bug-splats-show-large-scale-insect-decline-in-the-uk/"),
-    Story("NATURE", "BUSHFIRES", "Southern Australia faces catastrophic fire danger",
-        "Total fire bans cover parts of Victoria and South Australia amid heat and strong winds.", "Al Jazeera", "https://www.aljazeera.com/news/2026/12/29/southern-australia-warned-of-catastrophic-bushfire-risk"),
-    Story("NATURE", "POLLUTION", "Another mining waste spill hits Zambia",
-        "Residents near Kitwe were told not to drink stream water or eat its fish.", "Mongabay", "https://news.mongabay.com/short-article/2026/12/latest-mining-waste-spill-in-zambia-raises-concerns-over-environmental-oversight/"),
-    Story("SPORT", "CRICKET", "Rain saves Australia as Boxing Day Test is drawn",
-        "New Zealand were 27 for one chasing 201 and keep a 1-0 series lead.", "ANI", "https://www.aninews.in/news/sports/cricket/rain-denies-new-zealand-victory-as-boxing-day-test-against-australia-ends-in-draw20261230123442/"),
-    Story("SPORT", "CRICKET", "South Africa beat England by 191 runs",
-        "The hosts won the second Test at Centurion inside four days.", "VAVEL", "https://www.vavel.com/en/cricket/2026/12/29/1285396-south-africa-vs-england-2nd-test-day-4-live-proteas-cricket-scorecard-wickets-and-centurion-upd.html"),
-    Story("SPORT", "NFL", "Lions beat the Giants 17-10",
-        "Jahmyr Gibbs scored two touchdowns, tightening the NFC East race.", "Yahoo Sports", "https://sports.yahoo.com/nfl/live/giants-lions-score-live-updates-highlights-stats-week-16-monday-night-football-235213555.html"),
-    Story("SPORT", "NBA", "Suns edge the Warriors 110-107",
-        "Devin Booker scored 32 for Phoenix.", "ESPN", "https://www.espn.com/nba/boxscore/_/gameId/401910209"),
-    Story("SPORT", "NBA", "Timberwolves beat the Nuggets 113-101",
-        "Jaden McDaniels scored 25 points for Minnesota.", "KORN", "https://kornradio.com/sports/tuesday-sports-december-29-2026/"),
+    Story("TOP STORIES", "CUBA", "UN Security Council takes no action on Cuba strike",
+        "Several members said the US attack broke international law. A US veto made action unlikely.", "PBS NewsHour", "https://www.pbs.org/newshour/world/the-latest-on-u-s-strikes-on-cuba"),
+    Story("TOP STORIES", "UKRAINE", "Russia and Ukraine swap prisoners before New Year truce",
+        "Each side returned 350 prisoners after heavy air attacks. A 48-hour ceasefire followed.", "Al Jazeera", "https://www.aljazeera.com/news/2026/12/30/russian-attacks-on-ukraine-kill-at-least-one-trap-miners-underground"),
+    Story("TOP STORIES", "PAKISTAN", "Six militants killed in KP and Balochistan",
+        "State media reports two operations, in Dera Ismail Khan and Sibbi.", "Dawn", "https://www.dawn.com/news/2054760/security-forces-kill-6-terrorists-in-separate-operations-in-kp-balochistan-state-media"),
+    Story("TOP STORIES", "ECONOMY", "Diesel cut by Rs2, petrol stays at Rs306",
+        "High-speed diesel costs Rs311 a litre from 31 December.", "Dawn", "https://www.dawn.com/news/2054797/diesel-rate-reduced-by-rs2-per-litre-petrol-price-unchanged"),
+    Story("TOP STORIES", "FINANCE", "State Bank warns of cyber threats as banking apps falter",
+        "Easypaisa paused services for security maintenance. Reports of stolen money are unverified.", "Daily Pakistan", "https://en.dailypakistan.com.pk/30-Dec-2026/state-bank-warns-of-rising-cyber-threats-amid-easypaisa-jazzcash-other-banking-apps-outages"),
+    Story("TECHNOLOGY", "AI", "Hacker stole code from two Gemini 4 models",
+        "Google says an employee credential was used to get into a testing environment over Christmas.", "Al Jazeera", "https://www.aljazeera.com/economy/2026/12/30/google-says-hackers-stole-code-from-gemini-ai-models"),
+    Story("TECHNOLOGY", "PRIVACY", "Anthropic pulls hidden device scanner from Claude",
+        "After a backlash, it ended an undisclosed fraud test that collected device details, and apologised.", "MacRumors", "https://www.macrumors.com/2026/12/29/anthropic-removes-claude-spyware/"),
+    Story("TECHNOLOGY", "APPLE", "Meta warns old iPhones about DarkSword malware",
+        "Users on outdated iOS are getting alerts. Update your iPhone.", "Fox News", "https://www.foxnews.com/tech/meta-urges-iphone-owners-update-dangerous-malware"),
+    Story("TECHNOLOGY", "APPLE", "Rumour: a slightly smaller titanium iPhone 20 Pro",
+        "A Chinese leaker makes the claim. Apple has not announced it.", "MacRumors", "https://www.macrumors.com/"),
+    Story("SCIENCE", "SPACE", "Life on Mars could hide just below the surface",
+        "Researchers outline ways microbes might survive there. None has been found.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261230080907.htm"),
+    Story("SCIENCE", "PHYSICS", "Magnetic whirlwinds expose flaws in quantum devices",
+        "The method finds hidden defects without taking devices apart.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261229020619.htm"),
+    Story("SCIENCE", "SPACE", "The most chemically pristine galaxy yet",
+        "It holds almost nothing but hydrogen and helium from the Big Bang.", "ScienceDaily", "https://www.sciencedaily.com/releases/2026/12/261217005624.htm"),
+    Story("NATURE", "OCEANS", "Ocean protection advances but 30 by 30 is off track",
+        "Experts welcome new protected areas but say far more is needed by 2030.", "Mongabay", "https://news.mongabay.com/short-article/2026/12/ocean-conservation-made-progress-in-2026-but-30-by-30-target-remains-off-track-experts-say/"),
+    Story("NATURE", "WILDLIFE", "World’s largest wildlife crossing opens in California",
+        "It lets mountain lions, deer and coyotes cross Highway 101 near Los Angeles.", "Yahoo News", "https://www.yahoo.com/news/science/articles/record-renewables-wildlife-recoveries-environmental-060218832.html"),
+    Story("SPORT", "NBA", "Doncic scores 40 as Lakers beat Rockets",
+        "Los Angeles won 131-113.", "ESPN", "https://www.espn.co.uk/nba/schedule"),
+    Story("SPORT", "NBA", "Gilgeous-Alexander’s 40 lifts Thunder past Bucks",
+        "Oklahoma City won 116-104.", "ESPN", "https://www.espn.co.uk/nba/schedule"),
+    Story("SPORT", "CRICKET", "Laura Harris smashes 129 off 57 balls",
+        "Her innings helped Otago beat Wellington in the Super Smash.", "HerWay Sports", "https://herwaysportsmedia.substack.com/p/whats-happened-30th-december-2026"),
+    Story("SPORT", "CHESS", "Pranav wins the World Rapid Championship",
+        "He took the FIDE title in Istanbul.", "Dainik Jagran", "https://english.dainikjagranmpcg.com/top-stories/december-31-news-itr-deadline-global-updates-new-year/article-55431"),
 )
 
 private val TICKERS = listOf(
@@ -152,7 +142,7 @@ private val LOOKS = listOf(
 private val FONTS = listOf("Newspaper" to FontFamily.Serif, "Simple" to FontFamily.SansSerif, "Typewriter" to FontFamily.Monospace, "Handwritten" to FontFamily.Cursive)
 private val SIZES = listOf("Small" to 0.9f, "Normal" to 1f, "Large" to 1.15f, "Extra large" to 1.3f)
 private val ONLY_CHOICES = listOf("All") + DailyRanking.defaultOrder
-private val COMPANY_TARGETS = listOf("Wikipedia", "Website", "X", "Instagram")
+private val COMPANY_TARGETS = listOf("Wikipedia", "Website", "X", "Instagram", "Google Search")
 
 private val look: Look get() = LOOKS.firstOrNull { it.name == DailyNewsSettings.background } ?: LOOKS.first()
 private val Paper: Color get() = look.paper
@@ -179,6 +169,7 @@ private fun companyUrl(symbol: String, target: String): String? {
     val c = COMPANIES[symbol] ?: return null
     return when (target) {
         "Website" -> c[1]
+        "Google Search" -> "https://www.google.com/search?q=%24$symbol"
         "X" -> "https://x.com/${c[2]}"
         "Instagram" -> "https://www.instagram.com/${c[3]}/"
         else -> "https://en.wikipedia.org/wiki/${c[0]}"
