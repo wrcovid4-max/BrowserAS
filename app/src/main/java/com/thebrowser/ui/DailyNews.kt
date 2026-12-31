@@ -345,7 +345,19 @@ private suspend fun loadMarkets(custom: List<String>): Markets = withContext(Dis
     val now = System.currentTimeMillis()
     cachedMarkets?.let { if (now - it.at < CACHE_MS && it.custom == custom) return@withContext it.markets }
     var quotes = emptyList<Quote>(); var qErr: String? = null
-    if (BuildConfig.TWELVE_DATA_API_KEY.isBlank()) qErr = "Market data isn't set up in this build."
+    if (BuildConfig.TWELVE_DATA_API_KEY.isBlank()) runCatching {
+        var last: Throwable? = null
+        quotes = TICKERS.mapNotNull { (sym, name) ->
+            runCatching {
+                val o = JSONObject(httpGet("https://query1.finance.yahoo.com/v8/finance/chart/$sym?range=1d&interval=1d"))
+                    .getJSONObject("chart").getJSONArray("result").getJSONObject(0).getJSONObject("meta")
+                val price = o.getDouble("regularMarketPrice")
+                val prev = o.getDouble("chartPreviousClose")
+                Quote(sym, name, price, price - prev, (price - prev) / prev * 100)
+            }.onFailure { last = it }.getOrNull()
+        }
+        if (quotes.isEmpty()) throw last ?: IllegalStateException("No quotes returned")
+    }.onFailure { qErr = friendly(it, "Market data") }
     else runCatching {
         val symbols = TICKERS.joinToString(",") { it.first }
         val root = JSONObject(httpGet("https://api.twelvedata.com/quote?symbol=$symbols&apikey=${BuildConfig.TWELVE_DATA_API_KEY}"))
@@ -360,11 +372,11 @@ private suspend fun loadMarkets(custom: List<String>): Markets = withContext(Dis
     }.onFailure { qErr = friendly(it, "Market data") }
 
     var rates = emptyMap<String, Double>(); var rErr: String? = null
-    if (BuildConfig.FX_API_KEY.isBlank()) rErr = "Exchange rates aren't set up in this build."
-    else runCatching {
-        val root = JSONObject(httpGet("https://v6.exchangerate-api.com/v6/${BuildConfig.FX_API_KEY}/latest/USD"))
+    runCatching {
+        val keyless = BuildConfig.FX_API_KEY.isBlank()
+        val root = JSONObject(httpGet(if (keyless) "https://open.er-api.com/v6/latest/USD" else "https://v6.exchangerate-api.com/v6/${BuildConfig.FX_API_KEY}/latest/USD"))
         if (root.optString("result") != "success") { if (root.optString("error-type").contains("quota", true)) throw HttpStatusException(429) else error("error") }
-        val cr = root.getJSONObject("conversion_rates")
+        val cr = root.getJSONObject(if (keyless) "rates" else "conversion_rates")
         val m = mutableMapOf<String, Double>()
         for (c in listOf("IRR", "SAR", "PKR", "CNY", "EUR", "INR", "GBP") + custom) cr.optDouble(c).takeIf { !it.isNaN() }?.let { m[c] = it }
         m["IRR"]?.let { m["TMN"] = it / 10.0 } // 1 Toman = 10 Rials
@@ -567,7 +579,7 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                 if (whySlow) androidx.compose.material3.AlertDialog(
                     onDismissRequest = { whySlow = false },
                     title = { Text("Why can prices be slow?") },
-                    text = { Text("Share prices come from a company called Twelve Data. Hydrogen is on one of its smaller plans, which only allows a few requests each minute. So a short wait is normal. If you see \"Too many requests\", wait a minute and open the paper again.") },
+                    text = { Text(if (BuildConfig.TWELVE_DATA_API_KEY.isBlank()) "Share prices come from Yahoo Finance's free public feed. It is unofficial, so it can sometimes be slow or unavailable. If that happens, wait a minute and open the paper again." else "Share prices come from a company called Twelve Data. Hydrogen is on one of its smaller plans, which only allows a few requests each minute. So a short wait is normal. If you see \"Too many requests\", wait a minute and open the paper again.") },
                     confirmButton = { TextButton({ whySlow = false }) { Text("OK") } },
                 )
                 Spacer(Modifier.height(6.dp))
@@ -587,7 +599,7 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                             }
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
-                        Text("Latest quotes from Twelve Data; may be delayed.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
+                        Text(if (BuildConfig.TWELVE_DATA_API_KEY.isBlank()) "Latest quotes from Yahoo Finance; may be delayed." else "Latest quotes from Twelve Data; may be delayed.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
                     }
                 }
 
@@ -606,7 +618,7 @@ private fun NewsPaper(vm: BrowserViewModel, onClose: () -> Unit, onOpenLink: (St
                             }
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.25f)))
                         }
-                        Text("Iranian figures follow the rates provider; the open-market rate in Iran can differ.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
+                        Text("Rates By Exchange Rate API. Iranian figures follow that provider; the open-market rate in Iran can differ.", fontFamily = PaperFont, fontStyle = FontStyle.Italic, fontSize = 10.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp).clickable { onOpenLink("https://www.exchangerate-api.com") })
                     }
                 }
 
