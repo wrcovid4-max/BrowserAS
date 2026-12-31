@@ -54,7 +54,15 @@ jobs:
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
       - name: Build Hydrogen
-        run: gradle --no-daemon :app:assembleDebug -Phydrogen.gecko=false
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+          FX_API_KEY: ${{ secrets.FX_API_KEY }}
+        run: |
+          for k in GEMINI_API_KEY TWELVE_DATA_API_KEY FX_API_KEY; do
+            if [ -n "${!k}" ]; then echo "::notice::$k is set"; else echo "::notice::$k is MISSING"; fi
+          done
+          gradle --no-daemon :app:assembleDebug -Phydrogen.gecko=false
       - name: Publish APK
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -62,7 +70,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/*.apk Hydrogen.apk
           gh release create "build-${{ github.run_number }}" Hydrogen.apk --target "$GITHUB_SHA" \
-            --title "Hydrogen build ${{ github.run_number }}" --notes "Automatic build of $GITHUB_SHA" --latest
+            --title "Hydrogen build ${{ github.run_number }}" --notes "Automatic build of $GITHUB_SHA" --draft   # draft: only the repo owner can download
       - name: Run core unit tests (report only)
         continue-on-error: true
         run: gradle --no-daemon :core:testDebugUnitTest -Phydrogen.gecko=false
