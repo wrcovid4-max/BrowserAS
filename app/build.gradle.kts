@@ -34,6 +34,12 @@ android {
         // Optional proxy URL.
         buildConfigField("String", "GEMINI_PROXY_URL", "\"${localProps.getProperty("GEMINI_PROXY_URL", "")}\"")
     }
+    // CI passes the saved keystore's path: the runner's default lookup is elsewhere and made a new key each build.
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("DEBUG_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { storeFile = file(it) }
+        }
+    }
     buildTypes {
         debug {
             // Installs next to any older "com.thebrowser" already on the phone, instead of clashing with its signature or version.
