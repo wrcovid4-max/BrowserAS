@@ -2,7 +2,7 @@ package com.thebrowser.core.features
 
 /** Orders Daily Hydrogen by topic: the person's own order, or what they open most. Counts stay on the device. */
 object DailyRanking {
-    val defaultOrder = listOf("Politics", "Economy", "Technology", "Science", "Nature", "Sport")
+    val defaultOrder = listOf("Politics", "Cyber Crime", "Economy", "Technology", "Science", "Nature", "Sport")
     /** Opens needed before reading habits change the order, so one tap doesn't reshuffle the paper. */
     const val MIN_OPENS = 3
 
@@ -13,6 +13,7 @@ object DailyRanking {
         val g = group.uppercase()
         val s = section.uppercase()
         return when {
+            g == "CYBER CRIME" -> "Cyber Crime"
             g.startsWith("TECH") -> "Technology"
             g == "SCIENCE" -> "Science"
             g == "NATURE" -> "Nature"
@@ -23,7 +24,11 @@ object DailyRanking {
     }
 
     /** A saved order with unknown names dropped and missing topics added at the end. */
-    fun clean(saved: List<String>): List<String> = (saved.filter { it in defaultOrder } + defaultOrder).distinct()
+    fun clean(saved: List<String>): List<String> {
+        val kept = saved.filter { it in defaultOrder }.distinct().toMutableList()
+        if (kept.isNotEmpty() && "Cyber Crime" !in kept) kept.add(1, "Cyber Crime") // saved before the section existed
+        return (kept + defaultOrder).distinct()
+    }
 
     /** Most-opened topics first; ties keep the person's own order. */
     fun effectiveOrder(own: List<String>, opens: Map<String, Int>, learn: Boolean): List<String> =
