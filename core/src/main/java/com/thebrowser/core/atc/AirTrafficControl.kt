@@ -44,13 +44,22 @@ object AirTrafficControl {
         return Regex(regex).matches(h)
     }
 
+    fun matchesUrl(pattern: String, url: String): Boolean {
+        val host = hostOf(url) ?: return false
+        if (!matches(pattern, host)) return false
+        val path = pattern.trim().substringAfter("://").substringAfter('/', "").trimEnd('/').lowercase()
+        if (path.isEmpty()) return true
+        val actual = runCatching { URI(url.trim()).path.orEmpty() }.getOrDefault("").trim('/').lowercase()
+        return actual == path || actual.startsWith("$path/")
+    }
+
     fun decide(url: String, rules: List<AtcRule>, spaces: List<Space>, currentSpaceId: String): AtcDecision {
-        val host = hostOf(url) ?: return AtcDecision.None
+        if (hostOf(url) == null) return AtcDecision.None
         val active = rules.filter { it.enabled }
-        if (active.any { it.exception && matches(it.pattern, host) }) return AtcDecision.None
+        if (active.any { it.exception && matchesUrl(it.pattern, url) }) return AtcDecision.None
         val current = spaces.firstOrNull { it.id == currentSpaceId }
         for (rule in active) {
-            if (rule.exception || !matches(rule.pattern, host)) continue
+            if (rule.exception || !matchesUrl(rule.pattern, url)) continue
             val target = spaces.firstOrNull { it.id == rule.spaceId } ?: continue
             return AtcDecision.Route(rule, target, needsProfileConsent = target.profileId != current?.profileId)
         }

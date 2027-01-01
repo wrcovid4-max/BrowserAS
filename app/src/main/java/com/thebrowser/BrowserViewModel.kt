@@ -1239,6 +1239,27 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         true
     }.getOrDefault(false)
 
+    private fun <T> shifted(list: List<T>, index: Int, by: Int): List<T> =
+        if (index < 0 || index + by !in list.indices) list else list.toMutableList().apply { add(index + by, removeAt(index)) }
+
+    fun moveSpace(id: String, by: Int) = update { s -> s.copy(spaces = shifted(s.spaces, s.spaces.indexOfFirst { it.id == id }, by)) }
+    fun moveRule(id: String, by: Int) = update { s -> s.copy(rules = shifted(s.rules, s.rules.indexOfFirst { it.id == id }, by)) }
+    fun editRule(id: String, pattern: String, spaceId: String) = update { s -> s.copy(rules = s.rules.map { if (it.id == id && pattern.isNotBlank()) it.copy(pattern = pattern.trim(), spaceId = spaceId) else it }) }
+
+    fun duplicateSpace(id: String) {
+        val json = exportSpace(id) ?: return
+        if (importSpace(json)) update { s -> s.copy(spaces = s.spaces.dropLast(1) + s.spaces.last().let { it.copy(name = "${it.name} copy") }) }
+    }
+
+    fun closeSpaceTabs(id: String) {
+        val gone = state.value.tabs.filter { it.spaceId == id }.map { it.id }.toSet()
+        gone.forEach { dropSession(it) }
+        update { s -> s.copy(tabs = s.tabs.filter { it.id !in gone }, activeTabId = s.activeTabId?.takeIf { it !in gone }, splitTabId = s.splitTabId?.takeIf { it !in gone }) }
+    }
+
+    fun setProfileLook(id: String, emoji: String, colorArgb: Long) = update { s -> s.copy(profiles = s.profiles.map { if (it.id == id) it.copy(emoji = emoji, colorArgb = colorArgb) else it }) }
+    fun clearProfileHistory(id: String) { update { s -> s.copy(history = s.history.filter { it.profileId != id }) }; message = "History cleared." }
+
     // ---- profiles ----
     fun createProfile(name: String): String? {
         if (!engine.supportsIsolatedProfiles) { message = "This phone's browser engine can't keep Profiles separate. Please update \"Android System WebView\" in the Play Store."; return null }

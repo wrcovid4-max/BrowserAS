@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 const val DEFAULT_PROFILE_ID = "default"
 
 @Serializable
-data class Profile(val id: String, val name: String)
+data class Profile(val id: String, val name: String, val emoji: String = "", val colorArgb: Long = 0L)
 
 @Serializable
 data class Space(
