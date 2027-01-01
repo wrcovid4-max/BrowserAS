@@ -71,6 +71,12 @@ fun SpacesList(vm: BrowserViewModel) {
                     Spacer(Modifier.height(HSpace.x3))
                     EmojiRow(sp.emoji) { e -> vm.updateSpace(sp.id) { it.copy(emoji = e) } }
                     CustomLook(sp.emoji, sp.colorArgb) { e, c -> vm.updateSpace(sp.id) { it.copy(emoji = e, colorArgb = c) } }
+                    Text("Search engine", Modifier.padding(top = HSpace.x3), style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
+                        listOf("" to "Default", "google" to "Google", "duckduckgo" to "DuckDuckGo", "bing" to "Bing", "brave" to "Brave").forEach { (id, label) ->
+                            HChip(sp.searchEngine == id, { vm.updateSpace(sp.id) { it.copy(searchEngine = id) } }, { Text(label) })
+                        }
+                    }
                     Text("Profile", Modifier.padding(top = HSpace.x4, bottom = HSpace.x2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HSpace.x2)) {
                         state.profiles.forEach { p -> HChip(sp.profileId == p.id, { if (p.id != sp.profileId) profileConsent = sp.id to p.id }, { Text(p.name) }) }

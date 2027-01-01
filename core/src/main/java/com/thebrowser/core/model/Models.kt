@@ -14,6 +14,7 @@ data class Space(
     val colorArgb: Long,
     val emoji: String,
     val profileId: String = DEFAULT_PROFILE_ID,
+    val searchEngine: String = "", // empty = the global one
 )
 
 @Serializable
@@ -347,6 +348,8 @@ const val AI_CREDIT = "AI experience by Hydrogen, powered by Google Gemini"
 @Serializable
 data class Settings(
     val searchEngine: String = "google",
+    val boosts: Map<String, String> = emptyMap(), // site host -> custom CSS
+    val skills: Map<String, String> = emptyMap(), // name -> AI prompt
     val googleDefaultApplied: Boolean = false, // one-time: switched an older install to Google as the default
     val blockPopups: Boolean = true,
     val thirdPartyCookies: Boolean = false,

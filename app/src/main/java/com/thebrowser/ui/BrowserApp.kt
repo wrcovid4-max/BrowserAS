@@ -195,6 +195,8 @@ private fun BrowserAppContent(vm: BrowserViewModel) {
         vm.writing?.let { WritingDialog(vm, it) }
         vm.linkPreview?.let { LinkPreviewOverlay(vm, it) }
         vm.routePrompt?.let { RoutePromptDialog(vm, it) }
+        vm.boostHost?.let { BoostDialog(vm, it) }
+        if (vm.skillsOpen) SkillsDialog(vm)
         vm.pendingSend?.let { ConsentDialog(vm, it) }
     }
 }

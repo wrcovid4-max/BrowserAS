@@ -145,6 +145,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
     var tabSwitcherOpen by mutableStateOf(false)
     var manage by mutableStateOf<ManageSection?>(null)
     var reader by mutableStateOf<ReaderArticle?>(null)
+    var boostHost by mutableStateOf<String?>(null)
+    var skillsOpen by mutableStateOf(false)
     var routePrompt by mutableStateOf<RoutePrompt?>(null)
 
     // ───────── Hide Distracting Items ─────────
@@ -846,6 +848,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app) {
             state.value.tabs.firstOrNull { it.id == tabId }?.let { sessions[tabId]?.updateShield(shieldConfigFor(it)) } // per-site blocking follows the page
             finishUnblockedReload(tabId)
             applyHidden(tabId, url)
+            applyBoost(tabId, url)
             applySpell(tabId)
             applyDocsFocus(tabId, url)
             applyPageColor(tabId)
@@ -1260,6 +1263,40 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
     fun setProfileLook(id: String, emoji: String, colorArgb: Long) = update { s -> s.copy(profiles = s.profiles.map { if (it.id == id) it.copy(emoji = emoji, colorArgb = colorArgb) else it }) }
     fun clearProfileHistory(id: String) { update { s -> s.copy(history = s.history.filter { it.profileId != id }) }; message = "History cleared." }
 
+    // ---- boosts, skills, tidy ----
+    private fun applyBoost(tabId: String, url: String) {
+        val css = state.value.settings.boosts[AirTrafficControl.hostOf(url) ?: return] ?: ""
+        val quoted = org.json.JSONObject.quote(css)
+        sessions[tabId]?.evaluate("(function(c){var e=document.getElementById('h-boost');if(!e){if(!c)return;e=document.createElement('style');e.id='h-boost';document.documentElement.appendChild(e);}e.textContent=c;})($quoted)") { }
+    }
+    fun saveBoost(host: String, css: String) {
+        updateSettings { it.copy(boosts = if (css.isBlank()) it.boosts - host else it.boosts + (host to css)) }
+        state.value.activeTab?.let { applyBoost(it.id, it.url) }
+    }
+    fun runSkill(prompt: String) {
+        val t = state.value.activeTab
+        if (t == null || t.url.isBlank() || t.isPrivate) { message = "Open a normal page first."; return }
+        geminiOpen = true
+        requestSend(prompt, true, false, emptyList())
+    }
+    fun tidyBySite() {
+        val loose = state.value.tabs.filter { it.spaceId == state.value.activeSpaceId && !it.isPrivate && !it.pinned && it.groupId == null }
+        val bySite = loose.groupBy { AirTrafficControl.hostOf(it.url)?.removePrefix("www.").orEmpty() }.filter { it.key.isNotEmpty() && it.value.size > 1 }
+        update { s ->
+            val groups = bySite.map { (host, tabs) -> TabGroup(newId(), s.activeSpaceId, host, s.activeSpace.colorArgb) to tabs.map { it.id }.toSet() }
+            s.copy(groups = s.groups + groups.map { it.first }, tabs = s.tabs.map { t -> groups.firstOrNull { t.id in it.second }?.let { t.copy(groupId = it.first.id) } ?: t })
+        }
+        message = if (bySite.isEmpty()) "Nothing to tidy." else "Grouped ${bySite.size} sites."
+    }
+    fun copyLinks(all: Boolean) {
+        val s = state.value
+        val tabs = if (all) s.tabs.filter { it.spaceId == s.activeSpaceId && !it.isPrivate && it.url.isNotBlank() } else listOfNotNull(s.activeTab?.takeIf { it.url.isNotBlank() })
+        if (tabs.isEmpty()) { message = "Nothing to copy."; return }
+        val text = tabs.joinToString("\n") { (if (all) "- " else "") + "[${it.displayTitle}](${it.url})" }
+        (app.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("links", text))
+        message = "Copied ${tabs.size} link(s)."
+    }
+
     // ---- profiles ----
     fun createProfile(name: String): String? {
         if (!engine.supportsIsolatedProfiles) { message = "This phone's browser engine can't keep Profiles separate. Please update \"Android System WebView\" in the Play Store."; return null }
@@ -1293,7 +1330,7 @@ fun toggleBookmarkFavourite(id: String) = update { s -> s.copy(bookmarks = s.boo
         val s = state.value
         val f = s.settings.features
         val shortcut = SiteSearch.resolve(input, f.siteSearchShortcuts)
-        val resolved = shortcut ?: (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.settings.searchEngine)
+        val resolved = shortcut ?: (if (s.settings.searchToPage) com.thebrowser.core.util.KnownSites.destination(input) else null) ?: UrlResolver.resolve(input, s.activeSpace.searchEngine.ifBlank { s.settings.searchEngine })
         val url = if (s.settings.blockAiOverviews) googleWithoutAiOverview(resolved) ?: resolved else resolved
         if (url.isBlank()) return
         val activeIsPrivate = s.activeTab?.isPrivate == true

@@ -86,11 +86,20 @@ fun CommandBar(vm: BrowserViewModel) {
             Cmd("Find in page") { vm.findOpen = true; close() },
             Cmd("Toggle sidebar") { vm.sidebarVisible = !vm.sidebarVisible; close() },
             Cmd("Open Helium", "AI assistant") { vm.geminiOpen = true; close() },
+            Cmd("Boost this site", "Your own look for it") { vm.boostHost = state.activeTab?.url?.let { com.thebrowser.core.atc.AirTrafficControl.hostOf(it) }; if (vm.boostHost == null) vm.message = "Open a page first."; close() },
+            Cmd("Skills: add or remove", "Saved AI prompts") { vm.skillsOpen = true; close() },
+            Cmd("Skill: TL;DR") { vm.runSkill("Give a five-bullet TL;DR of this page."); close() },
+            Cmd("Skill: Explain simply") { vm.runSkill("Explain this page in plain, simple words."); close() },
+            Cmd("Skill: Pros and cons") { vm.runSkill("List the pros and cons of what this page describes."); close() },
+            Cmd("Tidy tabs by site") { vm.tidyBySite(); close() },
+            Cmd("Copy page as Markdown link") { vm.copyLinks(false); close() },
+            Cmd("Copy all Space links") { vm.copyLinks(true); close() },
             Cmd("Air Traffic Control rules") { vm.manage = ManageSection.Routing; close() },
             Cmd("Bookmarks") { vm.manage = ManageSection.Bookmarks; close() },
             Cmd("History") { vm.manage = ManageSection.History; close() },
             Cmd("Settings") { vm.manage = ManageSection.Appearance; close() },
         )
+        state.settings.skills.forEach { (name, prompt) -> if (l.isNotEmpty() && "skill $name".lowercase().contains(l)) out += Cmd("Skill: $name", "Yours") { vm.runSkill(prompt); close() } }
         if (l.isNotEmpty()) out += commands.filter { it.label.lowercase().contains(l) }
         state.spaces.filter { l.isEmpty() || it.name.lowercase().contains(l) }.forEach { sp ->
             if (sp.id != state.activeSpaceId) out += Cmd("Switch to ${sp.emoji} ${sp.name}", "Space") { vm.switchSpace(sp.id); close() }
